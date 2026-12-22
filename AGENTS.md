@@ -6,7 +6,7 @@
 
 ## 配置
 
-- app は `apps/<name>/`、複数の app が使うコードは `packages/<name>/` に置く。app どうしでは import しない（web が api の内部の RPC の型を読むのは例外）。fudoki と同じ深さなので、apps から packages への相対 import を書き換えずに移せる
+- app は `apps/<name>/`、複数の app が使うコードは `packages/<name>/` に置く。app どうしでは import しない（例外は web だけで、api の内部の RPC の型と、テストで api の表・入力の定義を読む）。fudoki と同じ深さなので、apps から packages への相対 import を書き換えずに移せる
 - package 名は `@fudoki/<name>` にする。root の script はこの名前で全 package を回す
 - 依存の版を複数の package で揃えるときは root の `catalog:` に置く
 
