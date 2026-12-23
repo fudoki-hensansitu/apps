@@ -6,15 +6,35 @@
     "packages": [
       "apps/*",
       "packages/*"
-    ]
+    ],
+    "catalog": {
+      "@types/bun": "1.4.5",
+      "typescript": "7.0.2",
+      "zod": "4.6.7",
+      "vite": "8.4.3",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "@types/react": "19.3.4",
+      "@types/react-dom": "19.3.0",
+      "tailwindcss": "4.3.5",
+      "shadcn": "4.24.1",
+      "cf": "1.1.0",
+      "hono": "4.13.27",
+      "oxlint": "1.98.0"
+    }
   },
   "scripts": {
-    "lint": "bun run --filter '@fudoki/*' lint",
+    "build": "bun run --filter '@fudoki/*' build",
+    "dev:samples": "bun run --cwd apps/samples dev",
+    "dev:web": "bun run --cwd apps/web dev",
+    "lint": "bun run --filter '@fudoki/*' lint && bun run lint:comments && bun tools/verify/boundaries.ts",
+    "lint:comments": "oxlint -c tools/verify/comments/.oxlintrc.json --ignore-pattern '**/skills/shadcn/**' .",
     "test": "bun run --filter '@fudoki/*' test",
-    "typecheck": "bun run --filter '@fudoki/*' typecheck"
+    "typecheck": "tsc --noEmit && bun run --filter '@fudoki/*' typecheck"
   },
   "devDependencies": {
-    "@types/bun": "1.4.5",
-    "typescript": "7.0.2"
+    "@types/bun": "catalog:",
+    "oxlint": "catalog:",
+    "typescript": "catalog:"
   }
 }

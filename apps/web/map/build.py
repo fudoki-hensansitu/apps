@@ -9,9 +9,7 @@ import pathlib
 import urllib.request
 import zipfile
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent.parent.parent
-OUT = ROOT / "apps" / "web" / "map" / "tokyo.geojson"
-JURISDICTIONS = ROOT / "packages" / "jurisdictions" / "jurisdictions.json"
+OUT = pathlib.Path(__file__).resolve().parent / "tokyo.geojson"
 UA = "fudoki/0.1 (+https://github.com/fudoki-hensansitu/fudoki)"
 
 URL = "https://nlftp.mlit.go.jp/ksj/gml/data/N03/N03-2026/N03-20260101_13_GML.zip"
@@ -95,11 +93,13 @@ def _extract_geojson(zip_bytes: bytes) -> dict:
             return json.load(f)
 
 
+def drawn(path: pathlib.Path) -> dict[str, str]:
+    features = json.loads(path.read_text(encoding="utf-8"))["features"]
+    return {f["properties"]["code"]: f["properties"]["name"] for f in features}
+
+
 def main_tokyo() -> None:
-    master = json.loads(JURISDICTIONS.read_text(encoding="utf-8"))["jurisdictions"]
-    jurisdictions = {code: entry for code, entry in master.items() if code.startswith("13") and code[2:5] != "000"}
-    if not jurisdictions:
-        raise RuntimeError("自治体マスタに東京都（13…）の自治体が無い")
+    jurisdictions = drawn(OUT)
     code5_to_code6 = {code6[:5]: code6 for code6 in jurisdictions}
     if len(code5_to_code6) != len(jurisdictions):
         raise RuntimeError("5桁プレフィクスが重複する自治体コードがある")
@@ -135,7 +135,7 @@ def main_tokyo() -> None:
     unknown_islands = ISLAND_CODES - set(jurisdictions)
     if unknown_islands:
         raise RuntimeError(
-            f"ISLAND_CODES に jurisdictions.json へ無い自治体コードがある: {sorted(unknown_islands)}"
+            f"ISLAND_CODES に今の地図へ無い自治体コードがある: {sorted(unknown_islands)}"
         )
 
     features = []
@@ -148,7 +148,7 @@ def main_tokyo() -> None:
             "type": "Feature",
             "properties": {
                 "code": code6,
-                "name": jurisdictions[code6]["name"],
+                "name": jurisdictions[code6],
                 "island": code6 in ISLAND_CODES,
             },
             "geometry": {"type": "MultiPolygon", "coordinates": simplified_polys},
@@ -196,7 +196,6 @@ def check_digit(code5: str) -> str:
 
 def main_prefecture(pref: str) -> None:
     src_def = OTHER_PREFECTURES[pref]
-    master = json.loads(JURISDICTIONS.read_text(encoding="utf-8"))["jurisdictions"]
     with urllib.request.urlopen(urllib.request.Request(src_def["url"], headers={"User-Agent": UA}), timeout=120) as response:
         body = response.read()
     digest = hashlib.sha256(body).hexdigest()
@@ -222,10 +221,10 @@ def main_prefecture(pref: str) -> None:
         polys = geom["coordinates"] if geom["type"] == "MultiPolygon" else [geom["coordinates"]]
         grouped.setdefault(code6, []).extend(polys)
 
-    covered = {code for code in master if code.startswith(pref) and code[2:5] != "000"}
-    missing = covered - set(grouped)
+    out = OUT.parent / src_def["out"]
+    missing = set(drawn(out)) - set(grouped)
     if missing:
-        raise RuntimeError(f"マスタの自治体が N03 から組んだコードに無い: {sorted(missing)}")
+        raise RuntimeError(f"今の地図の自治体が N03 から組んだコードに無い: {sorted(missing)}")
 
     features = [
         {
@@ -237,7 +236,6 @@ def main_prefecture(pref: str) -> None:
     ]
     _verify_rings(features)
     encoded = json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    out = OUT.parent / src_def["out"]
     out.write_bytes(encoded)
     print(f"ok  {len(features)} 自治体  {len(encoded) / 1024:.1f} KB  -> {out}")
 

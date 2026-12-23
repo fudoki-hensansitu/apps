@@ -1,6 +1,6 @@
 ---
 name: web-app
-description: fudoki の apps/web（ホーム・自治体の頁・アシスタント）と repo root の DESIGN.md を触るときに参照する。自治体の頁の組み立て・都市像（visions.ts）の集め方・DESIGN.md に何を書くかを持つ。
+description: apps/web（ホーム・自治体の頁・アシスタント）と repo root の DESIGN.md を触るときに参照する。自治体の頁の組み立て・都市像（visions.ts）の集め方・DESIGN.md に何を書くかを持つ。
 user-invocable: false
 ---
 
@@ -23,5 +23,5 @@ user-invocable: false
 ## 関連 skill
 
 - 全体設計・配布の方針は repo root の `AGENTS.md`
-- Cloudflare の運用（deploy・token・ゾーン設定）は `.agents/skills/cloudflare-api-ops/`
-- web が出すデータ（事業評価・事業とのつながりなど）は pipeline で作る。作り方は `.agents/skills/pipeline/`
+- Cloudflare の運用（deploy・token・ゾーン設定）は fudoki の `.agents/skills/cloudflare-api-ops/`
+- web が出すデータ（事業評価・事業とのつながりなど）は pipeline で作る。作り方は fudoki の `.agents/skills/pipeline/`

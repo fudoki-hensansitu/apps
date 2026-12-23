@@ -1,5 +1,4 @@
 import base64
-import shutil
 import subprocess
 import json
 from functools import lru_cache
@@ -9,7 +8,6 @@ from fonts import load_glyphs
 from geometry import PARCELS, RADIUS, RIGHT
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
 PUBLIC = HERE.parent / "public"
 CONFIG = json.loads((HERE / "config.json").read_text())
 INK, INK_DARK, ACCENT, ACCENT_DARK, PAPER = (CONFIG[k] for k in ("ink", "inkDark", "accent", "accentDark", "paper"))
@@ -88,17 +86,12 @@ for suffix, ink, accent in (("", INK, ACCENT), ("-dark", INK_DARK, ACCENT_DARK))
     )
 FAVICON = svg(32, 32, mark(accent="var(--logo-accent)"), INK, themed=True)
 (PUBLIC / "favicon.svg").write_text(FAVICON)
-(ROOT / "apps/api/src/favicon.svg").write_text(FAVICON)
 
 LOGO_G = f'<g fill="currentColor">{mark(MARK_SCALE, MARK_X, MARK_Y, f"var(--shu, {ACCENT})")}{wordmark(TEXT_SIZE, TEXT_X, TEXT_CENTER_Y)}</g>'
 (HERE.parent / "logo.ts").write_text(
     f"export const LOGO_WIDTH = {LOGO_WIDTH:.4f}\n"
     f"export const LOGO_G = `{LOGO_G}`\n"
 )
-
-for target in (ROOT / "apps/docs/public",):
-    for name in ("mark.svg", "mark-dark.svg", "wordmark.svg", "wordmark-dark.svg", "logo.svg", "logo-dark.svg", "favicon.svg"):
-        shutil.copyfile(PUBLIC / name, target / name)
 
 OW, OH = 1200, 630
 TAGLINE = "役所の分厚い資料、読んでおきました。"

@@ -1,28 +1,26 @@
 # apps
 
-風土記の記録を使う web アプリ（web・samples）を置く repo。記録そのものと、それを配る側（pipeline・api・docs）は [fudoki](https://github.com/fudoki-hensansitu/fudoki) が持ち、アプリはほかの利用者と同じ公開の API で記録を使う。
+風土記の記録を使う web アプリ（web・samples）を置く repo。記録そのものと、それを配る側（pipeline・api・docs）は [fudoki](https://github.com/fudoki-hensansitu/fudoki) が持ち、アプリは公開の API と同じ tool を Service Binding で呼んで記録を使う。
 
-今は土台だけで、アプリのコードは fudoki の `apps/web`・`apps/samples` にある。移植が済むまで、変更は fudoki で行い、ここに同じコードを書き始めない。
+web と samples のコードは fudoki から履歴ごと写してある。**deploy を切り替えるまで正本は fudoki の `apps/web`・`apps/samples` で、変更は fudoki で行う。** 切り替える前に、写した後の分も取り込む。
 
-風土記の目的・用語の正本は [fudoki の AGENTS.md](https://github.com/fudoki-hensansitu/fudoki/blob/main/AGENTS.md)、アプリの制約の正本は移植まで [fudoki の apps/AGENTS.md](https://github.com/fudoki-hensansitu/fudoki/blob/main/apps/AGENTS.md)。
+風土記の目的・用語の正本は [fudoki の AGENTS.md](https://github.com/fudoki-hensansitu/fudoki/blob/main/AGENTS.md)、アプリの制約の正本は [apps/AGENTS.md](apps/AGENTS.md)、画面のデザイン規範の正本は [DESIGN.md](DESIGN.md)。commit message の `fudoki#123` は fudoki の PR を指す。
 
 ## 配置
 
-- app は `apps/<name>/`、複数の app が使うコードは `packages/<name>/` に置く。app どうしでは import しない。fudoki と同じ深さなので、apps から packages への相対 import を書き換えずに移せる
+- app は `apps/<name>/`、複数の app が使うコードは `packages/<name>/` に置く。app どうしでは import しない。package の外は package 名で import する（`tools/verify/boundaries.ts`）
 - package 名は `@fudoki/<name>` にする。root の script はこの名前で全 package を回す
 - 依存の版を複数の package で揃えるときは root の `catalog:` に置く
 
-## 移植の前に決めること
+## deploy を切り替えるときにやること
 
-移植が済んだらこの節を消す。
+切り替えが済んだらこの節を消す。
 
-- **api の呼び方**: Service Binding（`WEB`）と `@fudoki/api/rpc` の型をやめ、ほかの利用者と同じ公開の API を API キーで呼ぶ。型は公開の `openapi.json` から生成し、fudoki のコードを import しない。`apps/web/server/jurisdiction.test.ts` が読む api の表と入力の定義も外す
-- **出典の頁**: web の会話は Service Binding（`SOURCES`）の `read_source_page` で事業評価の資料の頁を読む。fudoki で頁を読む公開の API（`get_evaluation_page`）を merge・deploy し、web をそちらへ切り替えてから `SOURCES` を外す
-- **呼び出しの上限**: 公開の API の無料枠（1利用者あたり1日200回・1分60回）では web の呼び出し量に足りない。web のキーだけ上げるか、別の数え方にするか
-- **自治体と節のマスタ**: web は `packages/jurisdictions/jurisdictions.json`（URL の slug と名称）と `packages/fiscal/setsu-master.ts`（節の名称）を直接読む。どちらも公開の API から受け取る形に変える
-- **api と web の両方が使う定義**: `packages/fiscal` の `codes.ts`・`names.ts`・`suggestions.ts`。どれも公開の API の形なので、`openapi.json` から求まるものは生成し、残りは web が自分で持つ
-- **アプリだけが使う定義**: `packages/fiscal` の `compare.ts` は一緒に移す。COFOG の分類は web で使わないので、`cofog-master.ts` は fudoki に残す
-- **deploy の切り替え**: 同じ Worker を2つの repo から deploy しないよう、fudoki の `deploy-web.yml` と `deploy-samples.yml` を止めてからこちらを動かす。`deploy-api.yml` と `deploy-docs.yml` は fudoki に残す。web の D1（`fudoki-web`）の migration も一緒に移す。GitHub secret と fnox の鍵はこの repo 用に用意する
+- fudoki の `apps/web`・`apps/samples` に後から入った分を取り込む
+- GitHub secret の `CLOUDFLARE_API_TOKEN`・`CLOUDFLARE_ACCOUNT_ID` をこの repo に置く。Worker の secret は Worker に付いたままなので移さない
+- preview を開く service token（`CF_ACCESS_CLIENT_ID`・`CF_ACCESS_CLIENT_SECRET`）を、この repo の fnox に置く
+- 同じ Worker を2つの repo から deploy しないよう、fudoki の `deploy-web.yml`・`deploy-samples.yml`・`deploy-preview-web.yml` を止めてから、こちらに同じ workflow を足して動かす。web の D1（`fudoki-web`）の migration もその workflow が当てる
+- fudoki から web・samples・`packages/compare` と、それを見る検査を消す
 
 ## セットアップ
 
@@ -33,7 +31,7 @@ mise install
 bun install
 ```
 
-`bun run typecheck`・`bun run lint`・`bun run test` は全 package の同名の script を回す。package が無い間は失敗する。
+`bun run typecheck`・`bun run lint`・`bun run test`・`bun run build` は全 package の同名の script を回す。CI（`verify.yml`）も同じものを回す。
 
 依存は exact ピン留めにし、公開から7日未満の版は `bunfig.toml`（`minimumReleaseAge`）で解決から外す。セキュリティ修正は cooldown の例外として直ちに入れ、例外を解除できる日時を PR 本文に書く。
 
@@ -41,4 +39,4 @@ bun install
 
 ## 技術スタック
 
-Bun workspaces と TypeScript。
+Bun workspaces と TypeScript。web と samples は [Void](https://void.cloud/)（Vite）で build する。
