@@ -1,12 +1,14 @@
 # apps
 
-風土記の公開面（web・api・docs・samples）を置く repo。今は土台だけで、中身は [fudoki](https://github.com/fudoki-hensansitu/fudoki) の `apps/` にある。移植が済むまで、公開面の変更は fudoki で行い、ここに同じコードを書き始めない。
+風土記の記録を使う web アプリ（web・samples）を置く repo。記録そのものと、それを配る側（pipeline・api・docs）は [fudoki](https://github.com/fudoki-hensansitu/fudoki) が持ち、アプリはほかの利用者と同じ公開の API で記録を使う。
 
-風土記の目的・用語の正本は [fudoki の AGENTS.md](https://github.com/fudoki-hensansitu/fudoki/blob/main/AGENTS.md)、公開面の制約の正本は移植まで [fudoki の apps/AGENTS.md](https://github.com/fudoki-hensansitu/fudoki/blob/main/apps/AGENTS.md)。
+今は土台だけで、アプリのコードは fudoki の `apps/web`・`apps/samples` にある。移植が済むまで、変更は fudoki で行い、ここに同じコードを書き始めない。
+
+風土記の目的・用語の正本は [fudoki の AGENTS.md](https://github.com/fudoki-hensansitu/fudoki/blob/main/AGENTS.md)、アプリの制約の正本は移植まで [fudoki の apps/AGENTS.md](https://github.com/fudoki-hensansitu/fudoki/blob/main/apps/AGENTS.md)。
 
 ## 配置
 
-- app は `apps/<name>/`、複数の app が使うコードは `packages/<name>/` に置く。app どうしでは import しない（例外は web だけで、api の内部の RPC の型と、テストで api の表・入力の定義を読む）。fudoki と同じ深さなので、apps から packages への相対 import を書き換えずに移せる
+- app は `apps/<name>/`、複数の app が使うコードは `packages/<name>/` に置く。app どうしでは import しない。fudoki と同じ深さなので、apps から packages への相対 import を書き換えずに移せる
 - package 名は `@fudoki/<name>` にする。root の script はこの名前で全 package を回す
 - 依存の版を複数の package で揃えるときは root の `catalog:` に置く
 
@@ -14,11 +16,13 @@
 
 移植が済んだらこの節を消す。
 
-- **列の契約**: `apps/api/src/shared/repository/columns.ts` は fudoki の `pipeline/dbt` の yml を直接 import し、api の deploy もその変更で起きる。repo をまたいで yml をどう渡すか
-- **D1 の migration**: `apps/api/migrations`・`migrations-assembly` は api の deploy が当て、pipeline の `serving/` も読む。どちらの repo が持つか
-- **pipeline と共有する定義**: `packages/fiscal` の `cofog-master.ts`・`setsu-master.ts` と `packages/jurisdictions/jurisdictions.json` は、apps と pipeline の両方が読む。正本をどちらに置き、もう一方へどう渡すか。`packages/fiscal` の残りは apps だけが使うので一緒に移す。`packages/ui` はどこからも import されていないので移さない
-- **plugin の申請元**: `plugins/fudoki` は `apps/api/plugin.ts` が生成する。公式ディレクトリの申請元 repo は後から変えられず、移すと申請の出し直しになる
-- **deploy の切り替え**: 同じ Worker を2つの repo から deploy しないよう、fudoki の deploy workflow を止めてからこちらを動かす。GitHub secret と fnox の鍵はこの repo 用に用意する
+- **api の呼び方**: Service Binding（`WEB`）と `@fudoki/api/rpc` の型をやめ、ほかの利用者と同じ公開の API を API キーで呼ぶ。型は公開の `openapi.json` から生成し、fudoki のコードを import しない。`apps/web/server/jurisdiction.test.ts` が読む api の表と入力の定義も外す
+- **出典の頁**: web の会話は Service Binding（`SOURCES`）の `read_source_page` で事業評価の資料の頁を読む。fudoki で頁を読む公開の API（`get_evaluation_page`）を merge・deploy し、web をそちらへ切り替えてから `SOURCES` を外す
+- **呼び出しの上限**: 公開の API の無料枠（1利用者あたり1日200回・1分60回）では web の呼び出し量に足りない。web のキーだけ上げるか、別の数え方にするか
+- **自治体と節のマスタ**: web は `packages/jurisdictions/jurisdictions.json`（URL の slug と名称）と `packages/fiscal/setsu-master.ts`（節の名称）を直接読む。どちらも公開の API から受け取る形に変える
+- **api と web の両方が使う定義**: `packages/fiscal` の `codes.ts`・`names.ts`・`suggestions.ts`。どれも公開の API の形なので、`openapi.json` から求まるものは生成し、残りは web が自分で持つ
+- **アプリだけが使う定義**: `packages/fiscal` の `compare.ts` は一緒に移す。COFOG の分類は web で使わないので、`cofog-master.ts` は fudoki に残す
+- **deploy の切り替え**: 同じ Worker を2つの repo から deploy しないよう、fudoki の `deploy-web.yml` と `deploy-samples.yml` を止めてからこちらを動かす。`deploy-api.yml` と `deploy-docs.yml` は fudoki に残す。web の D1（`fudoki-web`）の migration も一緒に移す。GitHub secret と fnox の鍵はこの repo 用に用意する
 
 ## セットアップ
 

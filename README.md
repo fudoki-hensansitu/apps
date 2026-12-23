@@ -1,8 +1,8 @@
 # fudoki apps
 
-[風土記](https://fudoki.dev/)の公開面（web・API・ドキュメント）を置くリポジトリ。
+[風土記](https://fudoki.dev/)の記録を使う web アプリを置くリポジトリ。記録とそれを配る API は [fudoki-hensansitu/fudoki](https://github.com/fudoki-hensansitu/fudoki) にある。
 
-今は土台だけで、コードは [fudoki-hensansitu/fudoki](https://github.com/fudoki-hensansitu/fudoki) の `apps/` にある。使い方は[ドキュメント](https://docs.fudoki.dev/)を参照。
+今は土台だけで、アプリのコードも fudoki の `apps/web`・`apps/samples` にある。API の使い方は[ドキュメント](https://docs.fudoki.dev/)を参照。
 
 ## 開発
 
