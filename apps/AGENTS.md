@@ -46,4 +46,8 @@
 ## 配信
 
 - web は `https://fudoki.dev/`（`web/void.config.ts`）。samples は `https://fudoki.dev/<name>`（web が渡す）。公開 web の絶対 URL（`canonical`・`og:image`）はこのドメインを指す
+- main に入ると `deploy-web.yml`・`deploy-samples.yml` が、変わった app だけをデプロイする。手元の `deploy` は手動で出し直すときだけ使う。web の D1 の migration は deploy-web・deploy-preview-web が deploy の前に当てる
+- web を変える PR は `deploy-preview-web.yml` が Worker Previews で `pr-<番号>.fudoki.dev` に出す（PR を閉じたら消す。fork の PR は出さない）。Cloudflare Access の「fudoki previews」（宣言は `web/access/previews.json`）の後ろに置く
+- deploy の token（GitHub secret の `CLOUDFLARE_API_TOKEN`）は web・samples 専用。権限は Worker `fudoki` の Admin（preview の削除に要る）と `fudoki-samples` の Editor、D1 `fudoki-web`・`fudoki-web-preview` の書き込み、zone `fudoki.dev` の Workers Routes: Edit と Zaraz: Edit
+- `cf deploy` は CI では、Cloudflare 側の設定とコードの設定に差があると中止する。binding など config を変えたら、その最初の1回だけ手元から出し、差分を確かめて上書きする
 - web に風土記の記録の binding を足さない（`tools/verify/boundaries.ts`）
