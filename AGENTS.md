@@ -16,7 +16,7 @@ web と samples のコードの正本はこの repo で、公開中の fudoki.de
 
 済んだらこの節を消す。
 
-- fudoki の `deploy-web.yml`・`deploy-samples.yml`・`deploy-preview-web.yml` を消し、同じ Worker を2つの repo から出さないようにする
+- fudoki の `deploy-web.yml`・`deploy-samples.yml`・`deploy-preview-web.yml` を消し、同じ Worker を2つの repo から出さないようにする。fudoki の `deploy-web` は API の deploy の後にも動いて、fudoki に残る古い web を出す。消すまでは、この repo の `apps/web`・`apps/samples` を変えない
 - preview を開く service token（`CF_ACCESS_CLIENT_ID`・`CF_ACCESS_CLIENT_SECRET`）を、この repo の fnox に置く。それまでは fudoki の `fnox.toml` にある
 - fudoki から web・samples・`packages/compare` と、それを見る検査を消す
 
