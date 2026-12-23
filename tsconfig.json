@@ -12,5 +12,5 @@
     "allowImportingTsExtensions": true,
     "jsx": "react-jsx"
   },
-  "include": ["packages"]
+  "include": ["packages", "tools"]
 }
