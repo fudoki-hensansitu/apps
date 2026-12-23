@@ -208,7 +208,7 @@ shadcn/ui の語彙。色の役割は次のとおり。
 - Wordmark: 「風土記」。Zen角ゴシック New Medium（500、OFL-1.1）を SVG の path にしたもの。字面の高さ 28・中心 y=20（文字サイズ 31.435 単位）、高さ 40 の viewBox、字間は 風–土・土–記とも 3.5（`palt` は使わず実際の輪郭で詰める）、改行しない
 - Lockup: 高さ 40、マークは等倍で y=4 に置き（見える範囲 y=6〜34）、マークの見える右端から文字まで 12
 - Usage: ヘッダは横組み 28px、マーク単体は 24px・最小 16px、横組みの最小高さ 24px、フッタは先頭の列に横組み 30px（全幅の wordmark は置かない）。周囲は横組みの高さの 1/4 以上を空ける。黒一色・白抜き可、縁取り・影・グラデーションは付けない
-- Assets: 正本は `apps/web/brand/config.json`、生成は `bun run --cwd apps/web build:brand`、出力は `apps/web/public/`（`mark.svg`・`wordmark.svg`・`logo.svg` と各 `-dark.svg`、`favicon.svg`）と画面へ inline にする `apps/web/logo.ts`。docs の public・api の favicon にも同期する。PNG のアイコン（favicon.ico・icon・apple-touch-icon・PWA）は `brand/pwa_icons.py` で描く
+- Assets: 正本は `apps/web/brand/config.json`、生成は `bun run --cwd apps/web build:brand`、出力は `apps/web/public/`（`mark.svg`・`wordmark.svg`・`logo.svg` と各 `-dark.svg`、`favicon.svg`）と画面へ inline にする `apps/web/logo.ts`。docs と api の favicon・ロゴは fudoki が持ち、ここからは書かない。PNG のアイコン（favicon.ico・icon・apple-touch-icon・PWA）は `brand/pwa_icons.py` で描く
 
 ## Motion
 - 動くのは hover・選んだタブの色（150ms）、nav の浮き（300ms ease-out、API の入口では隠さず上に固定する）、API の入口の最初の画面の積み木（下記）と各節の中身（見出しから順に、見えたときに1度だけ、下から 80ms ずつずらして 450ms で出る。読み込んだ時点で見えているものはそのまま見せる）、PDF と整えたデータの対応（組ごとに見えたときに1度だけ、右のカードを白紙から積み木のように、議会名・会議・日付・発言者・発言のような最小の単位で1つずつ組み立てる。左の PDF の箇所を枠で囲み（収まったあとは薄くして残す）、0.25 秒置いてから、その箇所から右の置き場へ要素が 500ms で ease-out で飛んで収まり、収まってから次の要素に移る。PDF に無い要素は上から落ちて収まり、最後に出典を出す。繰り返さず、読み込んだ時点で見えている組は組み上がった姿で見せる）、spending のレシートの札（下記）、まち比べ（下記）だけ。スクロールに合わせて動かさない。ほかの紙・絵は動かさない
