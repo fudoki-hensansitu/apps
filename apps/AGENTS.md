@@ -25,6 +25,7 @@
 ## 配信
 
 - main に入ると、変わった app だけが deploy される
+- web の deploy は2段で、前の版の頁に新しい版の CSS・JS を足して出し、2分待ってから新しい頁に替える（`apps/web/scripts/deploy.ts`）
 - web を変える PR（fork と Dependabot は除く）は、Cloudflare Access の後ろの `pr-<番号>.fudoki.dev` に出る
 - CI の `cf deploy` は、Cloudflare 側とコードの設定に差があると止まる。binding などを変えたら、最初の1回は手元で差分を確かめて出す
 - deploy の token は web・samples 専用で、権限は Worker `fudoki` の Admin（preview の削除に要る）と `fudoki-samples` の Editor、D1 `fudoki-web`・`fudoki-web-preview` の書き込み、zone `fudoki.dev` の Workers Routes と Zaraz の Edit
