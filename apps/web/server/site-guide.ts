@@ -1,18 +1,17 @@
-import { DOC_SCREENS, PROJECT_ABOUT, SCREEN_KEYS, SCREENS, screenPath, type Screen } from '../jurisdiction/types'
-import { FISCAL, HOME, PLATFORM } from '../nav/links'
+import { SCREEN_KEYS, SCREENS, screenPath } from '../jurisdiction/types'
+import { FISCAL, PLATFORM } from '../nav/links'
 
-const labels = (screens: Screen[]) => screens.map((s) => `「${SCREENS[s].label}」`).join('・')
+const TOWN = '/tokyo/shinagawa'
 
-export function siteGuide(origin = ''): string {
-  const town = `${origin}/<都道府県>/<自治体>`
-  return [
-    `- ${HOME.name}の入口（${origin}${HOME.path}）: ${HOME.about}`,
-    `- プラットフォーム（${PLATFORM}）: API キーを発行する。`,
-    `- ${FISCAL.name}の入口（${origin}${FISCAL.path}）: ${FISCAL.about}まちを選ぶと、自治体の入口が開く。`,
-    `- 自治体の入口（${town}。例 ${origin}/tokyo/shinagawa）: ${labels(SCREEN_KEYS)}のカードが並び、押すとそれぞれの頁が開く。`,
-    ...SCREEN_KEYS.map((s) => `  - 「${SCREENS[s].label}」の頁（${screenPath(town, s, '<年度>')}）: ${SCREENS[s].sub}。${SCREENS[s].about}`),
-    `  - 事業の詳細の頁（${town}/${SCREENS.projects.slug}/<事業の ID>）: 「${SCREENS.projects.label}」の頁で事業を選ぶと開く。${PROJECT_ABOUT}`,
-    `- ${labels(DOC_SCREENS)}は、どちらの頁からも頁の上で切り替えられる。ほかの頁へは、自治体の入口に戻って進む。`,
-    `- ${labels(SCREEN_KEYS.filter((s) => SCREENS[s].yearly))}の頁は、頁の上で年度を切り替えられる。`,
+export const siteGuide = (origin = '') =>
+  [
+    `自治体の頁の URL は ${origin}/<都道府県>/<自治体>/<年度>/<頁> で組み立てる（例 ${origin}${screenPath(TOWN, 'money', 2026)}）。都道府県と自治体は、自治体の一覧にある prefecture_slug と slug。都道府県の頁は <自治体> を省く。<頁> は次のどれか。`,
+    ...SCREEN_KEYS.map((s) => `- ${SCREENS[s].slug}: ${SCREENS[s].label}。${SCREENS[s].sub}${SCREENS[s].yearly ? '' : `。年度は付けない（${origin}${screenPath(TOWN, s, '')}）`}`),
+    `- ${SCREENS.projects.slug}/<事業の ID>: 事業1件。年度は付けない`,
+    '',
+    'そのほかの頁',
+    `- ${origin}/<都道府県>/<自治体>: 自治体の入口`,
+    `- ${origin}${FISCAL.path}: ${FISCAL.name}の入口。まちを選ぶ`,
+    `- ${origin}/: 風土記の入口。API と MCP の紹介`,
+    `- ${PLATFORM}: API キーの発行`,
   ].join('\n')
-}

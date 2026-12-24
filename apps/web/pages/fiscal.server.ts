@@ -1,7 +1,6 @@
 import { defineHandler, defineHead } from 'void'
 import type { HomeProps } from '../fiscal/home'
 import { VISIONS } from '../jurisdiction/visions'
-import { FISCAL } from '../nav/links'
 import { catalog, homeEntries, pageYearsOf } from '../server/jurisdiction-routes'
 import type { Env } from '../server/env'
 
@@ -10,6 +9,7 @@ export type Props = HomeProps
 const CANONICAL = 'https://fudoki.dev/fiscal'
 
 const TITLE = '町の家計簿 — 役所の分厚い資料、読んでおきました。｜風土記'
+const DESCRIPTION = '町の家計簿は、まちが決めたことと進めている事業を記録し、わかりやすく見せるサイトです。ほかのまちと同じ物差しで比べられ、出典の資料まで辿れます。'
 
 export const loader = defineHandler<Props>(async (c) => {
   c.header('Cache-Control', 'public, max-age=300')
@@ -33,9 +33,9 @@ export const loader = defineHandler<Props>(async (c) => {
 export const head = defineHead<Props>(() => ({
   title: TITLE,
   meta: [
-    { name: 'description', content: FISCAL.about },
+    { name: 'description', content: DESCRIPTION },
     { property: 'og:title', content: TITLE },
-    { property: 'og:description', content: FISCAL.about },
+    { property: 'og:description', content: DESCRIPTION },
     { property: 'og:url', content: CANONICAL },
   ],
   link: [{ rel: 'canonical', href: CANONICAL }],

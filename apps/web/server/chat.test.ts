@@ -12,7 +12,7 @@ import { issueSession } from './session'
 const SECRET = 'test-secret'
 const allow: RateLimiter = { limit: async () => ({ success: true }) }
 
-type Inputs = { messages: { role: string; content: unknown }[]; tool_choice?: string }
+type Inputs = { messages: { role: string; content: unknown }[]; tool_choice?: string; tools?: { function: { name: string } }[] }
 type Delta = { content?: string; tool_calls?: unknown[] }
 
 const sse = (delta: Delta, finish: string) =>
@@ -25,7 +25,7 @@ const web = (value: unknown): WebRpc => ({
   call: async () => ({ ok: true, value: value as never }),
 })
 
-async function ask(run: (inputs: Inputs, step: number) => ReadableStream, value: unknown = {}) {
+async function ask(run: (inputs: Inputs, step: number) => ReadableStream, value: unknown = {}, page?: string) {
   const seen: Inputs[] = []
   const s = await issueSession(SECRET)
   const messages = [{ id: 'a', role: 'user', parts: [{ type: 'text', text: '予算を使い切れなかった事業は？' }] }] satisfies UIMessage[]
@@ -37,7 +37,7 @@ async function ask(run: (inputs: Inputs, step: number) => ReadableStream, value:
     AI: { run: async (_model: string, inputs: Inputs) => run(inputs, seen.push(inputs)) },
   }
   const res = await fetchRoute(
-    new Request('https://fudoki.dev/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.token}` }, body: JSON.stringify({ id: s.id, messages }) }),
+    new Request('https://fudoki.dev/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.token}` }, body: JSON.stringify({ id: s.id, messages, page }) }),
     env,
   )
   const events = (await res.text()).split('\n').flatMap((l) => (l.startsWith('data: {') ? [JSON.parse(l.slice(6)) as { type: string; delta?: string }] : []))
@@ -67,24 +67,25 @@ test('AI に渡す金額には、比べるための円の数字と、そのま�
   expect(result).toContain('5億1,874万4,000円')
 })
 
-const screenGuide = async () => {
+const guideLines = async () => {
   const { seen } = await ask(() => answer('答え'))
-  return String(seen[0]!.messages.find((m) => m.role === 'system')!.content).split('# 風土記の画面の構成')[1]!
+  const guide = String(seen[0]!.messages.find((m) => m.role === 'system')!.content).split('# 風土記の頁')[1]!
+  return [...guide.matchAll(/^- (\S+(?: ID>)?): (.*)$/gm)].map((m) => ({ path: m[1]!, text: m[2]! }))
 }
 
-test('自治体の入口に出るカードは、名前・一言・行き先のどれも、AI に渡す画面の説明と一致する', async () => {
+test('自治体の入口に出るカードは、パス・名前・一言のどれも、AI に渡す頁の一覧と一致する', async () => {
   const data = { code: '131091', name: '品川区', prefecture: '東京都', path: '/tokyo/shinagawa', prefecturePath: '/tokyo', emblem: null, neighbors: [], officialUrl: null, population: null, settlementYears: [2024], budgetYears: [2026], initialYears: [2026] }
   const nav = renderToStaticMarkup(createElement(HubScreen, { data, sitekey: '' })).match(/<nav aria-label="まちのことを見る".*?<\/nav>/s)![0]
   const cards = [...nav.matchAll(/<a href="([^"]+)".*?<\/a>/gs)].map(([card, href]) => {
     const [label, sub] = [...card.matchAll(/<span[^>]*>([^<]+)<\/span>/g)].map((m) => m[1])
-    return `「${label}」の頁（${href!.replace(data.path, '/<都道府県>/<自治体>').replace(/\/\d{4}\//, '/<年度>/')}）: ${sub}。`
+    const [, year, path] = href!.replace(data.path, '').match(/^\/(?:(\d{4})\/)?(.+)$/)!
+    return { path: path!, text: `${label}。${sub}${year ? '' : `。年度は付けない（${href}）`}` }
   })
   expect(cards).not.toBeEmpty()
-  const guide = await screenGuide()
-  expect([...guide.matchAll(/「[^」]+」の頁（[^）]+）: [^。]+。/g)].map((m) => m[0])).toEqual(cards)
+  expect((await guideLines()).slice(0, cards.length)).toEqual(cards)
 })
 
-test('AI に渡す画面の説明は、題を持つ頁を全部載せ、無い頁を載せない', async () => {
+test('AI に渡す頁の一覧は、題を持つ頁を全部載せ、無い頁を載せない', async () => {
   const dir = new URL('../pages/', import.meta.url).pathname
   const pages = new Set<string>()
   for (const file of new Bun.Glob('**/*.server.ts').scanSync({ cwd: dir })) {
@@ -93,6 +94,15 @@ test('AI に渡す画面の説明は、題を持つ頁を全部載せ、無い�
     pages.add(path.replace('[prefecture]', '<都道府県>').replace('[name]', '<自治体>').replace('[project]', '<事業の ID>') || '/')
   }
   for (const notGuided of ['/404', '/reset', '/s/[id]']) expect(pages.delete(notGuided)).toBe(true)
-  const guided = [...(await screenGuide()).matchAll(/（(\/[^）。]*)/g)].map((m) => m[1]!.replace('/<年度>', ''))
+  const guided = (await guideLines()).filter((l) => !l.path.startsWith('https:')).map((l) => (l.path.startsWith('/') ? l.path : `/<都道府県>/<自治体>/${l.path}`))
   expect(guided.sort()).toEqual([...pages].sort())
+})
+
+test('開いている頁のツリーは、道具を呼んだときだけ AI に渡る', async () => {
+  const page = '- link "予算" → /tokyo/shinagawa/2026/budget *'
+  const { seen } = await ask((_, step) => (step === 1 ? callTool('get_open_page', {}, 'c1') : answer('答え')), {}, page)
+  expect(JSON.stringify(seen[0]!.messages)).not.toContain('/tokyo/shinagawa/2026/budget *')
+  expect(seen[1]!.messages.find((m) => m.role === 'tool')!.content).toBe(page)
+  const without = await ask(() => answer('答え'))
+  expect(without.seen[0]!.tools!.map((t) => t.function.name)).not.toContain('get_open_page')
 })

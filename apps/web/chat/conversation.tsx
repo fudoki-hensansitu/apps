@@ -9,7 +9,7 @@ import { Marker, MarkerContent, MarkerIcon } from '@/components/ui/marker'
 import { Message, MessageContent } from '@/components/ui/message'
 import { Spinner } from '@/components/ui/spinner'
 import { Composer } from './composer'
-import { forServer, MAX_CONTEXT, splitContext } from './history'
+import { forServer, MAX_CONTEXT, splitContext, type View } from './history'
 import { Markdown } from './markdown'
 import { saveSession, type StoredSession } from './store'
 
@@ -46,6 +46,7 @@ const TOOL_LABELS: Record<string, string> = {
   get_population: '人口を確認',
   get_local_finance: '財政の指標を確認',
   fetch_page: '頁を読む',
+  get_open_page: '開いている頁を読む',
   get_evaluation_sheet_text: '資料を読む',
   show_money_flow: '入る→使うを描く',
   show_local_finance: '財政の図を描く',
@@ -82,7 +83,7 @@ export function Conversation({
   stored,
   header,
   scroller,
-  context,
+  view,
   beforeComposer,
   onSend,
 }: {
@@ -90,19 +91,19 @@ export function Conversation({
   stored: StoredSession
   header: React.ReactNode
   scroller?: React.RefObject<HTMLElement | null>
-  context?: () => string | undefined
+  view?: () => View | undefined
   beforeComposer?: React.ReactNode
   onSend?: () => void
 }) {
-  const contextRef = React.useRef(context)
-  contextRef.current = context
+  const viewRef = React.useRef(view)
+  viewRef.current = view
   const transport = React.useMemo(
     () =>
       new DefaultChatTransport<ChatMessage>({
         api: '/api/chat',
         headers: { Authorization: `Bearer ${stored.token}` },
-        prepareSendMessagesRequest: ({ messages }) => ({
-          body: { id, messages: forServer(messages), ...(stored.entry ? { entry: stored.entry } : {}) },
+        prepareSendMessagesRequest: ({ messages, body }) => ({
+          body: { ...body, id, messages: forServer(messages), ...(stored.entry ? { entry: stored.entry } : {}) },
         }),
       }),
     [id, stored.token, stored.entry],
@@ -118,9 +119,9 @@ export function Conversation({
   const busy = status === 'submitted' || status === 'streaming'
   const onSendRef = React.useRef(onSend)
   onSendRef.current = onSend
-  const send = React.useCallback((text: string, pageContext = contextRef.current?.()) => {
-    const ctx = pageContext?.slice(0, MAX_CONTEXT)
-    void sendMessage({ text, ...(ctx ? { metadata: { context: ctx } } : {}) })
+  const send = React.useCallback((text: string, seen = viewRef.current?.()) => {
+    const ctx = seen?.context.slice(0, MAX_CONTEXT)
+    void sendMessage({ text, ...(ctx ? { metadata: { context: ctx } } : {}) }, seen?.page ? { body: { page: seen.page } } : undefined)
     onSendRef.current?.()
   }, [sendMessage])
   const sent = React.useRef(false)
@@ -128,7 +129,7 @@ export function Conversation({
     if (sent.current || !stored.pending) return
     sent.current = true
     saveSession(id, { token: stored.token, expiresAt: stored.expiresAt, messages: stored.messages, ...(stored.entry ? { entry: stored.entry } : {}) })
-    send(stored.pending, stored.pendingContext)
+    send(stored.pending, stored.pendingContext ? { context: stored.pendingContext, page: stored.pendingPage ?? '' } : undefined)
   }, [id, stored, send])
 
   const pinned = React.useRef(true)

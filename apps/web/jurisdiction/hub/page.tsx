@@ -62,7 +62,7 @@ export function HubScreen({ data, sitekey }: HubProps) {
           </nav>
         </section>
         <Separator />
-        <AssistantPanel sitekey={sitekey} context={() => ask.current?.describe()} />
+        <AssistantPanel sitekey={sitekey} view={() => ask.current?.view()} />
       </div>
     </div>
   )

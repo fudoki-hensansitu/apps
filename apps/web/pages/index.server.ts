@@ -1,6 +1,5 @@
 import { defineHandler, defineHead } from 'void'
 import type { LandingProps } from '../home/landing'
-import { HOME } from '../nav/links'
 import { homeEntries } from '../server/jurisdiction-routes'
 import type { Env } from '../server/env'
 
@@ -10,6 +9,7 @@ const CANONICAL = 'https://fudoki.dev/'
 const OG_IMAGE = 'https://fudoki.dev/og-home.png'
 const ORGANIZATION = { '@context': 'https://schema.org', '@type': 'Organization', name: '風土記（fudoki）', url: CANONICAL, logo: 'https://fudoki.dev/icon.png', sameAs: ['https://github.com/fudoki-hensansitu', 'https://docs.fudoki.dev/'] }
 const TITLE = '風土記 — 自治体のデータを AI に繋ぐ'
+const DESCRIPTION = '風土記は、自治体の予算・決算・事業評価・議会の会議録を項目ごとに整え、出典つきで AI と開発者に渡す API プラットフォームです。MCP と REST で繋げます。'
 
 export const loader = defineHandler<Props>(async (c) => {
   c.header('Cache-Control', 'public, max-age=300')
@@ -23,9 +23,9 @@ export const loader = defineHandler<Props>(async (c) => {
 export const head = defineHead<Props>(() => ({
   title: TITLE,
   meta: [
-    { name: 'description', content: HOME.about },
+    { name: 'description', content: DESCRIPTION },
     { property: 'og:title', content: TITLE },
-    { property: 'og:description', content: HOME.about },
+    { property: 'og:description', content: DESCRIPTION },
     { property: 'og:url', content: CANONICAL },
     { property: 'og:image', content: OG_IMAGE },
   ],

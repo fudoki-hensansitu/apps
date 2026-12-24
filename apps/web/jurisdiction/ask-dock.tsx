@@ -4,7 +4,8 @@ import { ArrowSquareOutIcon, ArrowUpIcon, NotePencilIcon, QuotesIcon, RobotIcon,
 import { Link } from '../nav/link'
 import { StartForm } from '../chat/start-form'
 import type { StoredSession } from '../chat/store'
-import { QUOTE_PREFIX } from '../chat/history'
+import { QUOTE_PREFIX, type View } from '../chat/history'
+import { pageTree } from './page-tree'
 import { Hint } from '@/components/hint'
 import { reiwa } from './types'
 import { onPageScroll, pageScrollY, scrollPageTo, setSidePanel } from '../nav/page-scroll'
@@ -17,35 +18,6 @@ const WIDE_QUERY = '(min-width: 768px)'
 const SIDE_WIDTH = 440
 
 const Conversation = React.lazy(() => import('../chat/conversation').then((m) => ({ default: m.Conversation })))
-
-const SCREEN_TEXT_MAX = 1200
-const SCREEN_SKIP = 'nav, script, style, noscript, template, [aria-hidden="true"], [hidden], [inert]'
-
-const screenText = (exclude: (Node | null)[]) => {
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-    acceptNode: (node) => {
-      const parent = node.parentElement
-      if (!parent || !node.textContent?.trim()) return NodeFilter.FILTER_REJECT
-      if (parent.closest(SCREEN_SKIP) || exclude.some((el) => el?.contains(node))) return NodeFilter.FILTER_REJECT
-      return NodeFilter.FILTER_ACCEPT
-    },
-  })
-  const range = document.createRange()
-  const lines: string[] = []
-  let length = 0
-  for (let node = walker.nextNode(); node && length < SCREEN_TEXT_MAX; node = walker.nextNode()) {
-    range.selectNodeContents(node)
-    const r = range.getBoundingClientRect()
-    if (!(r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth)) continue
-    const style = getComputedStyle(node.parentElement!)
-    if (style.visibility === 'hidden' || Number(style.opacity) === 0) continue
-    const text = node.textContent!.replace(/\s+/g, ' ').trim()
-    if (text === lines.at(-1)) continue
-    lines.push(text)
-    length += text.length + 1
-  }
-  return lines.join(' ').slice(0, SCREEN_TEXT_MAX)
-}
 
 const BACK_TO_TOP_AFTER = 800
 function BackToTop({ hidden }: { hidden: boolean }) {
@@ -73,7 +45,7 @@ function BackToTop({ hidden }: { hidden: boolean }) {
 }
 
 export interface AskHandle {
-  describe: () => string
+  view: () => View
 }
 
 export function AskDock({ name, code, sitekey, year, section, detail, page, askLabel = `${name}について質問`, handle, startOpen = true, launcher = true }: {
@@ -163,19 +135,18 @@ export function AskDock({ name, code, sitekey, year, section, detail, page, askL
     return cancel
   }, [quote, chat])
 
-  const describe = () => {
-    const screen = screenText([dock.current, sheet.current])
-    return [
+  const view = (): View => {
+    const context = [
       `${page ?? `${name}の頁`}（${location.pathname}）を見ている`,
       `自治体コード: ${code}`,
       year === undefined ? '' : `年度: ${reiwa(year)}（${year}年度）`,
       section ? `いま読んでいる節: ${section}` : '',
       detail?.() ?? '',
       quote ? `${QUOTE_PREFIX}「${quote}」` : '',
-      screen ? `画面に見えている文字: ${screen}` : '',
     ]
       .filter(Boolean)
       .join('\n')
+    return { context, page: pageTree(document.body, [dock.current, sheet.current]) }
   }
 
   const close = React.useCallback(() => {
@@ -274,7 +245,7 @@ export function AskDock({ name, code, sitekey, year, section, detail, page, askL
     setOpen(false)
     setQuote('')
   }
-  React.useImperativeHandle(handle, () => ({ describe }))
+  React.useImperativeHandle(handle, () => ({ view }))
 
   const restart = () => {
     setChat(undefined)
@@ -322,7 +293,7 @@ export function AskDock({ name, code, sitekey, year, section, detail, page, askL
           <StartForm
             sitekey={sitekey}
             placeholder={askLabel}
-            context={describe}
+            view={view}
             onStart={start}
             before={chip}
           />
@@ -353,7 +324,7 @@ export function AskDock({ name, code, sitekey, year, section, detail, page, askL
           >
             <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               <React.Suspense fallback={<p className="p-6 text-sm text-muted-foreground">会話を開いています…</p>}>
-                <Conversation key={chat.id} id={chat.id} stored={chat.session} header={header} scroller={scroller} context={describe} beforeComposer={chip} onSend={() => setQuote('')} />
+                <Conversation key={chat.id} id={chat.id} stored={chat.session} header={header} scroller={scroller} view={view} beforeComposer={chip} onSend={() => setQuote('')} />
               </React.Suspense>
             </div>
           </div>
