@@ -1,5 +1,6 @@
 import { dynamicTool, jsonSchema } from 'ai'
 import type { ViewData } from '../../chat/views/schema'
+import { exactYen } from '../../fiscal/units'
 import { reiwa } from '../../jurisdiction/types'
 import { yearTabPath } from '../app-data'
 import type { Breakdown, SubjectLevel } from '../api-types'
@@ -32,7 +33,7 @@ type Detail = WebOpOutput<'search_expenditure_details'>['details'][number]
 const AMOUNT_LABEL = { settlement: '決算額', initial: '当初予算額' } as const
 const DOC_LABEL = { settlement: '決算', initial: '当初予算' } as const
 
-const yenText = (yen: number | null) => (yen == null ? '金額なし' : `${yen.toLocaleString('ja-JP')}円`)
+const yenText = (yen: number | null) => (yen == null ? '金額なし' : exactYen(yen))
 
 function urlOf(origins: Origins, n: { origin_id: string; location: Parameters<typeof pageOf>[0] }) {
   const url = origins.find((o) => o.origin_id === n.origin_id)?.url

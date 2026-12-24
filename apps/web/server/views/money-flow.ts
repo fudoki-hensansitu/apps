@@ -1,4 +1,5 @@
 import { dynamicTool, jsonSchema } from 'ai'
+import { exactYen } from '../../fiscal/units'
 import { incomeFlowOf } from '../../jurisdiction/app/income-flow-data'
 import { largestFirst, reiwa, type Drill } from '../../jurisdiction/types'
 import { kanTree, subjectsOf, yearTabPath } from '../app-data'
@@ -15,7 +16,7 @@ const DESCRIPTION =
   'まち全体のお金の出入り・何にいくら使っているかの全体像を聞かれ、図で見せる方が文より分かりやすいときに使う。' +
   'document_kind は initial（当初予算）か settlement（決算）。歳入を収録していない年度・資料は描けない。'
 
-const yenText = (yen: number) => (yen >= 1e8 ? `${Math.round(yen / 1e8).toLocaleString('ja-JP')}億円` : `${Math.round(yen).toLocaleString('ja-JP')}円`)
+const yenText = (yen: number) => (yen >= 1e8 ? `${Math.round(yen / 1e8).toLocaleString('ja-JP')}億円` : exactYen(Math.round(yen)))
 
 async function withResidentSetsu(env: Env, code: string, year: number, kind: 'initial' | 'settlement', revenue: Drill[]): Promise<Drill[]> {
   const kou = revenue.flatMap((k) => k.kou).find((o) => /(区|市町村|市|町|村)民税$/.test(o.name))

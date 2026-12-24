@@ -9,3 +9,5 @@ export function withUnits(yen: number): string {
   }
   return parts.join('') || '0'
 }
+
+export const exactYen = (yen: number) => `${yen < 0 ? '-' : ''}${withUnits(Math.abs(yen))}円`
