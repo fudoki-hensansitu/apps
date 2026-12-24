@@ -1,9 +1,5 @@
 {
   "ignore": [
     ".agents/skills/shadcn/**"
-  ],
-  "limits": {
-    "DESIGN.md": 9376,
-    "apps/AGENTS.md": 5894
-  }
+  ]
 }

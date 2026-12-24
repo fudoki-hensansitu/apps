@@ -1,6 +1,6 @@
 # 風土記の画面設計
 
-色・文字・余白の決まりと値は repo root の `DESIGN.md` にある。ここには画面の方向と理由だけを書く。
+色・文字・余白の決まりは repo root の `DESIGN.md`、値は `apps/web/styles/tokens.css` にある。ここには画面の方向と理由だけを書く。
 
 ## 予算・決算の頁
 
