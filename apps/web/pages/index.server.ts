@@ -10,7 +10,7 @@ const CANONICAL = 'https://fudoki.dev/'
 const OG_IMAGE = 'https://fudoki.dev/og-home.png'
 const ORGANIZATION = { '@context': 'https://schema.org', '@type': 'Organization', name: '風土記（fudoki）', url: CANONICAL, logo: 'https://fudoki.dev/icon.png', sameAs: ['https://github.com/fudoki-hensansitu', 'https://docs.fudoki.dev/'] }
 const TITLE = '風土記 — 自治体のデータを AI に繋ぐ'
-const DESCRIPTION = '風土記は、自治体の予算・決算・事業評価・議会の会議録を項目ごとに整え、出典つきで AI と開発者に渡す API プラットフォームです。MCP と REST で繋げます。'
+const DESCRIPTION = '風土記は、自治体のデータを整理し、AI から参照しやすくするプロダクトです。予算・決算・事業評価・議会を、出典つきで検索できます。'
 
 export const loader = defineHandler<Props>(async (c) => {
   c.header('Cache-Control', 'public, max-age=300')

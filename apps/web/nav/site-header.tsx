@@ -4,6 +4,7 @@ import { useRouter } from '@void/react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Separator } from '@/components/ui/separator'
+import { cn } from '@/lib/utils'
 import { Link } from './link'
 import { Logo } from './brand'
 import { FEEDBACK } from './feedback'
@@ -96,7 +97,7 @@ function WideNav({ path, place }: { path: string; place: Place }) {
   )
 }
 
-export function SiteActions() {
+function SiteActions() {
   return (
     <>
       {ACTIONS.map(({ href, label, Icon }) => (
@@ -151,9 +152,9 @@ export function SiteHeader() {
     <header
       data-hidden={(!entrance && hidden) || undefined}
       onFocus={() => setHidden(false)}
-      className="site-header glass sticky top-0 z-30 pt-[env(safe-area-inset-top)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none data-hidden:-translate-y-full"
+      className={cn(entrance ? 'bg-background' : 'glass', "site-header sticky top-0 z-30 pt-[env(safe-area-inset-top)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none data-hidden:-translate-y-full")}
     >
-      <div className="mx-auto flex h-14 max-w-[1120px] items-center gap-3 px-4">
+      <div className={cn('mx-auto flex h-14 items-center gap-3', entrance ? 'max-w-[1360px] px-6 md:px-10' : 'max-w-[1120px] px-4')}>
         <Link href="/" aria-label="風土記 ホーム" className="flex h-11 shrink-0 items-center">
           <Logo className="block h-7 w-auto text-primary" />
         </Link>
@@ -165,18 +166,15 @@ export function SiteHeader() {
           </Link>
         ) : null}
         <div className="-me-2 flex min-w-0 flex-1 items-center justify-end gap-1">
+          {entrance ? null : <TownSearch />}
+          <div className="hidden shrink-0 items-center gap-1 md:flex">
+            <SiteActions />
+          </div>
           {entrance ? (
-            <Button size="lg" nativeButton={false} render={<a href={PLATFORM} />} className="h-11 rounded-full px-4 md:me-2 md:h-9">
+            <Button size="lg" nativeButton={false} render={<a href="#connect" />} className="h-11 rounded-full px-4 md:ms-2 md:me-2 md:h-9">
               はじめる
             </Button>
-          ) : (
-            <>
-              <TownSearch />
-              <div className="hidden shrink-0 items-center gap-1 md:flex">
-                <SiteActions />
-              </div>
-            </>
-          )}
+          ) : null}
           <NarrowMenu path={path} />
         </div>
       </div>

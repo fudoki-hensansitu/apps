@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @import "./tokens.css";
 @import "../chat/theme.css";
+@import "./town.css";
 @source "../chat";
 @source "../nav";
 @source "../jurisdiction";
