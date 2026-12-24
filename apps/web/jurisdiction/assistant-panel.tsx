@@ -2,6 +2,7 @@ import * as React from 'react'
 import { Card, CardContent, CardTitle } from '@/components/ui/card'
 import { BankIcon, CoinsIcon, ScalesIcon, TrendUpIcon } from '@phosphor-icons/react'
 import { StartForm } from '../chat/start-form'
+import type { View } from '../chat/history'
 import { Title } from '@/components/ui/title'
 
 const TYPED = ['新しく始めた事業で一番大きいのは？', 'やめた事業は？', '予算より多く使った事業は？']
@@ -41,9 +42,9 @@ function useTypedPlaceholder(examples: string[]) {
   return text
 }
 
-export function AssistantPanel({ sitekey, context }: {
+export function AssistantPanel({ sitekey, view }: {
   sitekey: string
-  context: () => string | undefined
+  view: () => View | undefined
 }) {
   const examples = [
     { icon: <CoinsIcon />, question: '予算を使い切れなかった事業は？', sample: '決算書の予算額と支出済額を事業ごとに突き合わせて、使い残しの大きい順に並べます。差が出た理由は、事業評価シートに書いてあればそのまま引き、書いていなければ「資料からはわからない」と答えます。' },
@@ -61,7 +62,7 @@ export function AssistantPanel({ sitekey, context }: {
         <StartForm
           sitekey={sitekey}
           placeholder={placeholder}
-          context={context}
+          view={view}
           transitionName="ask-composer"
           after={(start, pending) => (
             <ul className="mt-6 flex flex-col gap-3">

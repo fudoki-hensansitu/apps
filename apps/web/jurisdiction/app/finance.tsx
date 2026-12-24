@@ -149,7 +149,7 @@ function ShareBar({ total, parts }: { total: number; parts: { name: string; yen:
   const pct = (yen: number) => `${((yen / total) * 100).toFixed(1)}%`
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex h-7 gap-1 overflow-hidden rounded-lg" role="img" aria-label={`歳出の内訳: ${parts.map((p) => `${p.name} ${pct(p.yen)}`).join('、')}`}>
+      <div className="flex h-7 gap-1 overflow-hidden rounded-lg" role="img" aria-label={`歳出の内訳の帯グラフ: ${parts.map((p) => `${p.name} ${pct(p.yen)}`).join('、')}`}>
         {parts.map((p) => (p.yen > 0 ? <span key={p.name} className={`min-w-0.5 ${p.fill}`} style={{ flex: p.yen }} /> : null))}
       </div>
       <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-hidden="true">

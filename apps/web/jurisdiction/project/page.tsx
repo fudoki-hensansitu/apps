@@ -11,7 +11,7 @@ import { projectLatest, type ProjectFull } from '../app/api'
 import { Amt } from '../app/amount'
 import { Infinite, LoadFailed, Mark, ProjectLink, RowsSkeleton, projectHref, r, yenText } from '../app/parts'
 import { ClientSuspense, FAILED, resourcesOf, type Loaded, type Resources } from '../app/resource'
-import { TAB_SLUGS } from '../types'
+import { SCREENS } from '../types'
 import { backToList, listHref, stepInto } from './trail'
 import '../jurisdiction.css'
 import '../app/app.css'
@@ -23,7 +23,7 @@ export function ProjectScreen({ town, id, project, sitekey }: ProjectProps) {
   const router = useRouter()
   const [res] = React.useState(() => resourcesOf(town.code))
   if (project && [undefined, FAILED].includes(res.peek(projectLatestKey(project.id)))) res.set(projectLatestKey(project.id), project)
-  useDock({ name: town.name, code: town.code, sitekey, year: project?.year, section: '事業', askLabel: '事業について質問', detail: () => describeProject(res.peek<Loaded<ProjectFull>>(projectLatestKey(id))) })
+  useDock({ name: town.name, code: town.code, sitekey, year: project?.year, section: SCREENS.projects.label, askLabel: `${SCREENS.projects.label}について質問`, detail: () => describeProject(res.peek<Loaded<ProjectFull>>(projectLatestKey(id))) })
   const open = (next: string) => {
     const href = projectHref(town.path, next)
     stepInto(href)
@@ -94,7 +94,7 @@ function ProjectCrumbs({ base, close, open, ancestors }: { base: string; close: 
     <Breadcrumb className="min-w-0">
       <BreadcrumbList className="flex-nowrap text-sm sm:text-base">
         <BreadcrumbItem className="shrink-0">
-          <BreadcrumbLink href={`${base}/${TAB_SLUGS.projects}`} onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); close() }} className="inline-flex cursor-pointer items-center gap-1"><CaretLeftIcon className="size-4 shrink-0" aria-hidden="true" />事業</BreadcrumbLink>
+          <BreadcrumbLink href={`${base}/${SCREENS.projects.slug}`} onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); close() }} className="inline-flex cursor-pointer items-center gap-1"><CaretLeftIcon className="size-4 shrink-0" aria-hidden="true" />{SCREENS.projects.label}</BreadcrumbLink>
         </BreadcrumbItem>
         {ancestors.map((a) => (
           <React.Fragment key={a.id}>

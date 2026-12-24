@@ -2,7 +2,7 @@ import { HTTPException } from 'hono/http-exception'
 import { defer } from 'void'
 import type { Context } from 'hono'
 import { emptyHead, financeHead, pageHead, townHead, type Head } from '../../jurisdiction/html'
-import { appPageYears, hasDocument, largestFirst, TAB_SLUGS, type Headline, type PageData, type PageFlow, type YearTab } from '../../jurisdiction/types'
+import { appPageYears, hasDocument, largestFirst, screenPath, SCREENS, type Headline, type PageData, type PageFlow, type YearTab } from '../../jurisdiction/types'
 import { PREFECTURE_MAPS } from '../../jurisdiction/map.generated'
 import { assetPath, EMBLEMS, emblemOf, prefectureCodeOf } from '../../jurisdiction/emblems'
 import { VISIONS } from '../../jurisdiction/visions'
@@ -96,15 +96,15 @@ export async function financeProps(c: Context, path: string): Promise<FinancePro
 export async function toLatest(c: Context, path: string, tab: YearTab): Promise<never> {
   const data = await pageOf(c, path)
   const years = appPageYears(data)
-  const doc = tab === 'money' ? 'initial' : tab === 'settled' ? 'settlement' : undefined
+  const { doc } = SCREENS[tab]
   const latest = (doc ? years.find((y) => hasDocument(data, y, doc)) : undefined) ?? years[0]
   if (latest === undefined) throw fail(404)
-  throw moved(`${path}/${latest}/${TAB_SLUGS[tab]}`)
+  throw moved(screenPath(path, tab, latest))
 }
 
 export async function toProjects(c: Context, place: Place): Promise<never> {
   if (place.year === undefined) return toLatest(c, place.path, 'projects')
-  throw moved(`${place.path}/${place.year}/${TAB_SLUGS.projects}`)
+  throw moved(screenPath(place.path, 'projects', place.year))
 }
 
 export async function toYear(c: Context, place: Place): Promise<never> {
@@ -112,7 +112,7 @@ export async function toYear(c: Context, place: Place): Promise<never> {
   if (!YEAR_SEGMENT.test(segment)) throw fail(404)
   const view = await townOf(c, place.path)
   const initial = view.kind === 'page' && hasDocument(view.data, Number(segment), 'initial')
-  throw moved(`${place.path}/${segment}/${initial ? TAB_SLUGS.money : TAB_SLUGS.settled}`)
+  throw moved(screenPath(place.path, initial ? 'money' : 'settled', segment))
 }
 
 const SNAPSHOT_WAIT_MS = 3000

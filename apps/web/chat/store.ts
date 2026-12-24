@@ -5,6 +5,7 @@ export interface StoredSession {
   expiresAt: number
   pending?: string
   pendingContext?: string
+  pendingPage?: string
   entry?: string
   messages?: UIMessage[]
 }

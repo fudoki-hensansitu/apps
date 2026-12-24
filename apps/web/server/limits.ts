@@ -7,4 +7,5 @@ export const MAX_CHAT_BODY_BYTES = 256 * 1024
 export const MAX_MESSAGES = 40
 export const MAX_USER_TEXT = 2000
 export const MAX_VIEW_CONTEXT = 2000
+export { MAX_PAGE_TREE } from '../chat/history'
 export const SESSION_TTL_SECONDS = 2 * 60 * 60

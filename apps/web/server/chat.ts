@@ -3,13 +3,15 @@ import { createWorkersAI } from 'workers-ai-provider'
 import type { ApiRequest } from './api'
 import { fudokiTools } from './assistant-tools'
 import { HttpError } from './http'
-import { MAX_MESSAGES, MAX_OUTPUT_TOKENS, MAX_STEPS, MAX_USER_TEXT, MAX_VIEW_CONTEXT } from './limits'
+import { MAX_MESSAGES, MAX_OUTPUT_TOKENS, MAX_PAGE_TREE, MAX_STEPS, MAX_USER_TEXT, MAX_VIEW_CONTEXT } from './limits'
 import { QUOTE_PREFIX, splitContext } from '../chat/history'
 import { logError, logStep, logTiming } from './log'
 import { writeUsage, type Usage } from './usage'
 import { writeChatTurn } from './chat-log'
 import { POPULATION_TOOL, populationTool } from './population'
 import { LOCAL_FINANCE_TOOL, localFinanceTool } from './local-finance'
+import { siteGuide } from './site-guide'
+import { OPEN_PAGE_TOOL, openPageTool } from './open-page'
 import { FETCH_PAGE_TOOL, fetchPageTool } from './fetch-page'
 import { SHOW_MONEY_FLOW_TOOL, showMoneyFlowTool } from './views/money-flow'
 import { SHOW_LOCAL_FINANCE_TOOL, showLocalFinanceTool } from './views/local-finance'
@@ -27,16 +29,11 @@ const SYSTEM = [
   '財政の状況（借金・貯金・実質収支・財政力指数・健全化判断比率など）を聞かれたら、get_local_finance の決算の指標から答え、総務省の決算状況調（普通会計）の値であることを添えてください。',
   '収録されていない自治体・年度・資料は、無いと正直に伝えてください。',
   '図や表で見せる方が文より分かりやすいときだけ、show_ で始まる tool（show_money_flow: まち全体の入る→使う、show_expenditure_table: 科目・事業の一覧、show_local_finance: 借金・貯金・事業に回ったお金）で利用者の画面に描いてください。1つの答えで描くのは2つまでです。描いた図や表の数字を文で並べ直さず、問いへの答えと要点だけを書いてください。描けなかったときは、ほかの tool の結果から文で答えてください。',
-  'サイトの使い方・機能・API や MCP の使い方を聞かれて、下の構成だけでは答えきれないときは、fetch_page で風土記のサイト（https://fudoki.dev）やドキュメント（https://docs.fudoki.dev）の頁を読んでから案内してください。',
-  '利用者が見ている画面がサイトのどこかは、次の「風土記の画面の構成」で判断してください。画面の場所を案内するときも、この構成の名前で伝えてください。',
+  'サイトの使い方・機能・API や MCP の使い方を聞かれて、下の一覧だけでは答えきれないときは、fetch_page で風土記のサイト（https://fudoki.dev）やドキュメント（https://docs.fudoki.dev）の頁を読んでから案内してください。',
+  '頁の場所を聞かれたら、次の「風土記の頁」から URL を組み立て、頁の名前を文字にした Markdown のリンクで案内してください（例: [品川区の決算](/tokyo/shinagawa/2025/settlement)）。',
   '',
-  '# 風土記の画面の構成',
-  '- 風土記の入口（/）: API・MCP の紹介。API キーの発行（https://platform.fudoki.dev）と、使い方のドキュメントへ進む。',
-  '- 町の家計簿の入口（/fiscal）: まちを選び、その自治体の頁へ進む。',
-  '- 自治体の頁（/<都道府県>/<自治体>。例 /tokyo/shinagawa）: 上のタブで「予算」「決算」「事業」「財政」を切り替える。自治体の頁そのものは最新の年度の予算を出す。予算・決算・事業のタブは年度の段を持ち（例 /tokyo/shinagawa/2026/budget）、タブの見出しの横で年度を切り替える。右下の質問欄から聞くと、頁を開いたまま会話が開く。',
-  '  - 予算（/budget）・決算（/settlement）: 当初予算・決算の歳入と歳出。会計を選ぶと、款ごとの流れの図と、そのすぐ下の内訳の表（款→項→目→節・事業。名前で探せる）が切り替わる。図で款を選ぶと表の同じ款が開く。予算と決算、年度は上の帯で切り替える。収録の無い年度は「まだ収録していません」と出る。',
-  '  - 事業（/projects）: 事業を探す一覧と、評価した事業。行を押すと事業の詳細が開く。',
-  '  - 財政（/finance、年度の段なし）: 借金と貯金・事業に回ったお金。',
+  '# 風土記の頁',
+  siteGuide(),
 ].join('\n')
 
 const LAST_STEP = '（会話のシステムからの案内。利用者の発言ではない）調べられる回数を使い切りました。これ以上 tool は使えません。ここまでに tool で調べた結果だけから、分かったことを答えてください。問いに答えきれないときは、分かったところまでを書き、何を確かめられなかったかを添えてください。'
@@ -55,15 +52,17 @@ export function parseChat(body: unknown): {
   question: string
   questionId: string
   context: string
+  page: string
   turn: number
   entry: string
 } {
   const invalid = (message: string) => new HttpError(400, 'INVALID_ARGUMENT', message)
   if (!body || typeof body !== 'object') throw invalid('body は object にしてください')
-  const { id, messages, entry } = body as Record<string, unknown>
+  const { id, messages, entry, page } = body as Record<string, unknown>
   if (typeof id !== 'string') throw invalid('id がありません')
   if (!Array.isArray(messages) || messages.length === 0) throw invalid('messages がありません')
   if (messages.length > MAX_MESSAGES) throw new HttpError(413, 'PAYLOAD_TOO_LARGE', `1つの会話は ${MAX_MESSAGES} 件までです。新しく始めてください`)
+  if (page !== undefined && (typeof page !== 'string' || page.length > MAX_PAGE_TREE)) throw invalid('page が長すぎます')
   const out: UIMessage[] = messages.flatMap((m: unknown): UIMessage[] => {
     const { id: mid, role, parts, context } = (m ?? {}) as Record<string, unknown>
     if (typeof mid !== 'string' || !Array.isArray(parts)) throw invalid('message の形が不正です')
@@ -92,6 +91,7 @@ export function parseChat(body: unknown): {
     question,
     questionId: last.id,
     context: typeof lastContext === 'string' ? lastContext : '',
+    page: page ?? '',
     turn,
     entry: typeof entry === 'string' && ENTRY.test(entry) ? entry : '',
   }
@@ -167,6 +167,7 @@ export async function handleChat(c: ApiRequest): Promise<Response> {
   }
   const connectMs = Date.now() - connectStarted
   tools[FETCH_PAGE_TOOL] = fetchPageTool(env)
+  if (chat.page) tools[OPEN_PAGE_TOOL] = openPageTool(chat.page)
   tools[SHOW_MONEY_FLOW_TOOL] = showMoneyFlowTool(env)
   tools[SHOW_EXPENDITURE_TABLE_TOOL] = showExpenditureTableTool(env)
   if (env.DB) {

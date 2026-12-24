@@ -4,6 +4,8 @@ import { OMITTED, toolText } from '../tool-text'
 type Part = UIMessage['parts'][number]
 
 export const MAX_CONTEXT = 2000
+export const MAX_PAGE_TREE = 16_000
+export type View = { context: string; page: string }
 export type UserMetadata = { context?: string }
 export const QUOTE_PREFIX = '選んだ文: '
 

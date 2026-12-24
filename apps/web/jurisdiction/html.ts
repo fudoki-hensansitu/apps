@@ -1,7 +1,7 @@
 import { FISCAL } from '../nav/links'
 import type { CatalogEntry } from '../server/jurisdiction'
 import { assetPath } from './assets'
-import { appPageYears, FINANCE_SLUG, formatYen, hasDocument, TAB_SLUGS, type PageData, type YearTab } from './types'
+import { appPageYears, formatYen, hasDocument, SCREENS, type PageData, type YearTab } from './types'
 import { QUESTIONS } from '@fudoki/compare'
 import type { ProjectFull } from './app/api'
 import type { Town } from './project/page'
@@ -107,7 +107,7 @@ export function yearHead(d: PageData, year: number, opened?: Opened): { descript
 
 const defaultYear = (d: PageData) => latestBudget(d)?.year ?? latestSettledYear(d)
 
-const sectionPath = (section?: Section) => (!section ? '' : `/${TAB_SLUGS[section.tab]}`)
+const sectionPath = (section?: Section) => (!section ? '' : `/${SCREENS[section.tab].slug}`)
 
 export function pageHead(d: PageData, year?: number, section?: Section, opened?: Opened): Head {
   const latest = { year: latestSettledYear(d) }
@@ -157,7 +157,7 @@ export function projectHead(d: Town, p: ProjectFull): Head {
   const amount = at?.s != null ? `${y}決算は約${formatYen(at.s)}${at.b != null ? `（当初予算は約${formatYen(at.b)}）` : ''}。` : at?.b != null ? `${y}当初予算は約${formatYen(at.b)}。` : ''
   const where = [p.dept ? `担当は${p.dept}` : null, p.path.filter(Boolean).length ? `科目は${p.path.filter(Boolean).join('・')}` : null].filter(Boolean).join('、')
   const description = `${d.name}の${p.name}。${amount}${where ? `${where}。` : ''}年度ごとの予算・決算を、予算書・決算書の頁と並べて見られます。`
-  const path = `${d.path}/${TAB_SLUGS.projects}/${encodeURIComponent(p.id)}`
+  const path = `${d.path}/${SCREENS.projects.slug}/${encodeURIComponent(p.id)}`
   const parent = d.prefecturePath ? [{ name: d.prefecture, path: d.prefecturePath }] : []
   const breadcrumb = {
     '@context': 'https://schema.org',
@@ -170,14 +170,14 @@ export function projectHead(d: Town, p: ProjectFull): Head {
 }
 
 export const projectFallbackHead = (d: Town, id: string): Head =>
-  head(`${d.name}の事業｜風土記`, `${d.name}の事業の予算・決算を、予算書・決算書の頁と並べて見られます。`, `${ORIGIN}${d.path}/${TAB_SLUGS.projects}/${encodeURIComponent(id)}`)
+  head(`${d.name}の事業｜風土記`, `${d.name}の事業の予算・決算を、予算書・決算書の頁と並べて見られます。`, `${ORIGIN}${d.path}/${SCREENS.projects.slug}/${encodeURIComponent(id)}`)
 
 export const emptyHead = (e: CatalogEntry): Head =>
   head(`${e.name}｜風土記`, `${e.name}の歳出は風土記にまだ収録されていません。`, `${ORIGIN}${e.path}`, { meta: [{ name: 'robots', content: 'noindex' }] })
 
 export function financeHead(d: PageData): Head {
   const source = d.code.slice(2, 5) === '000' ? '地方財政状況調査' : '市町村別決算状況調'
-  return head(`${d.name}の財政（借金・貯金）｜風土記`, `${d.name}の借金と貯金、事業に回ったお金を、総務省の${source}から年度を並べて見られます。`, `${ORIGIN}${d.path}/${FINANCE_SLUG}`)
+  return head(`${d.name}の財政（借金・貯金）｜風土記`, `${d.name}の借金と貯金、事業に回ったお金を、総務省の${source}から年度を並べて見られます。`, `${ORIGIN}${d.path}/${SCREENS.finance.slug}`)
 }
 
 export const townHead = (d: PageData): Head =>
@@ -189,9 +189,9 @@ export const sitemapXml = (entries: CatalogEntry[], yearsOf: (e: CatalogEntry) =
     .flatMap((e) => {
       const base = e.path
       const years = yearsOf(e)
-      return [base, `${base}/${FINANCE_SLUG}`, ...years.flatMap((y) => {
+      return [base, `${base}/${SCREENS.finance.slug}`, ...years.flatMap((y) => {
         const page = `${base}/${y}`
-        return [`${page}/${TAB_SLUGS.projects}`, ...(e.initialYears.includes(y) ? [`${page}/${TAB_SLUGS.money}`] : []), ...(e.settlementYears.includes(y) ? [`${page}/${TAB_SLUGS.settled}`] : [])]
+        return [`${page}/${SCREENS.projects.slug}`, ...(e.initialYears.includes(y) ? [`${page}/${SCREENS.money.slug}`] : []), ...(e.settlementYears.includes(y) ? [`${page}/${SCREENS.settled.slug}`] : [])]
       })]
     })
     .map((path) => `<url><loc>${ORIGIN}${path}</loc></url>`)

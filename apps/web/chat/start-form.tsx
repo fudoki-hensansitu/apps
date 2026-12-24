@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useRouter } from '@void/react'
 import { Composer } from './composer'
-import { MAX_CONTEXT } from './history'
+import { MAX_CONTEXT, type View } from './history'
 import { handOff, saveSession, type StoredSession } from './store'
 import { loadConversation } from './conversation-loader'
 import { mountTurnstile } from './turnstile'
@@ -55,7 +55,7 @@ export function StartForm({
   prefix = '',
   suggestions = [],
   unavailable = '風土記の AI に聞く機能は準備中です。',
-  context,
+  view,
   onStart,
   before,
   after,
@@ -66,7 +66,7 @@ export function StartForm({
   prefix?: string
   suggestions?: string[]
   unavailable?: string
-  context?: () => string | undefined
+  view?: () => View | undefined
   onStart?: (id: string, session: StoredSession) => void
   before?: React.ReactNode
   after?: (start: (text: string) => Promise<boolean>, pending: boolean) => React.ReactNode
@@ -83,8 +83,8 @@ export function StartForm({
     const loading = loadConversation().catch(() => undefined)
     try {
       const body = await create()
-      const pendingContext = context?.()?.slice(0, MAX_CONTEXT)
-      const session: StoredSession = { token: body.token, expiresAt: body.expiresAt, pending: prefix ? `${prefix}${text}` : text, entry: location.pathname, ...(pendingContext ? { pendingContext } : {}) }
+      const seen = view?.()
+      const session: StoredSession = { token: body.token, expiresAt: body.expiresAt, pending: prefix ? `${prefix}${text}` : text, entry: location.pathname, ...(seen ? { pendingContext: seen.context.slice(0, MAX_CONTEXT), pendingPage: seen.page } : {}) }
       if (!saveSession(body.id, session))
         throw new Error('このブラウザでは会話を保存できないため始められません（プライベートブラウズや保存の制限を確かめてください）')
       if (onStart) {

@@ -9,7 +9,7 @@ import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-tab
 import { cn } from '@/lib/utils'
 import { useDock } from '../dock'
 import { NewIcon, StopIcon } from '../fresh-icons'
-import { appPageYears, TAB_SLUGS, type PageData } from '../types'
+import { appPageYears, SCREENS, screenPath, type PageData } from '../types'
 import { listKey, listPage, type ListPage, type ListQuery } from '../app/api'
 import { yearView, type Proj, type Snapshot, type YearView } from '../app/data'
 import { Infinite, LoadFailed, Mark, ProjectLink, Rows, RowsSkeleton, projectHref, r, yenText } from '../app/parts'
@@ -24,7 +24,7 @@ const List = React.createContext<ListCtx>(null!)
 const useList = () => React.useContext(List)
 
 export function ProjectsScreen({ data, year, snapshot, sitekey }: ProjectsProps) {
-  useDock({ name: data.name, code: data.code, sitekey, year, section: '事業', askLabel: '事業について質問' })
+  useDock({ name: data.name, code: data.code, sitekey, year, section: SCREENS.projects.label, askLabel: `${SCREENS.projects.label}について質問` })
   const res = useTown(data, snapshot)
   const router = useRouter()
   const idle = useNavigation().state === 'idle'
@@ -56,9 +56,9 @@ export function ProjectsScreen({ data, year, snapshot, sitekey }: ProjectsProps)
     leaveList(data.path, href)
     void router.visit(href)
   }
-  const yearHref = (y: number) => `${data.path}/${y}/${TAB_SLUGS.projects}`
+  const yearHref = (y: number) => screenPath(data.path, 'projects', y)
   return (
-    <TownFrame data={data} title={v ? '事業' : undefined} year={{ years, current: year, hrefOf: yearHref }}>
+    <TownFrame data={data} title={v ? SCREENS.projects.label : undefined} year={{ years, current: year, hrefOf: yearHref }}>
       {v ? (
         <List.Provider value={{ v, res, base: data.path, openProject }}>
           <div className="pt-6">
