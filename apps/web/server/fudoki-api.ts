@@ -69,11 +69,11 @@ export function mcpRpc(fetcher: (request: Request) => Promise<Response>): WebRpc
       const r = (await mcpCall(fetcher, 'tools/call', { name, arguments: input })) as { isError?: boolean; content?: { text?: string }[]; structuredContent?: unknown }
       if (!r.isError) return { ok: true, value: r.structuredContent as never }
       const raw = r.content?.[0]?.text ?? name
-      let error: { code?: string; message?: string } | undefined
+      let error: { code?: string | number; status?: string; message?: string } | undefined
       try {
         error = (JSON.parse(raw) as { error?: typeof error }).error
       } catch {}
-      const code = error?.code ?? 'INVALID_ARGUMENT'
+      const code = error?.status ?? (typeof error?.code === 'string' ? error.code : 'INVALID_ARGUMENT')
       return { ok: false, status: STATUS[code] ?? 400, code, message: error?.message ?? raw }
     },
     async tools() {
