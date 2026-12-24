@@ -4,6 +4,7 @@ node = "24.22.3"
 bun = "1.4.5"
 python = "3.13.18"
 uv = "0.13.10"
+fnox = { version = "1.50.0", workflow = "release.yml" }
 
 [env]
 CLOUDFLARE_ACCOUNT_ID = "0f82b8922b8393c603b89b58c7b9d169"
