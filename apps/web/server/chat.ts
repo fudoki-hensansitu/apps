@@ -158,7 +158,7 @@ export async function handleChat(c: ApiRequest): Promise<Response> {
   let tools: ToolSet
   const connectStarted = Date.now()
   try {
-    tools = await fudokiTools(env)
+    tools = await fudokiTools(env, chat.entry === '/eval/raw' ? 'raw' : chat.entry === '/eval/both' ? 'both' : 'text')
   } catch (e) {
     logError(e)
     logTiming({ connectMs: Date.now() - connectStarted, totalMs: Date.now() - started, steps: 0, error: 'api' })
