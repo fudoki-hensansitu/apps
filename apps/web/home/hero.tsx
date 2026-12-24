@@ -24,7 +24,11 @@ const JOBS: Job[] = [
 ]
 
 const START = 0.04
+const LEAD = 0.72
+const DEPTH = 0.4
 const WALK = 0.45
+
+const lead = (depth: number) => ({ transform: `translateX(min(0px, calc((${LEAD * 100}cqw - ${JOBS[0]!.x} * var(--u)) * ${depth})))` })
 
 const plain = (job: Job) => job.name.replaceAll('|', '')
 
@@ -37,7 +41,7 @@ const yen = (n: number) => {
 
 const Tag = ({ job, on, off }: { job: Job; on: boolean; off: boolean }) => (
   <span
-    className={cn('absolute -translate-x-1/2 -translate-y-full rounded-sm px-2 py-1 text-xs font-medium whitespace-nowrap transition-opacity duration-200 md:text-sm', off && 'opacity-0', on ? 'bg-(--town-gold) text-(--town-ink)' : 'bg-(--town-paper) text-(--town-ink)')}
+    className={cn('absolute -translate-x-1/2 -translate-y-full rounded-sm px-2 py-1 text-xs font-medium whitespace-nowrap transition-opacity duration-200 md:text-sm', off ? 'opacity-0' : !on && 'town-tag', on ? 'bg-(--town-gold) text-(--town-ink)' : 'bg-(--town-paper) text-(--town-ink)')}
     style={{ left: `calc(${job.x} * var(--u))`, bottom: `calc(${HEIGHT - job.top - 6} * var(--u))` }}
   >
     {plain(job)}
@@ -54,7 +58,6 @@ export function Hero({ documents }: { documents: number | null }) {
   const [on, setOn] = useState(-1)
   const [step, setStep] = useState(0)
   const [there, setThere] = useState(false)
-  const [tight, setTight] = useState(false)
   const [still, setStill] = useState(false)
 
   useEffect(() => {
@@ -74,11 +77,9 @@ export function Hero({ documents }: { documents: number | null }) {
       raf = 0
       const w = box.clientWidth
       const phone = w < 768
-      const u = Math.max(3, Math.min(9, Math.floor(box.clientHeight / (HEIGHT + 9))))
-      el.style.setProperty('--u', `${u}px`)
-      setTight(phone ? innerHeight < 720 : u < 5)
+      const u = parseFloat(getComputedStyle(near.current!.firstElementChild!).width) / WIDTH
       const wide = w / u
-      const from = Math.max(0, JOBS[0]!.x - wide * 0.72)
+      const from = Math.max(0, JOBS[0]!.x - wide * LEAD)
       if (still) {
         box.scrollLeft ||= from * u
         return
@@ -94,7 +95,7 @@ export function Hero({ documents }: { documents: number | null }) {
       const k = Math.min(1, (walked - leg) / WALK)
       const cam = stop(leg - 1) + (stop(leg) - stop(leg - 1)) * k * k * (3 - 2 * k)
       near.current!.style.transform = `translate3d(${-cam * u}px,0,0)`
-      far.current!.style.transform = `translate3d(${-cam * u * 0.4}px,0,0)`
+      far.current!.style.transform = `translate3d(${-cam * u * DEPTH}px,0,0)`
       sky.current!.style.opacity = `${Math.max(0, 1 - walked / 0.8)}`
       world.current!.style.transform = `scale(${grow})`
       setStep(Math.floor(cam / 3))
@@ -133,17 +134,17 @@ export function Hero({ documents }: { documents: number | null }) {
             ))}
           </div>
         </div>
-        <div ref={strip} {...(still ? { tabIndex: 0, role: 'group', 'aria-label': '予算の項目でできたまち。横に動かせます' } : {})} className={cn('relative min-h-40 flex-1', still ? 'overflow-x-auto overflow-y-hidden' : '')}>
-          <div ref={world} className="absolute inset-0 origin-bottom-left">
+        <div ref={strip} {...(still ? { tabIndex: 0, role: 'group', 'aria-label': '予算の項目でできたまち。横に動かせます' } : {})} className={cn('town-strip relative min-h-40 flex-1', still ? 'overflow-x-auto overflow-y-hidden' : '')}>
+          <div ref={world} className="town-scale absolute inset-0 origin-bottom-left">
           <div ref={sky} aria-hidden="true" className={cn('pointer-events-none absolute inset-0', still && 'translate-y-1/3')}>
             <Firework tone="gold" size={27} className="hidden lg:right-[5%] lg:bottom-[88%] lg:block" />
             <Firework tone="shu" size={19} className="hidden lg:right-[24%] lg:bottom-[78%] lg:block" />
             <Firework tone="sakura" size={15} className="right-[56%] bottom-[60%] lg:right-[1%] lg:bottom-[62%]" />
           </div>
-          <div ref={far} aria-hidden="true" className="absolute inset-0 will-change-transform"><Scene far /></div>
-          <div ref={near} aria-hidden="true" className="absolute inset-0 will-change-transform">
+          <div ref={far} aria-hidden="true" className="absolute inset-0 will-change-transform" style={still ? undefined : lead(DEPTH)}><Scene far /></div>
+          <div ref={near} aria-hidden="true" className="absolute inset-0 will-change-transform" style={still ? undefined : lead(1)}>
             <Scene />
-            {JOBS.map((j, i) => <Tag key={j.name} job={j} on={i === on} off={on >= 0 ? i !== on : tight} />)}
+            {JOBS.map((j, i) => <Tag key={j.name} job={j} on={i === on} off={on >= 0 && i !== on} />)}
           </div>
           <Creature pose={there ? 'point' : 'walk'} step={step} className="town-outline absolute left-[5%] w-[calc(12*var(--u))] md:left-[25%] md:w-[calc(20*var(--u))]" style={{ bottom: `calc(${HEIGHT - 46} * var(--u))` }} />
           </div>
