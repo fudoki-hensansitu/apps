@@ -112,7 +112,7 @@ export function Hero({ documents }: { documents: number | null }) {
   const job = JOBS[on]
   return (
     <section ref={track} className={cn('town-night relative -mt-14', !still && 'h-[480svh]')}>
-      <div className="sticky top-0 flex h-svh min-h-[36rem] flex-col overflow-hidden bg-(--town-sky) text-(--town-paper)">
+      <div className={cn('flex h-svh min-h-[36rem] flex-col overflow-hidden bg-(--town-sky) text-(--town-paper)', !still && 'sticky top-0')}>
         <div className="relative z-10 mx-auto w-full max-w-[1360px] px-6 pt-20 md:px-10 md:pt-24">
           <div inert={!!job} className={cn('transition-opacity duration-200', job && 'opacity-0')}>
             <p className="short-hide text-sm text-(--town-soft)">ベータ版{documents ? ` · 自治体の資料 ${documents.toLocaleString('ja-JP')}件を収録` : null}</p>
@@ -141,7 +141,7 @@ export function Hero({ documents }: { documents: number | null }) {
             <Firework tone="sakura" size={15} className="right-[56%] bottom-[60%] lg:right-[1%] lg:bottom-[62%]" />
           </div>
           <div ref={far} aria-hidden="true" className="absolute inset-0 will-change-transform"><Scene far /></div>
-          <div ref={near} className="absolute inset-0 will-change-transform">
+          <div ref={near} aria-hidden="true" className="absolute inset-0 will-change-transform">
             <Scene />
             {JOBS.map((j, i) => <Tag key={j.name} job={j} on={i === on} off={on >= 0 ? i !== on : tight} />)}
           </div>

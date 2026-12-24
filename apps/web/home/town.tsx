@@ -204,39 +204,6 @@ export function Firework({ tone, size, className }: { tone: 'gold' | 'shu' | 'sa
   )
 }
 
-const CUP: Rect[] = [
-    [K, 4, 0, 14, 2], [K, 5, 2, 12, 7], [K, 6, 9, 10, 2], [K, 8, 11, 6, 2], [K, 10, 13, 2, 4], [K, 7, 17, 8, 2], [N, 5, 19, 12, 3],
-    [K, 1, 2, 4, 1], [K, 0, 3, 2, 4], [K, 1, 7, 2, 1], [K, 3, 8, 3, 1], [K, 17, 2, 4, 1], [K, 20, 3, 2, 4], [K, 19, 7, 2, 1], [K, 16, 8, 3, 1],
-    [P, 7, 3, 1, 5], [R, 10, 4, 2, 3],
-]
-
-const HERO: Rect[] = [
-  [R, 7, 0, 2, 1], [P, 7, 1, 2, 2], [P, 2, 3, 12, 8], [P, 0, 4, 2, 2], [P, 14, 4, 2, 2], [P, 4, 11, 2, 2], [P, 10, 11, 2, 2], [D, 5, 5, 1, 2], [D, 10, 5, 1, 2],
-]
-
-const crowd: Rect[] = Array.from({ length: 17 }, (_, i) => {
-  const x = i * 6 - 2
-  const y = 49 + ((i * 5) % 3)
-  return [[D, x, y, 5, 8], [D, x + 1, y - 1, 3, 1]] as Rect[]
-}).flat()
-
-export function Stage({ className }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 96 54" shapeRendering="crispEdges" className={cn('block', className)}>
-      <Rects rects={[[M, 0, 0, 96, 54], [F, 12, 0, 72, 40]]} />
-      <path d="M40 0H56L68 40H28Z" className="fill-(--town-mid)" opacity={0.55} />
-      <Rects rects={[
-        ...[0, 4, 8].map((x) => [x % 8 ? S : R, x, 0, 4, 42 - x] as Rect), ...[92, 88, 84].map((x) => [(92 - x) % 8 ? S : R, x, 0, 4, 42 - (92 - x)] as Rect),
-        ...Array.from({ length: 16 }, (_, i) => [i % 2 ? S : R, i * 6, 0, 6, 4] as Rect),
-        [N, 0, 40, 96, 14], [K, 0, 40, 96, 1], [L, 36, 36, 24, 4], [P, 36, 36, 24, 1],
-        ...at(40, 23, HERO), ...at(37, 6, CUP.map(([c, x, y, w, h]) => [c, x * 1, y * 0.8, w, h * 0.8] as Rect)),
-        [K, 22, 14, 1, 1], [P, 26, 22, 1, 1], [S, 20, 28, 1, 1], [K, 30, 9, 1, 1], [P, 66, 11, 1, 1], [K, 71, 20, 1, 1], [S, 67, 27, 1, 1], [K, 75, 30, 1, 1], [P, 24, 33, 1, 1], [P, 74, 9, 1, 1],
-        ...crowd,
-      ]} />
-    </svg>
-  )
-}
-
 export function Crow({ className }: { className?: string }) {
   return <svg aria-hidden="true" viewBox="0 0 14 8" shapeRendering="crispEdges" className={cn('block', className)}><Rects rects={crow} /></svg>
 }
