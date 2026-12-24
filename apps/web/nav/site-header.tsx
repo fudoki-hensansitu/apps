@@ -171,7 +171,7 @@ export function SiteHeader() {
             <SiteActions />
           </div>
           {entrance ? (
-            <Button size="lg" nativeButton={false} render={<a href="#connect" />} className="h-11 rounded-full px-4 md:ms-2 md:me-2 md:h-9">
+            <Button size="lg" nativeButton={false} render={<a href={PLATFORM} />} className="h-11 rounded-full px-4 md:ms-2 md:me-2 md:h-9">
               はじめる
             </Button>
           ) : null}

@@ -121,23 +121,63 @@ export function Scene({ far, className }: { far?: boolean; className?: string })
   )
 }
 
-export function Creature({ step = 0, className, style, at: box }: { step?: number; className?: string; style?: CSSProperties; at?: { x: number; y: number; width: number; height: number } }) {
+type Dot = readonly [x: number, y: number, width: number, height: number]
+type Thing = readonly [tone: string, dots: readonly Dot[]]
+
+interface Pose {
+  arms: readonly [Dot, Dot]
+  legs?: readonly [Dot, Dot]
+  eyes?: readonly Dot[]
+  holds?: readonly Thing[]
+  front?: readonly Thing[]
+}
+
+const EYES: readonly Dot[] = [[7, 5, 1, 2], [12, 5, 1, 2]]
+const SMILE: readonly Dot[] = [[5, 6, 1, 1], [6, 5, 1, 1], [7, 6, 1, 1], [10, 6, 1, 1], [11, 5, 1, 1], [12, 6, 1, 1]]
+
+const POSES = {
+  walk: { arms: [[0, 7, 2, 2], [14, 7, 2, 2]] },
+  point: { arms: [[0, 7, 2, 2], [14, 5, 4, 2]] },
+  cheer: { arms: [[0, 0, 2, 5], [14, 0, 2, 5]], legs: [[3, 11, 2, 2], [11, 11, 2, 2]], eyes: SMILE },
+  page: {
+    arms: [[0, 7, 2, 2], [14, 7, 2, 2]],
+    legs: [[4, 18, 2, 1], [10, 18, 2, 1]],
+    front: [
+      ['fill-foreground', [[1, 8, 14, 10]]],
+      ['fill-(--town-paper)', [[2, 9, 12, 8]]],
+      ['fill-(--town-blank)', [[3, 10, 6, 1], [3, 15, 10, 1]]],
+      ['fill-(--town-gold)', [[3, 12, 10, 2]]],
+      ['fill-(--creature)', [[0, 11, 2, 2], [14, 11, 2, 2]]],
+    ],
+  },
+  flag: {
+    arms: [[0, 7, 2, 2], [14, 4, 3, 2]],
+    eyes: SMILE,
+    holds: [['fill-foreground', [[17, -7, 1, 18]]], ['fill-(--town-gold)', [[18, -7, 7, 5]]]],
+  },
+  plug: {
+    arms: [[0, 7, 2, 2], [14, 5, 3, 2]],
+    holds: [
+      ['fill-(--town-gold)', [[17, 4, 3, 4], [-1, 8, 1, 4], [-40, 12, 40, 1]]],
+      ['fill-(--town-paper)', [[20, 4, 2, 1], [20, 7, 2, 1]]],
+    ],
+  },
+} satisfies Record<string, Pose>
+
+const Dots = ({ tone, dots }: { tone: string; dots: readonly Dot[] }) => (
+  <g className={tone}>{dots.map(([x, y, width, height]) => <rect key={`${x},${y}`} x={x} y={y} width={width} height={height} />)}</g>
+)
+
+export function Creature({ pose: name = 'walk', step = 0, className, style, at: box }: { pose?: keyof typeof POSES; step?: number; className?: string; style?: CSSProperties; at?: { x: number; y: number; width: number; height: number } }) {
+  const pose: Pose = POSES[name]
   const [a, b] = step % 2 ? [1, 2] : [2, 1]
   return (
-    <svg aria-hidden="true" viewBox="0 0 16 13" shapeRendering="crispEdges" className={cn('block', className)} style={style} {...box}>
-      <rect className="fill-(--town-shu)" x={7} y={0} width={2} height={1} />
-      <g className="fill-(--creature)">
-        <rect x={7} y={1} width={2} height={2} />
-        <rect x={2} y={3} width={12} height={8} />
-        <rect x={0} y={7} width={2} height={2} />
-        <rect x={14} y={7} width={2} height={2} />
-        <rect x={4} y={11} width={2} height={a} />
-        <rect x={10} y={11} width={2} height={b} />
-      </g>
-      <g className="fill-(--creature-eye)">
-        <rect x={7} y={5} width={1} height={2} />
-        <rect x={12} y={5} width={1} height={2} />
-      </g>
+    <svg aria-hidden="true" viewBox="0 0 16 13" shapeRendering="crispEdges" className={cn('block overflow-visible', className)} style={style} {...box}>
+      {pose.holds?.map(([tone, dots]) => <Dots key={tone} tone={tone} dots={dots} />)}
+      <Dots tone="fill-(--town-shu)" dots={[[7, 0, 2, 1]]} />
+      <Dots tone="fill-(--creature)" dots={[[7, 1, 2, 2], [2, 3, 12, 8], ...pose.arms, ...(pose.legs ?? ([[4, 11, 2, a], [10, 11, 2, b]] as const))]} />
+      <Dots tone="fill-(--creature-eye)" dots={pose.eyes ?? EYES} />
+      {pose.front?.map(([tone, dots]) => <Dots key={tone} tone={tone} dots={dots} />)}
     </svg>
   )
 }

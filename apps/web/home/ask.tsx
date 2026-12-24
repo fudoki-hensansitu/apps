@@ -127,7 +127,7 @@ export function Ask() {
     <section id="ask" className="scroll-mt-14 bg-background">
       <div className="mx-auto w-full max-w-[1360px] px-6 py-20 md:px-10 md:py-28">
         <h2 className="town-head relative font-semibold">
-          <Creature className="town-day absolute right-0 bottom-3 hidden w-36 lg:block" />
+          <Creature pose="page" className="town-day absolute right-0 bottom-16 hidden w-32 lg:block" />
           AI に聞けば、<br />出典の頁まで<br className="md:hidden" />返ってくる。
         </h2>
         <div className="mt-12 md:mt-16 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_auto_auto_1fr] lg:gap-x-20">

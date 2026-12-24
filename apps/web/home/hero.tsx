@@ -53,6 +53,7 @@ export function Hero({ documents }: { documents: number | null }) {
   const sky = useRef<HTMLDivElement>(null)
   const [on, setOn] = useState(-1)
   const [step, setStep] = useState(0)
+  const [there, setThere] = useState(false)
   const [tight, setTight] = useState(false)
   const [still, setStill] = useState(false)
 
@@ -98,6 +99,7 @@ export function Hero({ documents }: { documents: number | null }) {
       world.current!.style.transform = `scale(${grow})`
       setStep(Math.floor(cam / 3))
       setOn(k > 0.5 ? leg : leg - 1)
+      setThere(k === 1)
     }
     const ask = () => { raf ||= requestAnimationFrame(draw) }
     draw()
@@ -143,7 +145,7 @@ export function Hero({ documents }: { documents: number | null }) {
             <Scene />
             {JOBS.map((j, i) => <Tag key={j.name} job={j} on={i === on} off={on >= 0 ? i !== on : tight} />)}
           </div>
-          <Creature step={step} className="town-outline absolute left-[5%] w-[calc(12*var(--u))] md:left-[25%] md:w-[calc(20*var(--u))]" style={{ bottom: `calc(${HEIGHT - 46} * var(--u))` }} />
+          <Creature pose={there ? 'point' : 'walk'} step={step} className="town-outline absolute left-[5%] w-[calc(12*var(--u))] md:left-[25%] md:w-[calc(20*var(--u))]" style={{ bottom: `calc(${HEIGHT - 46} * var(--u))` }} />
           </div>
         </div>
         {still ? null : (

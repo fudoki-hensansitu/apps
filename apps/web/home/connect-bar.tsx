@@ -9,7 +9,7 @@ const WAYS = [
   { name: 'Claude Code', copy: `claude mcp add --transport http fudoki ${URL}`, hint: 'ターミナルに貼る', docs: 'claude-code' },
   { name: 'Codex', copy: `codex mcp add fudoki --url ${URL}`, hint: 'ターミナルに貼る', docs: 'codex' },
   { name: 'Cursor', copy: `"fudoki": { "url": "${URL}" }`, hint: 'mcp.json の mcpServers に足す', docs: 'cursor' },
-  { name: 'MCP の URL', copy: URL, hint: '認証なしで繋がる', docs: 'mcp' },
+  { name: 'MCP の URL', copy: URL, hint: 'リモート MCP（HTTP）', docs: 'mcp' },
 ] as const
 
 const BAR = 'group flex h-16 w-full cursor-pointer items-center gap-3 rounded-lg bg-(--town-paper) pr-2 pl-4 sm:gap-4 sm:pl-5 text-left text-(--town-ink) outline-none focus-visible:ring-4 focus-visible:ring-(--town-gold)'

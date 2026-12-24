@@ -93,7 +93,7 @@ function Price() {
       <div className={cn(WRAP, 'py-20 md:py-32')}>
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-8">
           <h2 className="town-big font-semibold">サブスク、<br className="md:hidden" />なし。</h2>
-          <Creature className="hidden w-[calc(20*var(--u))] lg:block" />
+          <Creature pose="cheer" className="hidden w-[calc(20*var(--u))] lg:block" />
         </div>
         <dl className="mt-12 grid gap-10 border-t-2 border-(--town-paper) pt-10 md:mt-16 md:grid-cols-3">
           {TERMS.map(([head, body]) => (
@@ -103,7 +103,7 @@ function Price() {
             </div>
           ))}
         </dl>
-        <Button nativeButton={false} render={<a href="#connect" />} className={cn(BIG, 'mt-12 bg-(--town-gold) text-(--town-ink) hover:bg-(--town-gold) max-md:w-full')}>無料ではじめる<ArrowRightIcon aria-hidden="true" className="size-6" /></Button>
+        <Button nativeButton={false} render={<a href={PLATFORM} />} className={cn(BIG, 'mt-12 bg-(--town-gold) text-(--town-ink) hover:bg-(--town-gold) max-md:w-full')}>無料ではじめる<ArrowRightIcon aria-hidden="true" className="size-6" /></Button>
       </div>
     </section>
   )
@@ -142,7 +142,7 @@ function CoverageMap({ towns }: Pick<LandingProps, 'towns'>) {
             <path key={m.code} d={m.d} vectorEffect="non-scaling-stroke" className={byCode.has(m.code) ? 'fill-primary stroke-background' : 'fill-(--town-blank) stroke-background'} strokeWidth={0.6} />
           ))}
         </svg>
-        <Creature className="town-day" at={{ x: zx + zw - 74, y: zy - 47, width: 58, height: 47.125 }} />
+        <Creature pose="flag" className="town-day" at={{ x: zx + zw - 96, y: zy - 47, width: 58, height: 47.125 }} />
       </svg>
       <figcaption className="mt-4 text-xs text-muted-foreground">地図は国土数値情報（行政区域）と地球地図日本（国土地理院）を加工して作成</figcaption>
     </figure>
@@ -294,7 +294,7 @@ function Morning() {
         <span aria-hidden="true" className="absolute right-[12%] bottom-[40%] size-[calc(26*var(--u))] rounded-full bg-(--town-gold) md:right-[16%]" />
         <Scene far />
         <div className="absolute inset-0 -translate-x-[calc(476*var(--u))] md:-translate-x-[calc(440*var(--u))]"><Scene /></div>
-        <Creature className="town-outline absolute left-[74%] w-[calc(14*var(--u))] md:left-[47%] md:w-[calc(20*var(--u))]" style={{ bottom: `calc(${HEIGHT - 46} * var(--u))` }} />
+        <Creature pose="plug" className="town-outline absolute left-[74%] w-[calc(14*var(--u))] md:left-[47%] md:w-[calc(20*var(--u))]" style={{ bottom: `calc(${HEIGHT - 46} * var(--u))` }} />
       </div>
     </section>
   )
