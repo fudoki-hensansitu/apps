@@ -1,9 +1,10 @@
+import { FISCAL } from './nav/links'
 import { BACKGROUND_DARK, BACKGROUND_LIGHT } from './tokens'
 export const MANIFEST = JSON.stringify({
   id: '/',
   name: '町の家計簿 — 役所の分厚い資料、読んでおきました。｜風土記',
   short_name: '町の家計簿',
-  description: '町の家計簿は、まちが決めたことと進めている事業を記録し、わかりやすく見せるサイトです。ほかのまちと同じ物差しで比べられ、出典の資料まで辿れます。',
+  description: FISCAL.description,
   lang: 'ja',
   start_url: '/fiscal',
   scope: '/',
