@@ -1,0 +1,19 @@
+#:schema https://fnox.jdx.dev/schema.json
+default_provider = "age"
+env = "exec"
+
+[providers.keychain]
+type = "keychain"
+service = "fnox-apps"
+
+[providers.age]
+type = "age"
+recipients = [
+  "age176k8xrhewpsjskytmt66halvjtclmnw6qd34c2gmsfyqm6awwytswy2z8k", # yuito（apps 専用）
+  "age1sy3ac6mzvy78x3jp70xx3uyqua4vgs8nj5yxjppulhxlf2pfrq0skq8nzz", # mu（apps 専用）
+]
+identity = { provider = "keychain", value = "age-key" }
+
+[secrets]
+CF_ACCESS_CLIENT_ID= { provider = "age", value = "YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBhdmFDSVB4SkY2cWx3NVdtbmExenJLT0RiRDI3SkJrNmtFMUl6aTgwRjBrCjVHTzJvL1ZMUHUyWkM1bi9GQ1Rhem0xdi9uRHByZ2xSSXVlQkVLb2ozVTAKLT4gWDI1NTE5IHp6N05wRm5xTjdGd09iTFlsdVF0cUNzS0lTaTBpaVBjN1o0VS9DNG1rRXMKZkcyWmR6TGJUb0ZobjYxNUlxK0ExWHhsVVA3QkFRNVVhbEdHU0J6NmQxawotPiBeQjJ8e0JrLWdyZWFzZSBQRTRqPiAsQwpHU0VGcjRERXdMOFZ2eDhYbEtQeEQ4QXJNdC9qVWJHWnBFSjFXR2hQSHdSMDduc3dkMnJoclRST0g3SEV6a2I1ClhrM3NYYjBYZ2xJWjQ0cUYwb3dRVzBxMFBRQnRXZ01pWGs1dlZlbzA1Y3paMUZ6Zi9KcGFSM20xaUFWbzZHQQotLS0gendTSEZXWlp1L2xIOGR1MEZUNitSVGZDY1ZUdDNla3E1NkFMSHYrNml3RQpgqWxBIKJW85wzogz9BMgWzHnmorCUFWgpwt3tN7b18NFadkQmiibaQks5Pf0/611B3X6VrbgScqgWtFBm4KmH84+3Sd2OhQ==" }
+CF_ACCESS_CLIENT_SECRET= { provider = "age", value = "YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBBUjZWWXF5aFYrM0hOKzgyQVJXKzRIMFpwQ3RtejhOVjVnbGlyYVZnSTJ3ClFhWTR0MHFaT1J5ZnJVUTMyWDBSV3ZHaWdRejlrZTYxVDhBZk9pTktRY2cKLT4gWDI1NTE5IFU5MFBDK0lKVTIzNzNiTGxJbTBISk1WSjBucSt4Z3VWbng2bncxbSs4aHMKdnQxbjN1aUkxODFJRHB6OE5VbXYzMjUxU3dsTk96Z3VMU3U3bmlwQ0pHUQotPiBQWy1ncmVhc2UgLnw5CnBnCi0tLSBGTTBnYk5EUlkxVkpocWNVUFc5MWRYa0lBdUFCMHM1dStpazB5Ry95T1NFCjbZ1y4Ihu0TZmWIPI6JXGoQe1cG6wn4FGP7eR69Mg6jSuGvmuvyRefDQTh37s9KYKnP6RWRsCWo7YCCE4Dw0s0JmliEhAnuSBiFihG7dYRdSIdUF5iW" }
