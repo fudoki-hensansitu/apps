@@ -12,6 +12,6 @@ export const siteGuide = (origin = '') =>
     'そのほかの頁',
     `- ${origin}/<都道府県>/<自治体>: 自治体の入口`,
     `- ${origin}${FISCAL.path}: ${FISCAL.name}の入口。まちを選ぶ`,
-    `- ${origin}/: 風土記の入口。API と MCP の紹介`,
+    `- ${origin}/: 風土記のトップページ。AI への繋ぎ方と、API・MCP の紹介`,
     `- ${PLATFORM}: API キーの発行`,
   ].join('\n')

@@ -1,12 +1,12 @@
 import { defineHandler } from 'void'
-import { DOCS } from '../nav/links'
+import { DOCS, FISCAL, INTRO } from '../nav/links'
 import { siteGuide } from '../server/site-guide'
 
 const ORIGIN = 'https://fudoki.dev'
 
 const TEXT = `# 風土記
 
-> まちの営みの記録。自治体が決めたこと、進めている事業、議会で話されていることを、事業の単位まで出典と並べて見せるサイト。同じ記録を、全国同じ形で MCP と REST から配っています。
+> ${INTRO}同じ記録を、全国同じ形で MCP と REST から配っています。${FISCAL.description}
 
 ## Docs
 

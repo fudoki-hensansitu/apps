@@ -3,6 +3,7 @@ import { MagnifyingGlassIcon, NavigationArrowIcon, SparkleIcon, WalletIcon, Warn
 import { cn } from '@/lib/utils'
 import { Mark } from '../nav/brand'
 import { Picker as TownPicker } from './town-picker'
+import { FISCAL } from '../nav/links'
 import { TownPalette } from '../nav/town-palette'
 import { LocateError, locateMunicipality } from './locate'
 import { townOf } from './towns'
@@ -131,7 +132,7 @@ export function Intro() {
         <Title size="h1">{title}</Title>
       </div>
       <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-        風土記は、まちの営みの記録です。自分のまちで、いま何が決まり、何が動いているのか。予算や事業を、出典まで辿れる形で読めます。
+        {FISCAL.description}
       </p>
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2" aria-label="まちを選ぶと分かること">
         {KNOWS.map(({ icon: Icon, text }) => (
