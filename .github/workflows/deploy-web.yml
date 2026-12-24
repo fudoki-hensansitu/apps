@@ -36,7 +36,16 @@ jobs:
         run: bun run zaraz
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.cloudflare/previous
+          key: web-build-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: web-build-
       - run: bun run --cwd apps/web deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.cloudflare/previous
+          key: web-build-${{ github.run_id }}-${{ github.run_attempt }}
