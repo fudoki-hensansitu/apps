@@ -1,6 +1,6 @@
 import { dynamicTool, jsonSchema } from 'ai'
 import { jsonForModel, toolText } from '../tool-text'
-import type { LocalFinance } from '../jurisdiction/types'
+import { SCREENS, type LocalFinance } from '../jurisdiction/types'
 import type { Env } from './env'
 import { logError } from './log'
 
@@ -47,7 +47,7 @@ export async function loadLocalFinance(env: Env, code: string): Promise<LocalFin
 export const LOCAL_FINANCE_TOOL = 'get_local_finance'
 
 const DESCRIPTION =
-  '自治体の普通会計の決算の指標（総務省の市町村別決算状況調・地方財政状況調査。頁の「財政」タブと同じもの）を年度ごとに返す。' +
+  `自治体の普通会計の決算の指標（総務省の市町村別決算状況調・地方財政状況調査。「${SCREENS.finance.label}」の頁と同じもの）を年度ごとに返す。` +
   '歳出総額・標準財政規模・実質収支と実質収支比率・経常収支比率・財政力指数・健全化判断比率（実質赤字比率・連結実質赤字比率・実質公債費比率・将来負担比率）・' +
   '人件費・扶助費・公債費・地方債現在高（まちの借金）・積立金現在高（まちの貯金）と財政調整基金・減債基金・特定目的基金。' +
   '財政の状況・借金・貯金・財政の健全さを聞かれたときに使う。codes には6桁の自治体コード（list_jurisdictions の name の jurisdictions/ の後ろ）を渡す。' +

@@ -1,7 +1,7 @@
 import { dynamicTool, jsonSchema } from 'ai'
 import { FINANCE_SECTIONS } from '../../chat/views/schema'
 import { freeOf } from '../../jurisdiction/app/finance'
-import { reiwa } from '../../jurisdiction/types'
+import { reiwa, SCREENS, screenPath } from '../../jurisdiction/types'
 import type { Env } from '../env'
 import { loadCatalogEntry } from '../jurisdiction'
 import { loadLocalFinance } from '../local-finance'
@@ -11,7 +11,7 @@ import { SHOWN, toModelOutput, viewError, viewResult } from './result'
 export const SHOW_LOCAL_FINANCE_TOOL = 'show_local_finance'
 
 const DESCRIPTION =
-  '自治体の財政の状況（借金と貯金の5年の推移・事業に回ったお金）を、自治体の頁の「財政」タブと同じ図で利用者の画面に描く。' +
+  `自治体の財政の状況（借金と貯金の5年の推移・事業に回ったお金）を、「${SCREENS.finance.label}」の頁と同じ図で利用者の画面に描く。` +
   '借金・貯金・事業に回ったお金を聞かれ、図で見せる方が文より分かりやすいときに使う。数字を確かめたいだけや、経常収支比率・財政力指数などの財政の指標は get_local_finance の数字から文で答える。' +
   'sections で描く節を絞れる（debt: 借金と貯金、free: 事業に回ったお金）。省くと全部。'
 
@@ -52,7 +52,7 @@ export function showLocalFinanceTool(env: Env) {
       return viewResult(message, {
         kind: 'local_finance',
         v: 1,
-        data: { name, finance, population, prefecture: code.slice(2, 5) === '000', sections: shown, path: `${path}/finance` },
+        data: { name, finance, population, prefecture: code.slice(2, 5) === '000', sections: shown, path: screenPath(path, 'finance', at.year) },
       })
     },
     toModelOutput,

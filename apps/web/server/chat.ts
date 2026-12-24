@@ -10,6 +10,7 @@ import { writeUsage, type Usage } from './usage'
 import { writeChatTurn } from './chat-log'
 import { POPULATION_TOOL, populationTool } from './population'
 import { LOCAL_FINANCE_TOOL, localFinanceTool } from './local-finance'
+import { siteGuide } from './site-guide'
 import { FETCH_PAGE_TOOL, fetchPageTool } from './fetch-page'
 import { SHOW_MONEY_FLOW_TOOL, showMoneyFlowTool } from './views/money-flow'
 import { SHOW_LOCAL_FINANCE_TOOL, showLocalFinanceTool } from './views/local-finance'
@@ -31,12 +32,7 @@ const SYSTEM = [
   '利用者が見ている画面がサイトのどこかは、次の「風土記の画面の構成」で判断してください。画面の場所を案内するときも、この構成の名前で伝えてください。',
   '',
   '# 風土記の画面の構成',
-  '- 風土記の入口（/）: API・MCP の紹介。API キーの発行（https://platform.fudoki.dev）と、使い方のドキュメントへ進む。',
-  '- 町の家計簿の入口（/fiscal）: まちを選び、その自治体の頁へ進む。',
-  '- 自治体の頁（/<都道府県>/<自治体>。例 /tokyo/shinagawa）: 上のタブで「予算」「決算」「事業」「財政」を切り替える。自治体の頁そのものは最新の年度の予算を出す。予算・決算・事業のタブは年度の段を持ち（例 /tokyo/shinagawa/2026/budget）、タブの見出しの横で年度を切り替える。右下の質問欄から聞くと、頁を開いたまま会話が開く。',
-  '  - 予算（/budget）・決算（/settlement）: 当初予算・決算の歳入と歳出。会計を選ぶと、款ごとの流れの図と、そのすぐ下の内訳の表（款→項→目→節・事業。名前で探せる）が切り替わる。図で款を選ぶと表の同じ款が開く。予算と決算、年度は上の帯で切り替える。収録の無い年度は「まだ収録していません」と出る。',
-  '  - 事業（/projects）: 事業を探す一覧と、評価した事業。行を押すと事業の詳細が開く。',
-  '  - 財政（/finance、年度の段なし）: 借金と貯金・事業に回ったお金。',
+  siteGuide(),
 ].join('\n')
 
 const LAST_STEP = '（会話のシステムからの案内。利用者の発言ではない）調べられる回数を使い切りました。これ以上 tool は使えません。ここまでに tool で調べた結果だけから、分かったことを答えてください。問いに答えきれないときは、分かったところまでを書き、何を確かめられなかったかを添えてください。'
