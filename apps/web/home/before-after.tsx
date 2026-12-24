@@ -53,7 +53,7 @@ const EXAMPLES: Example[] = [
       { name: '目', value: '子育て応援費', spot: [3.2, 14, 4.5, 5, 'below'] },
       { name: '事業', value: '子どもすこやか医療費助成事業', spot: [68.6, 49.3, 12.1, 2.9, 'above'], strong: true },
       { name: '金額', value: '22億3,500万円', spot: [94, 49.3, 4.3, 2.9, 'above-end'], strong: true },
-      { name: '所管', value: '子育て応援課', spot: [81, 49.3, 5.7, 2.9, 'above'] },
+      { name: '所管', value: '子育て応援課', spot: [81, 49.3, 5.7, 2.9, 'below'] },
     ],
     source: '品川区 令和7年度予算 事項別明細書 PDF 47頁',
     href: 'https://www.city.shinagawa.tokyo.jp/_res/projects/default_project/_page_/001/005/655/2025tousyoyosan_5.pdf#page=47',
