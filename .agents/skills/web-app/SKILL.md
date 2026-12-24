@@ -18,6 +18,7 @@ user-invocable: false
 | やること | 読む reference |
 | --- | --- |
 | 自治体の頁を直す・自治体を足す・都市像を集める | [references/jurisdiction-page.md](references/jurisdiction-page.md) |
+| agent（curl・Orca 内蔵ブラウザ）から PR の preview を開く・preview の Access を変える | [references/preview-access.md](references/preview-access.md) |
 | `DESIGN.md` に何を書くか・書かないかを判断したい | [references/design-md.md](references/design-md.md) |
 
 ## 関連 skill
