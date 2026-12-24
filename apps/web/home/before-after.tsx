@@ -1,5 +1,4 @@
-import { ArrowRightIcon, ChatsCircleIcon, ListBulletsIcon, WalletIcon } from '@phosphor-icons/react'
-import type { Icon } from '@phosphor-icons/react'
+import { ArrowRightIcon } from '@phosphor-icons/react'
 import { Title } from '@/components/ui/title'
 import { cn } from '@/lib/utils'
 import { Logo } from '../nav/brand'
@@ -22,7 +21,6 @@ interface Speech {
 
 interface Example {
   label: string
-  icon: Icon
   paper: string
   src: string
   width: number
@@ -38,7 +36,6 @@ interface Example {
 const EXAMPLES: Example[] = [
   {
     label: '予算・決算',
-    icon: WalletIcon,
     paper: '品川区の予算書（PDF）',
     src: '/landing/budget.webp',
     width: 992,
@@ -60,7 +57,6 @@ const EXAMPLES: Example[] = [
   },
   {
     label: '事業評価',
-    icon: ListBulletsIcon,
     paper: '品川区の事務事業評価シート（PDF）',
     src: '/landing/evaluation.webp',
     width: 1200,
@@ -83,7 +79,6 @@ const EXAMPLES: Example[] = [
   },
   {
     label: '議会',
-    icon: ChatsCircleIcon,
     paper: '世田谷区議会の会議録',
     src: '/landing/council.webp',
     width: 672,
@@ -202,15 +197,10 @@ function Comparison(e: Example) {
 
 export function Examples() {
   return (
-    <div className="mt-10 w-full space-y-24 text-left md:space-y-32">
+    <div className="mt-14 w-full space-y-20 md:mt-20 md:space-y-28">
       {EXAMPLES.map((e) => (
-        <section key={e.label} className="space-y-10">
-          <div className="flex flex-col items-center gap-4">
-            <span className="grid size-16 place-items-center rounded-2xl bg-accent text-primary" aria-hidden="true">
-              <e.icon className="size-8" />
-            </span>
-            <Title size="h1" as="h3">{e.label}</Title>
-          </div>
+        <section key={e.label} className="space-y-8">
+          <Title size="section" as="h3">{e.label}</Title>
           <Comparison {...e} />
         </section>
       ))}

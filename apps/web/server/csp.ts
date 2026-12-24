@@ -1,5 +1,6 @@
 const TURNSTILE = 'https://challenges.cloudflare.com'
 const GSI_GEOCODER = 'https://mreversegeocoder.gsi.go.jp'
+const YOUTUBE = 'https://www.youtube-nocookie.com'
 
 export const PAGE_CSP = [
   "default-src 'self'",
@@ -8,7 +9,7 @@ export const PAGE_CSP = [
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   `connect-src 'self' ${GSI_GEOCODER}`,
-  `frame-src ${TURNSTILE}`,
+  `frame-src ${TURNSTILE} ${YOUTUBE}`,
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",
