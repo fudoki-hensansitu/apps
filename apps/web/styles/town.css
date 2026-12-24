@@ -29,7 +29,7 @@
 @supports (width: round(down, 1px, 1px)) {
   .town-scale { --u: clamp(3px, round(down, calc(100cqh / 61), 1px), 9px); }
 }
-@media (max-width: 767px) and (max-height: 719px) {
+@container strip (max-height: 183px) {
   .town-tag { opacity: 0; }
 }
 @media (min-width: 768px) {

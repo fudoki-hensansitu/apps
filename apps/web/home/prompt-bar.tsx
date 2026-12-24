@@ -40,14 +40,16 @@ export function PromptBar() {
   const [copied, copy] = useCopy(PROMPT)
   return (
     <div className="w-full max-w-3xl">
-      <p className="mb-3 text-base font-semibold break-keep">この文を<wbr />いつもの AI に<wbr />貼ると、<wbr />AI が<wbr />風土記への<wbr />繋ぎ方を<wbr />案内します。</p>
+      <div className="mb-3 flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4">
+        <p className="text-base font-semibold break-keep">いつもの AI に<wbr />貼ると、<wbr />風土記への<wbr />繋ぎ方を<wbr />案内します。</p>
+        <WorksWith className="shrink-0 text-(--town-soft)" />
+      </div>
       <button type="button" onClick={copy} className="group flex w-full cursor-pointer flex-col gap-4 rounded-lg bg-(--town-paper) p-4 text-left text-(--town-ink) outline-none focus-visible:ring-4 focus-visible:ring-(--town-gold) md:flex-row md:items-center md:gap-6 md:p-5 md:pl-6">
-        <span className="line-clamp-2 min-w-0 flex-1 text-base leading-[1.7]">{PROMPT}</span>
+        <span className="line-clamp-1 min-w-0 flex-1 md:line-clamp-2 text-base leading-[1.7]">{PROMPT}</span>
         <span className="relative inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-lg bg-(--town-gold) px-6 town-read font-semibold whitespace-nowrap transition-transform duration-150 group-active:scale-95">
           <CopyMark copied={copied} className="size-6" />この文をコピー
         </span>
       </button>
-      <WorksWith className="mt-3 text-(--town-soft) md:mt-4" />
     </div>
   )
 }
