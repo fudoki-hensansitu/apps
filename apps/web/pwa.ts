@@ -2,7 +2,7 @@ import { FISCAL } from './nav/links'
 import { BACKGROUND_DARK, BACKGROUND_LIGHT } from './tokens'
 export const MANIFEST = JSON.stringify({
   id: '/',
-  name: '町の家計簿 — 役所の分厚い資料、読んでおきました。｜風土記',
+  name: `${FISCAL.name} — ${FISCAL.tagline}｜風土記`,
   short_name: '町の家計簿',
   description: FISCAL.description,
   lang: 'ja',

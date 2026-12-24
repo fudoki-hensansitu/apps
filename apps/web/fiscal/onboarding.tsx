@@ -124,12 +124,11 @@ const KNOWS = [
 ] as const
 
 export function Intro() {
-  const title = '役所の分厚い資料、読んでおきました。'
   return (
     <header className="ob-rise mb-7 sm:mb-8">
       <div className="flex items-center gap-3 sm:gap-4">
         <Mark className="size-9 shrink-0 text-primary sm:size-11" />
-        <Title size="h1">{title}</Title>
+        <Title size="h1">{FISCAL.tagline}</Title>
       </div>
       <p className="mt-4 text-base leading-relaxed text-muted-foreground">
         {FISCAL.description}

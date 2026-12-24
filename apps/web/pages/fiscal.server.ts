@@ -9,7 +9,7 @@ export type Props = HomeProps
 
 const CANONICAL = 'https://fudoki.dev/fiscal'
 
-const TITLE = '町の家計簿 — 役所の分厚い資料、読んでおきました。｜風土記'
+const TITLE = `${FISCAL.name} — ${FISCAL.tagline}｜風土記`
 
 export const loader = defineHandler<Props>(async (c) => {
   c.header('Cache-Control', 'public, max-age=300')
