@@ -332,7 +332,7 @@ function Price() {
   const points = [
     [CalendarXIcon, 'サブスクなし', '月額の契約はいりません'],
     [KeyIcon, 'キーひとつ', '登録して発行したキーで呼べます'],
-    [GiftIcon, '無料枠あり', '毎月、無料で使える分があります'],
+    [GiftIcon, '無料枠あり', '無料で使える分があります'],
   ] as const
   return (
     <Sec id="price" card title={<>サブスク不要<br />使った量に応じて課金</>}>
