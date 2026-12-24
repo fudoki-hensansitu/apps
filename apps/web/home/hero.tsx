@@ -113,19 +113,19 @@ export function Hero({ documents }: { documents: number | null }) {
   return (
     <section ref={track} className={cn('town-night relative -mt-14', !still && 'h-[480svh]')}>
       <div className={cn('flex h-svh min-h-[36rem] flex-col overflow-hidden bg-(--town-sky) text-(--town-paper)', !still && 'sticky top-0')}>
-        <div className="relative z-10 mx-auto w-full max-w-[1200px] px-6 pt-20 md:px-10 md:pt-24">
+        <div className="relative z-10 mx-auto w-full max-w-[1360px] px-6 pt-20 md:px-10 md:pt-24">
           <div inert={!!job} className={cn('transition-opacity duration-200', job && 'opacity-0')}>
             <p className="short-hide text-sm text-(--town-soft)">ベータ版{documents ? ` · 自治体の資料 ${documents.toLocaleString('ja-JP')}件を収録` : null}</p>
             <h1 className="town-big mt-3 font-semibold">自治体のデータを<br /><span className="text-(--town-gold)">AI</span> に繋ぐ。</h1>
-            <p className="town-lead mt-4 max-w-4xl break-keep md:mt-5">風土記は、<wbr />自治体のデータを整理し、<wbr />AI から<wbr />参照しやすくする<wbr />プロダクトです。<br />予算・決算・<wbr />事業評価・<wbr />議会を、<wbr />出典つきで<wbr />検索できます。</p>
+            <p className="town-lead mt-4 max-w-5xl break-keep md:mt-5">風土記は、<wbr />自治体のデータを整理し、<wbr />AI から<wbr />参照しやすくする<wbr />プロダクトです。<br />予算・決算・<wbr />事業評価・<wbr />議会を、<wbr />出典つきで<wbr />検索できます。</p>
             <div className="mt-4 md:mt-6"><PromptBar /></div>
           </div>
           <div aria-hidden={!job} inert={!job} className={cn('absolute inset-x-6 top-20 transition-opacity duration-200 md:inset-x-10 md:top-28', !job && 'opacity-0')}>
             {JOBS.map((j, i) => (
               <div key={j.name} className={cn('absolute inset-x-0 top-0', i !== on && 'invisible')}>
-                <p className="text-base text-(--town-soft)">たとえば、{j.town}の令和7年度 当初予算</p>
+                <p className="town-read text-(--town-soft)">たとえば、{j.town}の令和7年度 当初予算</p>
                 <p className={cn('town-name mt-3 font-semibold break-keep', j.name.startsWith('「') && '-indent-[0.5em]')}>{j.name.split('|').map((part) => <Fragment key={part}>{part}<wbr /></Fragment>)}</p>
-                <p className="town-name mt-1 font-semibold whitespace-nowrap text-(--town-gold) tabular-nums">{yen(j.yen)}</p>
+                <p className="town-name town-yen mt-1 font-semibold whitespace-nowrap text-(--town-gold) tabular-nums">{yen(j.yen)}</p>
                 <a tabIndex={i === on ? 0 : -1} href={`${j.href}#page=${j.page}`} target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center gap-1 text-base underline underline-offset-4">
                   {j.town}の予算書 PDF {j.page}頁<ArrowUpRightIcon aria-hidden="true" className="size-4" />
                 </a>
@@ -165,10 +165,10 @@ export function Hero({ documents }: { documents: number | null }) {
       {still ? (
         <ul className="bg-(--town-sky) px-6 pb-16 text-(--town-paper) md:px-10">
           {JOBS.map((j) => (
-            <li key={j.name} className="mx-auto flex max-w-[1120px] flex-wrap items-baseline gap-x-6 gap-y-1 border-t border-(--town-mid) py-4 text-base">
+            <li key={j.name} className="mx-auto flex max-w-[1280px] flex-wrap items-baseline gap-x-6 gap-y-1 border-t border-(--town-mid) py-4 text-base">
               <span className="w-24 text-(--town-soft)">{j.town}</span>
-              <span className="text-base grow font-semibold">{plain(j)}</span>
-              <span className="text-base font-semibold text-(--town-gold) tabular-nums">{yen(j.yen)}</span>
+              <span className="town-sum grow font-semibold">{plain(j)}</span>
+              <span className="town-sum font-semibold text-(--town-gold) tabular-nums">{yen(j.yen)}</span>
               <a href={`${j.href}#page=${j.page}`} target="_blank" rel="noreferrer" className="underline underline-offset-4">PDF {j.page}頁</a>
             </li>
           ))}

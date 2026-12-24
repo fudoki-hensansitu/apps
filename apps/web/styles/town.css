@@ -29,8 +29,26 @@
   filter: drop-shadow(var(--o) 0 0 var(--town-deep)) drop-shadow(calc(-1 * var(--o)) 0 0 var(--town-deep)) drop-shadow(0 calc(-1 * var(--o)) 0 var(--town-deep)) drop-shadow(0 var(--o) 0 var(--town-deep));
 }
 
-.town-big { font-size: clamp(2.25rem, min(1.5rem + 3vw, 9svh), 4rem); line-height: 1.2; white-space: nowrap; font-feature-settings: "palt"; }
-.town-name { font-size: clamp(1.75rem, min(1rem + 2.4vw, 7svh), 3rem); line-height: 1.25; font-feature-settings: "palt"; }
+.town-big { font-size: min(10.5vw, 4.5rem); line-height: 1.12; white-space: nowrap; font-feature-settings: "palt"; }
+.town-head { font-size: 2rem; line-height: 1.25; white-space: nowrap; letter-spacing: -.01em; }
+.town-name { font-size: min(11vw, 3.25rem); line-height: 1.2; font-feature-settings: "palt"; }
+.town-yen { font-size: min(9.4vw, 2.75rem); }
+.town-figure { font-size: clamp(3rem, 5vw, 4.75rem); line-height: 1; }
+.town-item { font-size: 1.5rem; line-height: 1.5; }
+.town-sum { font-size: 1.25rem; line-height: 1.4; }
+.town-note { font-size: .875rem; line-height: 1.45; }
+.town-read { font-size: 1rem; line-height: var(--tw-leading, 1.5); }
 .town-lead { font-size: 1rem; line-height: 1.7; }
-@media (min-width: 768px) { .town-lead { font-size: 1.25rem; } }
+.town-quote { font-size: 1.25rem; line-height: 1.8; }
+.town-faq { font-size: 1.25rem; line-height: 1.4; }
+
+@media (min-width: 768px) {
+  .town-big { font-size: clamp(3rem, min(7.4vw, 12svh), 7.5rem); }
+  .town-head { font-size: clamp(2.5rem, 3.9vw, 3.75rem); }
+  .town-name, .town-yen { font-size: clamp(2.25rem, min(6.2vw, 12svh), 6.5rem); }
+  .town-item { font-size: 2rem; }
+  .town-note, .town-read { font-size: 1.25rem; }
+  .town-lead { font-size: 1.5rem; line-height: 1.6; }
+  .town-quote, .town-faq { font-size: 1.5rem; }
+}
 @media (max-height: 760px) { .town-night .short-hide { display: none; } }

@@ -1,6 +1,7 @@
 import { CheckIcon, CopyIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
+import { AiNames } from './ai-names'
 
 export const PROMPT = `風土記（自治体の予算・決算・事業評価・議会の記録）を、あなたから使えるようにしてください。専門用語は使わずにお願いします。
 
@@ -31,21 +32,22 @@ export function CopyMark({ copied, className }: { copied: boolean; className?: s
   )
 }
 
-export const PasteInto = ({ className }: { className?: string }) => (
-  <p className={cn('text-sm', className)}>ChatGPT・Claude・Muse などに貼る</p>
+export const WorksWith = ({ className }: { className?: string }) => (
+  <p className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 text-sm md:text-base', className)}>使える AI<AiNames /></p>
 )
 
 export function PromptBar() {
   const [copied, copy] = useCopy(PROMPT)
   return (
     <div className="w-full max-w-3xl">
-      <button type="button" onClick={copy} className="group flex w-full cursor-pointer flex-col gap-4 rounded-lg bg-(--town-paper) p-4 text-left text-(--town-ink) outline-none focus-visible:ring-4 focus-visible:ring-(--town-gold) md:flex-row md:items-center md:gap-6 md:p-4 md:pl-5">
+      <p className="mb-3 text-base font-semibold break-keep">この文を<wbr />いつもの AI に<wbr />貼ると、<wbr />AI が<wbr />風土記への<wbr />繋ぎ方を<wbr />案内します。</p>
+      <button type="button" onClick={copy} className="group flex w-full cursor-pointer flex-col gap-4 rounded-lg bg-(--town-paper) p-4 text-left text-(--town-ink) outline-none focus-visible:ring-4 focus-visible:ring-(--town-gold) md:flex-row md:items-center md:gap-6 md:p-5 md:pl-6">
         <span className="line-clamp-2 min-w-0 flex-1 text-base leading-[1.7]">{PROMPT}</span>
-        <span className="relative inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-(--town-gold) px-6 text-base font-semibold whitespace-nowrap transition-transform duration-150 group-active:scale-95">
-          <CopyMark copied={copied} className="size-5" />プロンプトをコピー
+        <span className="relative inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-lg bg-(--town-gold) px-6 town-read font-semibold whitespace-nowrap transition-transform duration-150 group-active:scale-95">
+          <CopyMark copied={copied} className="size-6" />この文をコピー
         </span>
       </button>
-      <PasteInto className="mt-3 text-(--town-soft)" />
+      <WorksWith className="mt-3 text-(--town-soft) md:mt-4" />
     </div>
   )
 }

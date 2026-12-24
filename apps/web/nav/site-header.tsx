@@ -154,7 +154,7 @@ export function SiteHeader() {
       onFocus={() => setHidden(false)}
       className={cn(entrance ? 'bg-background' : 'glass', "site-header sticky top-0 z-30 pt-[env(safe-area-inset-top)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none data-hidden:-translate-y-full")}
     >
-      <div className={cn('mx-auto flex h-14 items-center gap-3', entrance ? 'max-w-[1200px] px-6 md:px-10' : 'max-w-[1120px] px-4')}>
+      <div className={cn('mx-auto flex h-14 items-center gap-3', entrance ? 'max-w-[1360px] px-6 md:px-10' : 'max-w-[1120px] px-4')}>
         <Link href="/" aria-label="風土記 ホーム" className="flex h-11 shrink-0 items-center">
           <Logo className="block h-7 w-auto text-primary" />
         </Link>

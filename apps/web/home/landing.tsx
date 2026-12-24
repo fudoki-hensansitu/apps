@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { ArrowRightIcon, ArrowUpRightIcon, PlayIcon, PlusIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import { Title, titleVariants } from '@/components/ui/title'
 import { cn } from '@/lib/utils'
 import { Link } from '../nav/link'
 import { Logo } from '../nav/brand'
@@ -21,18 +20,19 @@ export interface LandingProps {
   documents: number | null
 }
 
-const WRAP = 'mx-auto w-full max-w-[1200px] px-6 md:px-10'
+const WRAP = 'mx-auto w-full max-w-[1360px] px-6 md:px-10'
 const AWARD = 'https://www.metro.tokyo.lg.jp/information/press/2026/10/2026102010'
 const FINAL = 'ABHPUTt3NCA'
 const FINAL_TITLE = '都知事杯オープンデータ・ハッカソン2026 Final Stage'
-const BIG = 'h-12 gap-2 rounded-lg px-6 text-base font-semibold'
-const LEAD = 'mt-4 max-w-3xl text-base leading-[1.8]'
+const BIG = 'h-16 gap-3 rounded-lg town-sum px-8 font-semibold'
+const HEAD = 'town-head font-semibold'
+const LEAD = 'mt-6 max-w-3xl town-read leading-[1.8]'
 
 function BeforeAfter() {
   return (
     <section id="compare" className="bg-card">
-      <div className={cn(WRAP, 'py-16 md:py-20')}>
-        <Title size="section">PDF を、<br className="md:hidden" />AI が読める形に。</Title>
+      <div className={cn(WRAP, 'py-20 md:py-28')}>
+        <h2 className={HEAD}>PDF を、<br />AI が読める形に。</h2>
         <p className={LEAD}>読みづらい資料を、風土記が項目ごとに整えて AI に渡します。</p>
         <Examples />
       </div>
@@ -47,16 +47,16 @@ function Code({ children }: { children: React.ReactNode }) {
 function Develop() {
   return (
     <section id="develop" className="town-dev bg-card">
-      <div className={cn(WRAP, 'py-16 md:py-20')}>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-2 lg:gap-12">
+      <div className={cn(WRAP, 'py-20 md:py-28')}>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-20">
           <div>
-            <Title size="section">あなたも、作れる。</Title>
+            <h2 className={HEAD}>あなたも、<br />作れる。</h2>
             <p className={LEAD}>開発者の方へ。同じ記録を、自分のコードから API で呼べます。</p>
             <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
-              <Button nativeButton={false} render={<a href={PLATFORM} />} className={cn(BIG, 'hover:bg-primary')}>API キーを発行<ArrowRightIcon aria-hidden="true" className="size-5" /></Button>
+              <Button nativeButton={false} render={<a href={PLATFORM} />} className={cn(BIG, 'hover:bg-primary')}>API キーを発行<ArrowRightIcon aria-hidden="true" className="size-6" /></Button>
               <a href={`${DOCS}/rest`} className="inline-flex min-h-11 items-center text-base underline underline-offset-4">呼び方を見る</a>
             </div>
-            <p className="mt-10 mb-2 text-base font-semibold">開発ツールに MCP で足す</p>
+            <p className="mt-12 mb-2 town-read font-semibold">開発ツールに MCP で足す</p>
             <ConnectBar />
           </div>
           <div className="flex min-w-0 flex-col">
@@ -90,20 +90,20 @@ const TERMS = [
 function Price() {
   return (
     <section id="price" className="town-night scroll-mt-14 overflow-hidden bg-(--town-sky) text-(--town-paper) [--u:5px] md:[--u:6px]">
-      <div className={cn(WRAP, 'py-16 md:py-20')}>
+      <div className={cn(WRAP, 'py-20 md:py-28')}>
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-8">
-          <h2 className="town-big font-semibold">サブスク、<br className="md:hidden" />なし。</h2>
+          <h2 className={HEAD}>サブスク、<br className="md:hidden" />なし。</h2>
           <Creature pose="cheer" className="hidden w-[calc(20*var(--u))] lg:block" />
         </div>
-        <dl className="mt-10 grid gap-8 border-t-2 border-(--town-paper) pt-8 md:mt-12 md:grid-cols-3">
+        <dl className="mt-12 grid gap-10 border-t-2 border-(--town-paper) pt-10 md:mt-16 md:grid-cols-3">
           {TERMS.map(([head, body]) => (
             <div key={head}>
-              <dt className={cn(titleVariants({ size: 'h3' }), 'text-(--town-gold)')}>{head}</dt>
-              <dd className="mt-2 text-base leading-[1.8]">{body}</dd>
+              <dt className="town-item font-semibold text-(--town-gold)">{head}</dt>
+              <dd className="mt-3 town-read leading-[1.8]">{body}</dd>
             </div>
           ))}
         </dl>
-        <Button nativeButton={false} render={<a href={PLATFORM} />} className={cn(BIG, 'mt-10 bg-(--town-gold) text-(--town-ink) hover:bg-(--town-gold) max-md:w-full')}>無料ではじめる<ArrowRightIcon aria-hidden="true" className="size-5" /></Button>
+        <Button nativeButton={false} render={<a href={PLATFORM} />} className={cn(BIG, 'mt-12 bg-(--town-gold) text-(--town-ink) hover:bg-(--town-gold) max-md:w-full')}>無料ではじめる<ArrowRightIcon aria-hidden="true" className="size-6" /></Button>
       </div>
     </section>
   )
@@ -127,7 +127,7 @@ function CoverageMap({ towns }: Pick<LandingProps, 'towns'>) {
   const [zx, zy, zw, zh] = JAPAN_MAP.zoom
   const summary = [...prefs.entries()].map(([code, p]) => `${p.name} ${whole(code) ? 'すべての市区町村' : `${p.towns.length} 市区町村`}`).join('、')
   return (
-    <figure className="mx-auto w-full max-w-xl lg:mr-0">
+    <figure className="w-full">
       <svg role="img" aria-label={`収録している自治体の地図。${summary}`} viewBox={`0 0 ${JAPAN_MAP.width} ${JAPAN_MAP.height}`} className="block w-full overflow-visible">
         {JAPAN_MAP.prefectures.map((p) => {
           const hit = prefs.get(p.code)
@@ -152,9 +152,9 @@ function CoverageMap({ towns }: Pick<LandingProps, 'towns'>) {
 function Coverage({ towns }: Pick<LandingProps, 'towns'>) {
   return (
     <section id="coverage" className="overflow-hidden bg-background">
-      <div className={cn(WRAP, 'grid items-center gap-10 py-16 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-16 md:py-20')}>
+      <div className={cn(WRAP, 'grid items-center gap-10 py-20 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-16 md:py-28')}>
         <div>
-          <Title size="section">あなたのまちは、<br />もうある？</Title>
+          <h2 className={HEAD}>あなたのまちは、<br />もうある？</h2>
           <p className={LEAD}>いま {towns.length} の自治体を収録しています。<br />無ければ、リクエストしてください。</p>
           <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
             <Button nativeButton={false} render={<a href={FEEDBACK} target="_blank" rel="noopener noreferrer" />} className={cn(BIG, 'hover:bg-primary')}>地域をリクエスト</Button>
@@ -213,11 +213,11 @@ function River({ width, to, tall, gap, type, className }: { width: number; to: n
 function Apps() {
   return (
     <section id="apps" className="overflow-hidden bg-background">
-      <div className={cn(WRAP, 'py-16 md:py-20')}>
-        <Title size="section">この記録で、<br className="md:hidden" />アプリも作れる。</Title>
+      <div className={cn(WRAP, 'py-20 md:py-28')}>
+        <h2 className={HEAD}>この記録で、<br />アプリも作れる。</h2>
         <p className={LEAD}>これは、風土記の記録で作った<span className="whitespace-nowrap">「町の家計簿」</span>。まちの予算と決算を、事業の単位まで見られる web アプリです。</p>
-        <Button nativeButton={false} render={<Link href={FISCAL.path} />} className={cn(BIG, 'mt-8 max-md:w-full')}>町の家計簿を開く<ArrowRightIcon aria-hidden="true" className="size-5" /></Button>
-        <Link href={FISCAL.path} tabIndex={-1} aria-hidden="true" className="mt-10 ml-[calc(50%-50vw)] block"><River width={1200} to={1040} tall={190} gap={16} type={16} className="hidden lg:block" /><River width={800} to={660} tall={200} gap={16} type={16} className="hidden md:block lg:hidden" /><River width={520} to={330} tall={300} gap={28} type={20} className="md:hidden" /></Link>
+        <Button nativeButton={false} render={<Link href={FISCAL.path} />} className={cn(BIG, 'mt-8 max-md:w-full')}>町の家計簿を開く<ArrowRightIcon aria-hidden="true" className="size-6" /></Button>
+        <Link href={FISCAL.path} tabIndex={-1} aria-hidden="true" className="mt-10 ml-[calc(50%-50vw)] block md:mt-14"><River width={1200} to={1030} tall={260} gap={20} type={17} className="hidden lg:block" /><River width={800} to={650} tall={240} gap={20} type={18} className="hidden md:block lg:hidden" /><River width={520} to={350} tall={300} gap={32} type={22} className="md:hidden" /></Link>
         <p className="mt-4 text-sm text-muted-foreground">品川区 令和7年度 当初予算（一般会計の歳出）</p>
       </div>
     </section>
@@ -235,14 +235,14 @@ const FAQ = [
 function Faq() {
   return (
     <section id="faq" className="bg-background">
-      <div className={cn(WRAP, 'grid gap-8 py-16 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-20 md:py-20')}>
+      <div className={cn(WRAP, 'grid gap-10 py-20 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-20 md:py-28')}>
         <div>
-          <Title size="section">よくある質問。</Title>
+          <h2 className={HEAD}>よくある<br className="hidden lg:block" />質問。</h2>
         </div>
         <div className="border-t-2 border-foreground">
           {FAQ.map(([q, a]) => (
             <details key={q} className="group border-b border-border">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-base font-semibold outline-none focus-visible:ring-4 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-6 town-faq font-semibold outline-none focus-visible:ring-4 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                 {q}
                 <PlusIcon aria-hidden="true" className="size-6 shrink-0 text-primary transition-transform duration-200 group-open:rotate-45" />
               </summary>
@@ -270,10 +270,10 @@ function FinalVideo() {
 function Award() {
   return (
     <section id="award" className="bg-card">
-      <div className={cn(WRAP, 'grid items-center gap-8 py-16 md:py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16')}>
+      <div className={cn(WRAP, 'grid items-center gap-10 py-20 md:py-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16')}>
         <div>
-          <p className="text-sm whitespace-nowrap">都知事杯オープンデータ・<wbr />ハッカソン2026 で受賞</p>
-          <Title size="section" className="mt-2">データ活用賞。</Title>
+          <p className="town-note whitespace-nowrap">都知事杯オープンデータ・<wbr />ハッカソン2026 で受賞</p>
+          <h2 className={cn(HEAD, 'mt-2')}>データ<br className="hidden lg:block" />活用賞。</h2>
           <a href={AWARD} target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center gap-1 text-base text-primary underline underline-offset-4">東京都の発表<ArrowUpRightIcon aria-hidden="true" className="size-4" /></a>
         </div>
         <FinalVideo />
@@ -285,8 +285,8 @@ function Award() {
 function Morning() {
   return (
     <section id="start" className="town-night relative overflow-hidden bg-(--town-sky) text-(--town-paper) [--u:5px] md:[--u:8px]">
-      <div className={cn(WRAP, 'relative z-10 pt-16 md:pt-20')}>
-        <h2 className="town-big font-semibold">AI とデータを<br />繋ぎましょう。</h2>
+      <div className={cn(WRAP, 'relative z-10 pt-20 md:pt-28')}>
+        <h2 className={HEAD}>AI とデータを<br />繋ぎましょう。</h2>
         <div className="mt-8 md:mt-10"><PromptBar /></div>
       </div>
       <div className="relative mt-10 h-[calc(44*var(--u))] md:mt-4 md:h-[calc(46*var(--u))]">
@@ -308,7 +308,7 @@ function LandingFooter() {
   ] as const
   return (
     <footer>
-            <div className={`mx-auto w-full max-w-[1200px] px-6 md:px-10 flex flex-wrap items-center justify-between gap-6 py-10 text-sm text-muted-foreground`}>
+            <div className={`mx-auto w-full max-w-[1360px] px-6 md:px-10 flex flex-wrap items-center justify-between gap-6 py-10 text-sm text-muted-foreground`}>
         <span className="flex items-center gap-4">
           <Logo className="h-7.5 w-auto text-primary" />
           <span className="text-xs">© 2026 風土記</span>
