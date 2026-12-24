@@ -9,7 +9,17 @@ const GAP = '…（長いため省略）'
 type Line = { depth: number; text: string; seen: boolean; plain?: boolean }
 
 const clean = (text: string | null) => (text ?? '').replace(/\s+/g, ' ').trim()
-const inView = (r: DOMRect) => r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth
+const isLayer = (el: Element) => /^(fixed|sticky)$/.test(getComputedStyle(el).position)
+
+function inView(el: Element, r: DOMRect, exclude: (Node | null)[]) {
+  const [left, right, top, bottom] = [Math.max(r.left, 0), Math.min(r.right, innerWidth), Math.max(r.top, 0), Math.min(r.bottom, innerHeight)]
+  if (left >= right || top >= bottom) return false
+  const front = document
+    .elementsFromPoint((left + right) / 2, (top + bottom) / 2)
+    .find((hit) => !hit.closest('[aria-hidden="true"]') && !exclude.some((ex) => ex?.contains(hit)))
+  for (let hit = front ?? null; hit && !hit.contains(el); hit = hit.parentElement) if (isLayer(hit)) return false
+  return true
+}
 
 function textRect(node: Node) {
   const range = document.createRange()
@@ -33,13 +43,13 @@ function hrefOf(el: Element) {
 function visit(node: Node, depth: number, exclude: (Node | null)[]): Line[] {
   if (node.nodeType === Node.TEXT_NODE) {
     const text = clean(node.textContent)
-    return text ? [{ depth, text, seen: inView(textRect(node)), plain: true }] : []
+    return text ? [{ depth, text, seen: inView(node.parentElement!, textRect(node), exclude), plain: true }] : []
   }
   if (!(node instanceof Element) || exclude.includes(node) || node.matches(SKIP) || node.checkVisibility?.({ visibilityProperty: true }) === false) return []
   const role = getRole(node)
   if (role && LEAF.has(role)) {
     const state = stateOf(node)
-    return [{ depth, text: `${role} "${clean(computeAccessibleName(node))}"${state.length ? ` [${state.join(' ')}]` : ''}${hrefOf(node)}`, seen: inView(node.getBoundingClientRect()) }]
+    return [{ depth, text: `${role} "${clean(computeAccessibleName(node))}"${state.length ? ` [${state.join(' ')}]` : ''}${hrefOf(node)}`, seen: inView(node, node.getBoundingClientRect(), exclude) }]
   }
   const name = role ? clean(node.getAttribute('aria-label') ?? (node.hasAttribute('aria-labelledby') ? computeAccessibleName(node) : '')) : ''
   const cell = role === 'cell' || role === 'columnheader' || role === 'rowheader'
