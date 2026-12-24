@@ -29,7 +29,7 @@
 @supports (width: round(down, 1px, 1px)) {
   .town-scale { --u: clamp(3px, round(down, calc(100cqh / 61), 1px), 9px); }
 }
-@media (max-width: 767px) and (max-height: 719px) {
+@container strip (max-height: 183px) {
   .town-tag { opacity: 0; }
 }
 @media (min-width: 768px) {
@@ -43,12 +43,11 @@
 }
 
 .town-big { font-size: min(10.5vw, 4.5rem); line-height: 1.12; white-space: nowrap; font-feature-settings: "palt"; }
-.town-head { font-size: min(10.4vw, 4rem); line-height: 1.2; white-space: nowrap; letter-spacing: -.01em; }
+.town-head { font-size: 2.25rem; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; letter-spacing: -.01em; }
+.town-step { font-size: 2rem; line-height: 1.25; }
 .town-name { font-size: min(11vw, 3.25rem); line-height: 1.2; font-feature-settings: "palt"; }
 .town-yen { font-size: min(9.4vw, 2.75rem); }
-.town-figure { font-size: clamp(3rem, 6vw, 6rem); line-height: 1; }
-.town-verdict { font-size: clamp(6rem, 14vw, 13rem); line-height: 1; }
-.town-term { font-size: 1.875rem; line-height: 1.2; }
+.town-figure { font-size: clamp(3rem, 5vw, 4.75rem); line-height: 1; }
 .town-item { font-size: 1.5rem; line-height: 1.5; }
 .town-sum { font-size: 1.25rem; line-height: 1.4; }
 .town-note { font-size: .875rem; line-height: 1.45; }
@@ -59,14 +58,12 @@
 
 @media (min-width: 768px) {
   .town-big { font-size: clamp(3rem, min(7.4vw, 12svh), 7.5rem); }
-  .town-head { font-size: clamp(2.5rem, 6.4vw, 6.5rem); }
+  .town-head { font-size: clamp(2.75rem, 4.5vw, 4rem); }
+  .town-step { font-size: 3.5rem; }
   .town-name, .town-yen { font-size: clamp(2.25rem, min(6.2vw, 12svh), 6.5rem); }
-  .town-term { font-size: 2.25rem; }
   .town-item { font-size: 2rem; }
   .town-note, .town-read { font-size: 1.25rem; }
   .town-lead { font-size: 1.5rem; line-height: 1.6; }
   .town-quote, .town-faq { font-size: 1.5rem; }
 }
-.town-sub { font-size: clamp(2.25rem, 4.4vw, 4.25rem); }
-.town-ask { font-size: clamp(2.5rem, 5.2vw, 5.25rem); }
 @media (max-height: 760px) { .town-night .short-hide { display: none; } }

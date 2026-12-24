@@ -1,5 +1,4 @@
 import { ArrowRightIcon } from '@phosphor-icons/react'
-import { Title } from '@/components/ui/title'
 import { cn } from '@/lib/utils'
 import { Logo } from '../nav/brand'
 
@@ -200,7 +199,7 @@ export function Examples() {
     <div className="mt-14 w-full space-y-20 md:mt-20 md:space-y-28">
       {EXAMPLES.map((e) => (
         <section key={e.label} className="space-y-8">
-          <Title size="section" as="h3">{e.label}</Title>
+          <h3 className="flex border-b-2 border-primary"><span className="rounded-t-lg bg-primary px-6 py-2 town-faq font-semibold text-primary-foreground">{e.label}</span></h3>
           <Comparison {...e} />
         </section>
       ))}

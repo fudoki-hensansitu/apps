@@ -1,6 +1,6 @@
 import { ArrowUpRightIcon, PlusIcon } from '@phosphor-icons/react'
 import { DOCS } from '../nav/links'
-import { CopyMark, OpenIn, PROMPT, useCopy } from './prompt-bar'
+import { CopyMark, PROMPT, useCopy } from './prompt-bar'
 import { Creature } from './town'
 
 const ADDRESS = 'https://api.fudoki.dev/mcp'
@@ -55,11 +55,10 @@ export function Connect() {
   const [copied, copy] = useCopy(PROMPT)
   const [copiedAddress, copyAddress] = useCopy(ADDRESS)
   const steps = [
-    ['プロンプトをコピーする。', (
+    ['この文をコピーする。', (
       <div className="flex flex-col gap-4 rounded-lg bg-background p-4 lg:row-span-2">
         <p className="line-clamp-3 text-base leading-[1.7]">{PROMPT}</p>
-        <button type="button" onClick={copy} className={PUSH}><CopyMark copied={copied} className="size-5" />プロンプトをコピー</button>
-        <OpenIn copy={copy} className="-my-1 [&>span]:w-full" />
+        <button type="button" onClick={copy} className={PUSH}><CopyMark copied={copied} className="size-5" />この文をコピー</button>
       </div>
     )],
     [<>いつもの AI に貼る。<br />あとは AI が案内する。</>, <Talk pose="point" ask="風土記を、あなたから使えるようにしてください…" answer="設定の画面を開いてください。何が見えますか？" />],
@@ -68,11 +67,11 @@ export function Connect() {
   return (
     <section id="connect" className="scroll-mt-14 bg-accent">
       <div className="mx-auto w-full max-w-[1360px] px-6 py-20 md:px-10 md:py-28">
-        <h2 className="town-head font-semibold">貼るだけで、<br />AI が進める。</h2>
+        <h2 className="town-head font-semibold">貼るだけで、<wbr />AI が進める。</h2>
         <ol className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-12 md:mt-14 lg:grid-cols-3 lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-10 lg:gap-y-5">
           {steps.map(([words, picture], i) => (
             <li key={i} className="flex flex-col gap-5 lg:row-span-4 lg:grid lg:grid-cols-[minmax(0,1fr)] lg:grid-rows-subgrid">
-              <span aria-hidden="true" className="town-figure font-semibold text-primary tabular-nums">{i + 1}</span>
+              <span aria-hidden="true" className="town-step font-semibold text-primary tabular-nums">{i + 1}</span>
               <p className="town-read leading-[1.8] font-semibold">{words}</p>
               {picture}
             </li>

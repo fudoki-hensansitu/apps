@@ -59,7 +59,7 @@ function Years() {
 function Minutes() {
   return (
     <div>
-      <p className="town-verdict font-semibold text-primary">可決</p>
+      <p className="town-figure font-semibold text-primary">可決</p>
       <blockquote className="town-quote mt-6">「御異議なしと認めます。よって議案第八十七号は委員長報告どおり可決いたしました。」</blockquote>
       <p className="mt-3 text-sm text-muted-foreground">石川ナオミ議長。令和8年9月29日 本会議</p>
     </div>
@@ -77,7 +77,7 @@ const ENDED = [
 function Ended() {
   return (
     <div>
-      <p className="town-verdict font-semibold text-primary">5事業</p>
+      <p className="town-figure font-semibold text-primary">5事業</p>
       <dl className="mt-6">
         {ENDED.map(([name, yen]) => (
           <div key={name} className="flex flex-wrap items-baseline justify-between gap-x-6 border-t border-border py-3">
@@ -127,8 +127,8 @@ export function Ask() {
     <section id="ask" className="scroll-mt-14 bg-background">
       <div className="mx-auto w-full max-w-[1360px] px-6 py-20 md:px-10 md:py-28">
         <h2 className="town-head relative font-semibold">
-          <Creature pose="page" className="town-day absolute right-0 bottom-16 hidden w-32 lg:block" />
-          AI に聞けば、<br />出典の頁まで<br className="md:hidden" />返ってくる。
+          <Creature pose="page" className="town-day absolute right-0 bottom-0 hidden w-26 lg:block" />
+          AI に聞けば、<wbr />出典の頁まで<wbr />返ってくる。
         </h2>
         <div className="mt-12 md:mt-16 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_auto_auto_1fr] lg:gap-x-20">
           {ASKS.map(({ ask, answer: Answer, sources }, i) => {
@@ -140,9 +140,9 @@ export function Ask() {
                 aria-expanded={open}
                 aria-controls={`answer-${i}`}
                 onClick={() => setAt(i)}
-                className={cn('block w-full cursor-pointer border-t-2 py-6 town-item text-left font-semibold outline-none focus-visible:ring-4 focus-visible:ring-ring lg:col-start-1 md:py-8', open ? 'border-foreground' : 'border-border text-muted-foreground hover:text-foreground')}
+                className={cn('block w-full cursor-pointer border-t-2 py-5 town-faq text-left font-semibold outline-none focus-visible:ring-4 focus-visible:ring-ring lg:col-start-1 md:py-6', open ? 'border-foreground' : 'border-border text-muted-foreground hover:text-foreground')}
               >
-                <span className="flex items-start justify-between gap-6">{ask}<PlusIcon aria-hidden="true" className={cn('mt-2 size-6 shrink-0 text-primary transition-transform duration-200', open && 'rotate-45')} /></span>
+                <span className="flex items-start justify-between gap-6">{ask}<PlusIcon aria-hidden="true" className={cn('mt-1 size-6 shrink-0 text-primary transition-transform duration-200', open && 'rotate-45')} /></span>
               </button>,
               <div key={`${ask}-a`} id={`answer-${i}`} hidden={!open} className="pt-2 pb-10 lg:col-start-2 lg:row-span-5 lg:row-start-1 lg:py-0">
                 <Answer />
