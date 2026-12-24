@@ -12,27 +12,27 @@ const RADIUS_TOKEN = new RegExp(`^!?rounded${SIDE}-(?:none|sm|lg|2xl|3xl|full)!?
 const PATTERNS = {
   'color-literal': {
     pattern: /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix)\(/,
-    message: '色の値を直に書いている。DESIGN.md の token の名前で塗る',
+    message: '色の値を直に書いている。tokens.css の token の名前で塗る',
   },
   'color-palette': {
     pattern: new RegExp(`${EDGE_L}${UTILITY}-(?:(?:${PALETTE})-\\d{2,3}|white|black)(?:/[\\w.\\[\\]]+)?${EDGE_R}`),
-    message: 'Tailwind 標準の色名を使っている。DESIGN.md の token の名前で塗る',
+    message: 'Tailwind 標準の色名を使っている。tokens.css の token の名前で塗る',
   },
   'color-opacity': {
     pattern: new RegExp(`${EDGE_L}${UTILITY}-${TOKEN}/(?:\\d+|\\[[^\\]]+\\])${EDGE_R}`),
-    message: 'token に後から透明度を付けている。要る濃さは DESIGN.md の token に足す',
+    message: 'token に後から透明度を付けている。要る濃さは tokens.css の token に足す',
   },
   'space-step': {
     pattern: new RegExp(`${EDGE_L}${SPACE}-(?:\\d+\\.5|\\[-?[\\d.]+(?:px|rem)\\])${EDGE_R}`),
-    message: '余白が 4px の格子から外れている。DESIGN.md の余白の段（Tailwind の整数の段）にする',
+    message: '余白が 4px の格子から外れている。余白の段（Tailwind の整数の段）にする',
   },
   'text-size': {
     pattern: new RegExp(`${EDGE_L}text-(?:\\[(?![\\d.]+em\\]|max\\([\\d.]+em,[\\d.]+px\\)\\])[^\\]\\s]+\\]|lg|[2-9]?xl)${EDGE_R}`),
-    message: '文字の大きさが DESIGN.md の段から外れている。本文は text-xs・text-sm・text-base、それより大きい文字（見出し・金額）は Title か titleVariants にする（単位を小さく添える em は可）',
+    message: '文字の大きさが決まった段から外れている。本文は text-xs・text-sm・text-base、それより大きい文字（見出し・金額）は Title か titleVariants にする（単位を小さく添える em は可）',
   },
   radius: {
     find: (text) => [...text.matchAll(RADIUS)].map((m) => m[0]).find((c) => !RADIUS_TOKEN.test(c)),
-    message: '角丸が DESIGN.md の token から外れている。rounded-sm（4px）・rounded-lg（8px）・rounded-2xl（16px、札）・rounded-3xl（24px、シート）・rounded-full（ピル）・rounded-none のどれかにする',
+    message: '角丸が tokens.css の token から外れている。rounded-sm（4px）・rounded-lg（8px）・rounded-2xl（16px、札）・rounded-3xl（24px、シート）・rounded-full（ピル）・rounded-none のどれかにする',
   },
   'font-weight': {
     pattern: new RegExp(`${EDGE_L}font-(?:bold|extrabold|black)${EDGE_R}`),
