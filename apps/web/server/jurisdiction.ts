@@ -70,6 +70,16 @@ const readEvaluations = (env: Env, code?: string) =>
     apiCall(env)('list_evaluations', { parent: `jurisdictions/${code ?? '-'}`, page_size: 1000, ...(token ? { page_token: token } : {}) }).then((r) => ({ items: r.evaluations, next_page_token: r.next_page_token }))
   )
 
+const readRevenues = (env: Env) =>
+  readAll((token) =>
+    apiCall(env)('list_revenues', { parent: 'jurisdictions/-', page_size: 1000, ...(token ? { page_token: token } : {}) }).then((r) => ({ items: r.revenues, next_page_token: r.next_page_token }))
+  )
+
+export async function countDocuments(env: Env): Promise<number> {
+  const covered = await Promise.all([readExpenditures(env), readRevenues(env), readEvaluations(env)])
+  return new Set(covered.flat().flatMap((c) => c.origins.map((o) => o.origin_id))).size
+}
+
 const groupBy = <T extends { name: string }>(rows: T[]) => {
   const out = new Map<string, T[]>()
   for (const r of rows) {
