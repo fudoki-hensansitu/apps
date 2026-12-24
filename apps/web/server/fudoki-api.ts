@@ -61,20 +61,17 @@ export function apiCall(env: Pick<Env, 'WEB' | 'API_RELAY'>): ApiCall {
   }
 }
 
-const STATUS: Record<string, number> = { NOT_FOUND: 404, RESOURCE_EXHAUSTED: 429, INTERNAL: 500, UNAVAILABLE: 503 }
-
 export function mcpRpc(fetcher: (request: Request) => Promise<Response>): WebRpc {
   return {
     async call(name, input) {
       const r = (await mcpCall(fetcher, 'tools/call', { name, arguments: input })) as { isError?: boolean; content?: { text?: string }[]; structuredContent?: unknown }
       if (!r.isError) return { ok: true, value: r.structuredContent as never }
       const raw = r.content?.[0]?.text ?? name
-      let error: { code?: string | number; status?: string; message?: string } | undefined
+      let error: { code: number; status: string; message: string } | undefined
       try {
         error = (JSON.parse(raw) as { error?: typeof error }).error
       } catch {}
-      const code = error?.status ?? (typeof error?.code === 'string' ? error.code : 'INVALID_ARGUMENT')
-      return { ok: false, status: STATUS[code] ?? 400, code, message: error?.message ?? raw }
+      return { ok: false, status: error?.code ?? 400, code: error?.status ?? 'INVALID_ARGUMENT', message: error?.message ?? raw }
     },
     async tools() {
       const result = (await mcpCall(fetcher, 'tools/list', {})) as { tools: AssistantTool[] }
