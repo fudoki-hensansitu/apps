@@ -94,12 +94,12 @@ LOGO_G = f'<g fill="currentColor">{mark(MARK_SCALE, MARK_X, MARK_Y, f"var(--shu,
 )
 
 OW, OH = 1200, 630
-TAGLINE = "役所の分厚い資料、読んでおきました。"
+TAGLINE = "まちの予算と決算を、見やすく整理しました。"
 og_height = 100
 scale = og_height / H
 LEFT = 80
 CARD_X, CARD_W, CARD_H = 560, OW - 560, round((OW - 560) * 1031 / 1280)
-tag_size = 25
+tag_size = 21
 
 
 def tagline(size: float, x: float, baseline: float) -> str:
