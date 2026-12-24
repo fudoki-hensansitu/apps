@@ -12,8 +12,7 @@ const deploy = async (label: string, output: string, extra: string | undefined) 
   rmSync(cwd, { recursive: true, force: true })
   cpSync(output, `${cwd}/.cloudflare/output`, { recursive: true })
   if (extra) cpSync(`${extra}/${HASHED}`, `${cwd}/.cloudflare/output/${HASHED}`, { recursive: true, force: false })
-  const args = process.argv.slice(2)
-  const code = await Bun.spawn([`${WEB}node_modules/.bin/cf`, 'deploy', '--prebuilt', ...args], { cwd, stdio: ['inherit', 'inherit', 'inherit'] }).exited
+  const code = await Bun.spawn([`${WEB}node_modules/.bin/cf`, 'deploy', '--prebuilt'], { cwd, stdio: ['inherit', 'inherit', 'inherit'] }).exited
   if (code !== 0) throw new Error(`${label} の deploy が失敗: ${code}`)
 }
 
