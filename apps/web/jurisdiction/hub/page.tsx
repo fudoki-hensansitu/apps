@@ -11,11 +11,11 @@ import { Link } from '../../nav/link'
 import type { AskHandle } from '../ask-dock'
 import { AssistantPanel } from '../assistant-panel'
 import { useDock } from '../dock'
-import { appPageYears, FINANCE_SLUG, formatPeople, hasDocument, TAB_SLUGS, type PageData } from '../types'
+import { appPageYears, formatPeople, hasDocument, SCREEN_KEYS, SCREENS, screenPath, type PageData, type Screen } from '../types'
 
 export type HubProps = { data: PageData; sitekey: string }
 
-type Door = { key: string; label: string; sub: string; icon: Icon; href: string }
+const ICONS: Record<Screen, Icon> = { money: WalletIcon, settled: ReceiptIcon, projects: ListBulletsIcon, finance: PiggyBankIcon }
 
 export function HubScreen({ data, sitekey }: HubProps) {
   const ask = React.useRef<AskHandle>(null)
@@ -26,13 +26,10 @@ export function HubScreen({ data, sitekey }: HubProps) {
   const idle = useNavigation().state === 'idle'
   const [opening, setOpening] = React.useState<string | null>(null)
   React.useEffect(() => void (idle && setOpening(null)), [idle])
-  const yearPath = (y: number | undefined, slug: string) => `${data.path}/${y ?? year}/${slug}`
-  const doors: Door[] = [
-    { key: 'money', label: '予算', sub: '何に使う予定か', icon: WalletIcon, href: yearPath(latestOf('initial'), TAB_SLUGS.money) },
-    { key: 'settled', label: '決算', sub: '何に使ったか', icon: ReceiptIcon, href: yearPath(latestOf('settlement'), TAB_SLUGS.settled) },
-    { key: 'projects', label: '事業', sub: '一つ一つの使い道', icon: ListBulletsIcon, href: yearPath(year, TAB_SLUGS.projects) },
-    { key: 'overview', label: '財政', sub: '借金と貯金', icon: PiggyBankIcon, href: `${data.path}/${FINANCE_SLUG}` },
-  ]
+  const doors = SCREEN_KEYS.map((key) => {
+    const { label, sub, doc } = SCREENS[key]
+    return { key, label, sub, icon: ICONS[key], href: screenPath(data.path, key, (doc && latestOf(doc)) ?? year!) }
+  })
   const emblem = data.emblem?.src ?? null
   const vision = data.vision?.text
   const people = data.population?.people

@@ -3,7 +3,7 @@ import { MoreDots } from '@/components/more-dots'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CutIcon, DoneIcon, FixIcon, JoinIcon, KeepIcon, LawIcon, MaybeStopIcon, NewIcon, PlanIcon, SizeIcon, StopIcon, UpIcon } from '../fresh-icons'
-import { TAB_SLUGS } from '../types'
+import { SCREENS } from '../types'
 import { yenParts } from './amount'
 
 const MARK_ICON: Record<string, (p: { className?: string }) => React.ReactNode> = {
@@ -12,7 +12,7 @@ const MARK_ICON: Record<string, (p: { className?: string }) => React.ReactNode> 
 
 export const yenText = (y: number) => yenParts(y).join('')
 export const r = (y: number) => `R${y - 2018}`
-export const projectHref = (base: string, id: string) => `${base}/${TAB_SLUGS.projects}/${encodeURIComponent(id)}`
+export const projectHref = (base: string, id: string) => `${base}/${SCREENS.projects.slug}/${encodeURIComponent(id)}`
 
 export function Mark({ kind, label, className = 'size-6' }: { kind: string; label?: string; className?: string }) {
   const I = MARK_ICON[kind]

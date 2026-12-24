@@ -11,7 +11,7 @@ import { RequestTown } from '../../nav/request-town'
 import { FlowTable, openedAt, type Expanded, type Jump } from '../flow-table'
 import { useDock } from '../dock'
 import { reiwaFull } from '../html'
-import { appPageYears, hasDocument, reiwa, TAB_LABELS, TAB_SLUGS, yearName, type Drill, type Moku, type MokuBreakdowns, type PageData, type PageFlow } from '../types'
+import { appPageYears, DOC_SCREENS, hasDocument, reiwa, SCREENS, screenPath, yearName, type Drill, type Moku, type MokuBreakdowns, type PageData, type PageFlow, type Screen } from '../types'
 import { projectLinks } from '../app/api'
 import type { AccountTotal, Snapshot } from '../app/data'
 import { taxPerResident } from '../app/income-flow-data'
@@ -28,20 +28,19 @@ type Phase = 'initial' | 'settlement'
 export type MoneyProps = { data: PageData; year: number; phase: Phase; snapshot?: Snapshot; flow?: PageFlow; setsu?: Promise<MokuBreakdowns>; sitekey: string }
 
 const TAB_OF = { initial: 'money', settlement: 'settled' } as const
-const PHASES: Phase[] = ['initial', 'settlement']
 const GENERAL = '一般会計'
 const SEGMENT = 'h-10 rounded-full bg-secondary p-1'
 const SEGMENT_ITEM = 'h-8 rounded-full! text-secondary-foreground'
 
 export function MoneyScreen({ data, year, phase, snapshot, flow, setsu, sitekey }: MoneyProps) {
-  const label = TAB_LABELS[TAB_OF[phase]]
+  const label = SCREENS[TAB_OF[phase]].label
   useDock({ name: data.name, code: data.code, sitekey, year, section: label, askLabel: `${label}について質問` })
   const res = useTown(data, snapshot)
   const navigation = useNavigation()
   const move = useMove()
   const years = React.useMemo(() => appPageYears(data), [data])
   if (!snapshot) return <Reload />
-  const hrefOf = (y: number, p = phase) => `${data.path}/${y}/${TAB_SLUGS[TAB_OF[p]]}`
+  const hrefOf = (y: number, screen: Screen = TAB_OF[phase]) => screenPath(data.path, screen, y)
   const recorded = hasDocument(data, year, phase)
   const nearby = recorded ? undefined : (phase === 'initial' ? data.initialYears : data.settlementYears).filter((y) => years.includes(y)).toSorted((a, b) => Math.abs(a - year) - Math.abs(b - year) || b - a)[0]
   const pickAccount = (account: string) => {
@@ -58,8 +57,8 @@ export function MoneyScreen({ data, year, phase, snapshot, flow, setsu, sitekey 
       actions={
         <>
           <nav aria-label="予算と決算" className={cn('flex items-center', SEGMENT)}>
-            {PHASES.map((p) => (
-              <PlainLink key={p} href={hrefOf(year, p)} aria-current={p === phase ? 'page' : undefined} className={cn(toggleVariants({ variant: 'pill', size: 'pill' }), p !== phase && 'text-secondary-foreground', 'no-underline md:px-4')}>{TAB_LABELS[TAB_OF[p]]}</PlainLink>
+            {DOC_SCREENS.map((s) => (
+              <PlainLink key={s} href={hrefOf(year, s)} aria-current={s === TAB_OF[phase] ? 'page' : undefined} className={cn(toggleVariants({ variant: 'pill', size: 'pill' }), s !== TAB_OF[phase] && 'text-secondary-foreground', 'no-underline md:px-4')}>{SCREENS[s].label}</PlainLink>
             ))}
           </nav>
           <YearMenu years={years} current={year} onChange={(y) => { if (y !== year) move(hrefOf(y)) }} label={<><span className="md:hidden">{short}</span><span className="max-md:hidden">{named === reiwa(year) ? named : `${named}（${short}）`}</span></>} />

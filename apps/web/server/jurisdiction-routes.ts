@@ -13,7 +13,7 @@ import { appYears, loadYearSnapshot } from './app-data'
 import { loadCatalog, loadCatalogEntry, loadProjectIdsByDetail, loadSettlementSummary, type CatalogEntry } from './jurisdiction'
 import { idOf, parentOf } from '../resource-name'
 import { apiCall, FudokiApiError } from './fudoki-api'
-import { TAB_SLUGS } from '../jurisdiction/types'
+import { SCREENS } from '../jurisdiction/types'
 
 const CATALOG_REUSE_MS = 60_000
 const catalogMemo = new WeakMap<Env, { at: number; p: Promise<CatalogEntry[]> }>()
@@ -105,7 +105,7 @@ export async function projectSitemapResponse(env: Env, code: string): Promise<Re
       order_by: [{ column: latest.kind === 'initial' ? 'budget_yen' : 'settled_yen', desc: true }],
       page_size: PROJECT_SITEMAP_SIZE,
     })
-    const base = `https://fudoki.dev${entry.path}/${TAB_SLUGS.projects}/`
+    const base = `https://fudoki.dev${entry.path}/${SCREENS.projects.slug}/`
     const ids = [...new Set(r.project_years.map((y) => idOf(parentOf(y.name))))]
     const body = ids.map((id) => `<url><loc>${xmlEscape(base + encodeURIComponent(id))}</loc></url>`).join('')
     return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</urlset>\n`, { headers: XML_HEADERS })

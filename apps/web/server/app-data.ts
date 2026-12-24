@@ -5,7 +5,7 @@ import { apiCall, type WebOpInput, type WebOpOutput } from './fudoki-api'
 import { pathsIn, type SubjectPath } from './subject-path'
 import { idOf } from '../resource-name'
 import { loadAccountTotals, shownSettlementYears, type CatalogEntry } from './jurisdiction'
-import { appPageYears, type PageTab } from '../jurisdiction/types'
+import { appPageYears, type YearTab } from '../jurisdiction/types'
 
 const ACCOUNT = '一般会計'
 
@@ -89,7 +89,7 @@ function yearDataOf(rows0: { rows: SubjectRows; kind: Kind; origin: string | nul
 }
 type SubjectRows = Awaited<ReturnType<typeof subjectsOf>>['rows']
 
-export async function loadYearSnapshot(env: Env, entry: CatalogEntry, year: number, opt: { tab?: PageTab } = {}): Promise<Snapshot> {
+export async function loadYearSnapshot(env: Env, entry: CatalogEntry, year: number, opt: { tab?: YearTab } = {}): Promise<Snapshot> {
   const { tab } = opt
   const years = appYears(entry)
   const me = years.find((y) => y.year === year)
