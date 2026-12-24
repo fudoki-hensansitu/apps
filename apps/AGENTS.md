@@ -6,7 +6,7 @@
 
 - 風土記の記録は、fudoki の apps/api の内部の RPC（entrypoint `Web`）を Service Binding で呼んで読む。公開の REST・MCP は、ブラウザからも呼ばない
 - データの binding は自身の D1 `fudoki-web`（会話と、外部から引く参照データ）だけにし、風土記の記録の binding は足さない
-- 操作の型は、公開の OpenAPI の写しから `bun run --cwd apps/web api-types` で作る。ずれは検査で分からないので、API に足す → web を写しごと直して出す → API から消す、の順で変える
+- 操作の型は、`bun run --cwd apps/web api-types` で公開の OpenAPI を取り直して写しを上書きし、そこから作る。ずれは検査で分からないので、API に足す → web を写しごと直して出す → API から消す、の順で変える
 - 事業評価の資料の文字（`get_evaluation_sheet_text`）は AI にだけ渡し、画面と保存には出さない
 - CSP が inline の script を許すのは、頁の残りを流す `defer` の script に hash を付けられないため
 - `build:brand` でロゴを変えたら、`public/` の `mark`・`wordmark`・`logo`（`-dark` も）と `favicon.svg` を fudoki の `apps/docs/public/` へ写す。`favicon.svg` は `apps/api/src/` へも写す
@@ -25,6 +25,6 @@
 ## 配信
 
 - main に入ると、変わった app だけが deploy される
-- web を変える PR は、Cloudflare Access の後ろの `pr-<番号>.fudoki.dev` に出る
+- web を変える PR（fork と Dependabot は除く）は、Cloudflare Access の後ろの `pr-<番号>.fudoki.dev` に出る
 - CI の `cf deploy` は、Cloudflare 側とコードの設定に差があると止まる。binding などを変えたら、最初の1回は手元で差分を確かめて出す
 - deploy の token は web・samples 専用で、権限は Worker `fudoki` の Admin（preview の削除に要る）と `fudoki-samples` の Editor、D1 `fudoki-web`・`fudoki-web-preview` の書き込み、zone `fudoki.dev` の Workers Routes と Zaraz の Edit
