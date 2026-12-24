@@ -42,9 +42,9 @@ const BY_HAND: { name: string; steps: React.ReactNode[]; docs: string }[] = [
 const PUSH = 'relative inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-lg bg-(--town-gold) px-5 text-base font-semibold text-(--town-ink) outline-none transition-transform duration-150 focus-visible:ring-4 focus-visible:ring-ring active:scale-95'
 
 const Talk = ({ pose, ask, answer, note }: { pose: 'point' | 'cheer'; ask: string; answer: string; note?: string }) => (
-  <div aria-hidden="true" className="space-y-4 rounded-lg bg-background p-4">
-    <p className="ml-auto w-fit rounded-2xl bg-primary px-4 py-3 text-base text-primary-foreground">{ask}</p>
-    <div className="flex items-end gap-4">
+  <div aria-hidden="true" className="grid content-start gap-4 rounded-lg bg-background p-4 lg:row-span-2 lg:grid-rows-subgrid">
+    <p className="ml-auto grid w-fit items-center rounded-2xl bg-primary px-4 py-3 text-base text-primary-foreground">{ask}</p>
+    <div className="flex items-start gap-4">
       <Creature pose={pose} className="town-day w-12 shrink-0" />
       <p className="text-base">{answer}{note ? <span className="block text-sm text-muted-foreground">{note}</span> : null}</p>
     </div>
@@ -56,22 +56,22 @@ export function Connect() {
   const [copiedAddress, copyAddress] = useCopy(ADDRESS)
   const steps = [
     ['プロンプトをコピーする。', (
-      <div className="flex flex-col gap-4 rounded-lg bg-background p-4">
+      <div className="flex flex-col gap-4 rounded-lg bg-background p-4 lg:row-span-2">
         <p className="line-clamp-3 text-base leading-[1.7]">{PROMPT}</p>
         <button type="button" onClick={copy} className={PUSH}><CopyMark copied={copied} className="size-5" />プロンプトをコピー</button>
         <OpenIn copy={copy} className="-my-1 [&>span]:w-full" />
       </div>
     )],
-    [<>いつもの AI に貼る。<br />あとは AI が案内する。</>, <Talk pose="point" ask="風土記を、あなたから使えるように…" answer="設定の画面を開いてください。何が見えますか？" />],
+    [<>いつもの AI に貼る。<br />あとは AI が案内する。</>, <Talk pose="point" ask="風土記を、あなたから使えるようにしてください…" answer="設定の画面を開いてください。何が見えますか？" />],
     ['新しい会話で、まちのことを聞く。', <Talk pose="cheer" ask="品川区の事業評価で、廃止とされた事業は？" answer="5つあります。" note="出典 事務事業評価シート 76頁 ほか" />],
   ] as const
   return (
     <section id="connect" className="scroll-mt-14 bg-accent">
       <div className="mx-auto w-full max-w-[1360px] px-6 py-20 md:px-10 md:py-28">
         <h2 className="town-head font-semibold">貼るだけで、<br />AI が進める。</h2>
-        <ol className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-12 md:mt-14 md:grid-cols-3 md:grid-rows-[auto_auto_auto] md:gap-x-10 md:gap-y-5">
+        <ol className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-12 md:mt-14 lg:grid-cols-3 lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-10 lg:gap-y-5">
           {steps.map(([words, picture], i) => (
-            <li key={i} className="flex flex-col gap-5 md:row-span-3 md:grid md:grid-rows-subgrid">
+            <li key={i} className="flex flex-col gap-5 lg:row-span-4 lg:grid lg:grid-cols-[minmax(0,1fr)] lg:grid-rows-subgrid">
               <span aria-hidden="true" className="town-figure font-semibold text-primary tabular-nums">{i + 1}</span>
               <p className="town-read leading-[1.8] font-semibold">{words}</p>
               {picture}
