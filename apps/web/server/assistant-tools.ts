@@ -1,12 +1,12 @@
 import { dynamicTool, jsonSchema, type ToolSet } from 'ai'
 import { SUGGESTIONS_META_KEY } from '../chat/suggestions'
-import { toolText } from '../tool-text'
+import { jsonForModel, toolText } from '../tool-text'
 import type { Env } from './env'
 import { SHEET_TEXT_TOOL, evaluationSheetTextTool } from './evaluation-sheet-text'
 import { apiCall, fudokiApi, type WebOpName } from './fudoki-api'
 import { suggestionsFor } from './suggestions'
 
-const text = (value: unknown) => [{ type: 'text' as const, text: JSON.stringify(value) }]
+const text = (value: unknown) => [{ type: 'text' as const, text: jsonForModel(value) }]
 
 export async function fudokiTools(env: Pick<Env, 'WEB'>): Promise<ToolSet> {
   const rpc = fudokiApi(env)

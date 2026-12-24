@@ -1,7 +1,11 @@
+import { exactYen } from './fiscal/units'
+
 export const MAX_TOOL_TEXT = 24_000
 
 const TRUNCATED = `\n…（結果が長いため先頭の ${MAX_TOOL_TEXT} 文字だけを渡しています。条件を絞る・page_size を小さくする・order_by で並べ替えるなどして取り直してください）`
 export const OMITTED = '（前の回に取得した結果は省略しました。必要なら取り直してください）'
+
+export const jsonForModel = (value: unknown) => JSON.stringify(value, (key, v: unknown) => (key.endsWith('_yen') && typeof v === 'number' ? exactYen(v) : v))
 
 interface ToolOutput {
   content?: unknown

@@ -1,5 +1,5 @@
 import { dynamicTool, jsonSchema } from 'ai'
-import { toolText } from '../tool-text'
+import { jsonForModel, toolText } from '../tool-text'
 import type { LocalFinance } from '../jurisdiction/types'
 import type { Env } from './env'
 import { logError } from './log'
@@ -51,7 +51,7 @@ const DESCRIPTION =
   '歳出総額・標準財政規模・実質収支と実質収支比率・経常収支比率・財政力指数・健全化判断比率（実質赤字比率・連結実質赤字比率・実質公債費比率・将来負担比率）・' +
   '人件費・扶助費・公債費・地方債現在高（まちの借金）・積立金現在高（まちの貯金）と財政調整基金・減債基金・特定目的基金。' +
   '財政の状況・借金・貯金・財政の健全さを聞かれたときに使う。codes には6桁の自治体コード（list_jurisdictions の name の jurisdictions/ の後ろ）を渡す。' +
-  '_yen の列は円、_ratio の列は %、fiscal_capability_index は3年の平均の指数。null は統計に無い値。風土記の予算・決算の金額（一般会計・事業の単位）とは範囲が違い、合計が合わないことがある。'
+  '_yen の列は金額、_ratio の列は %、fiscal_capability_index は3年の平均の指数。null は統計に無い値。風土記の予算・決算の金額（一般会計・事業の単位）とは範囲が違い、合計が合わないことがある。'
 
 export function localFinanceTool(env: Env) {
   return dynamicTool({
@@ -71,7 +71,7 @@ export function localFinanceTool(env: Env) {
           ? rows.map((r) => ({ fiscal_year: r.year, ...Object.fromEntries(Object.entries(COLUMNS).map(([column, key]) => [column, r[key]])) }))
           : '決算の指標がありません'
       }
-      return { content: [{ type: 'text', text: `決算の指標（普通会計、総務省）\n${JSON.stringify(out)}` }] }
+      return { content: [{ type: 'text', text: `決算の指標（普通会計、総務省）\n${jsonForModel(out)}` }] }
     },
     toModelOutput: ({ output }) => ({ type: 'text', value: toolText(output) }),
   })
