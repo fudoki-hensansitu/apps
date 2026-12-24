@@ -1,1 +1,1 @@
-export const AiNames = () => <span>ChatGPT・Claude・Muse</span>
+export const AiNames = () => <span>ChatGPT・Claude など</span>

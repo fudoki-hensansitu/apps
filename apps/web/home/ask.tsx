@@ -128,7 +128,7 @@ export function Ask() {
       <div className="mx-auto w-full max-w-[1360px] px-6 py-20 md:px-10 md:py-28">
         <h2 className="town-head relative font-semibold">
           <Creature pose="page" className="town-day absolute right-0 bottom-0 hidden w-26 lg:block" />
-          AI に聞けば、<br />出典の頁まで<br className="md:hidden" />返ってくる。
+          AI に聞けば、<wbr />出典の頁まで<wbr />返ってくる。
         </h2>
         <div className="mt-12 md:mt-16 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_auto_auto_1fr] lg:gap-x-20">
           {ASKS.map(({ ask, answer: Answer, sources }, i) => {
@@ -140,9 +140,9 @@ export function Ask() {
                 aria-expanded={open}
                 aria-controls={`answer-${i}`}
                 onClick={() => setAt(i)}
-                className={cn('block w-full cursor-pointer border-t-2 py-6 town-item text-left font-semibold outline-none focus-visible:ring-4 focus-visible:ring-ring lg:col-start-1 md:py-8', open ? 'border-foreground' : 'border-border text-muted-foreground hover:text-foreground')}
+                className={cn('block w-full cursor-pointer border-t-2 py-5 town-faq text-left font-semibold outline-none focus-visible:ring-4 focus-visible:ring-ring lg:col-start-1 md:py-6', open ? 'border-foreground' : 'border-border text-muted-foreground hover:text-foreground')}
               >
-                <span className="flex items-start justify-between gap-6">{ask}<PlusIcon aria-hidden="true" className={cn('mt-2 size-6 shrink-0 text-primary transition-transform duration-200', open && 'rotate-45')} /></span>
+                <span className="flex items-start justify-between gap-6">{ask}<PlusIcon aria-hidden="true" className={cn('mt-1 size-6 shrink-0 text-primary transition-transform duration-200', open && 'rotate-45')} /></span>
               </button>,
               <div key={`${ask}-a`} id={`answer-${i}`} hidden={!open} className="pt-2 pb-10 lg:col-start-2 lg:row-span-5 lg:row-start-1 lg:py-0">
                 <Answer />

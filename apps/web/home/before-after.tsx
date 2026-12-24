@@ -199,7 +199,7 @@ export function Examples() {
     <div className="mt-14 w-full space-y-20 md:mt-20 md:space-y-28">
       {EXAMPLES.map((e) => (
         <section key={e.label} className="space-y-8">
-          <h3 className="town-item font-semibold">{e.label}</h3>
+          <h3 className="flex border-b-2 border-primary"><span className="rounded-t-lg bg-primary px-6 py-2 town-faq font-semibold text-primary-foreground">{e.label}</span></h3>
           <Comparison {...e} />
         </section>
       ))}

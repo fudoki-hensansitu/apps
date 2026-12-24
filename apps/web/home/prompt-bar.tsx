@@ -1,6 +1,5 @@
 import { CheckIcon, CopyIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
-import { cn } from '@/lib/utils'
 import { AiNames } from './ai-names'
 
 export const PROMPT = `風土記（自治体の予算・決算・事業評価・議会の記録）を、あなたから使えるようにしてください。専門用語は使わずにお願いします。
@@ -32,24 +31,33 @@ export function CopyMark({ copied, className }: { copied: boolean; className?: s
   )
 }
 
-export const WorksWith = ({ className }: { className?: string }) => (
-  <p className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 text-sm md:text-base', className)}>使える AI<AiNames /></p>
+const Step = ({ n, children }: { n: number; children: React.ReactNode }) => (
+  <li className="flex items-start gap-3 has-[button]:items-center">
+    <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-(--town-sky) text-sm font-semibold text-(--town-paper)">{n}</span>
+    <div className="min-w-0 flex-1">{children}</div>
+  </li>
 )
 
 export function PromptBar() {
   const [copied, copy] = useCopy(PROMPT)
   return (
-    <div className="w-full max-w-3xl">
-      <div className="mb-3 flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4">
-        <p className="text-base font-semibold break-keep">いつもの AI に<wbr />貼ると、<wbr />風土記への<wbr />繋ぎ方を<wbr />案内します。</p>
-        <WorksWith className="shrink-0 text-(--town-soft)" />
-      </div>
-      <button type="button" onClick={copy} className="group flex w-full cursor-pointer flex-col gap-4 rounded-lg bg-(--town-paper) p-4 text-left text-(--town-ink) outline-none focus-visible:ring-4 focus-visible:ring-(--town-gold) md:flex-row md:items-center md:gap-6 md:p-5 md:pl-6">
-        <span className="line-clamp-1 min-w-0 flex-1 md:line-clamp-2 text-base leading-[1.7]">{PROMPT}</span>
-        <span className="relative inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-lg bg-(--town-gold) px-6 town-read font-semibold whitespace-nowrap transition-transform duration-150 group-active:scale-95">
-          <CopyMark copied={copied} className="size-6" />この文をコピー
-        </span>
-      </button>
+    <div className="w-full rounded-lg bg-(--town-paper) p-5 text-(--town-ink) md:w-fit md:px-6">
+      <p className="town-sum font-semibold">いつもの AI で風土記を使う</p>
+      <ol className="mt-4 flex flex-col gap-4 lg:flex-row lg:gap-8">
+        <Step n={1}>
+          <button type="button" onClick={copy} className="relative inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-(--town-gold) px-5 town-read font-semibold whitespace-nowrap transition-transform duration-150 outline-none focus-visible:ring-4 focus-visible:ring-ring active:scale-95">
+            <CopyMark copied={copied} className="size-6" />設定用の文をコピー
+          </button>
+        </Step>
+        <Step n={2}>
+          <p className="town-read font-semibold whitespace-nowrap">AI に貼る</p>
+          <div className="mt-1 text-sm md:text-base"><AiNames /></div>
+        </Step>
+        <Step n={3}>
+          <p className="town-read font-semibold whitespace-nowrap">AI の案内で設定する</p>
+          <p className="mt-1 text-sm whitespace-nowrap md:text-base">終われば、まちのことを聞ける</p>
+        </Step>
+      </ol>
     </div>
   )
 }
