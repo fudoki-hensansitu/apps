@@ -27,13 +27,16 @@
     "build": "bun run --filter '@fudoki/*' build",
     "dev:samples": "bun run --cwd apps/samples dev",
     "dev:web": "bun run --cwd apps/web dev",
-    "lint": "bun run --filter '@fudoki/*' lint && bun run lint:comments && bun tools/verify/boundaries.ts && bun tools/verify/md-length.ts",
+    "lint": "bun run --filter '@fudoki/*' lint && bun run lint:comments && bun tools/verify/boundaries.ts && bun run lint:md",
     "lint:comments": "oxlint -c tools/verify/comments/.oxlintrc.json --ignore-pattern '**/skills/shadcn/**' .",
+    "lint:md": "git ls-files -zco --exclude-standard '*.md' | xargs -0 bun lint --no-script --no-warn-ignored --no-error-on-unmatched-pattern -c tools/markdown.lint.config.ts",
     "test": "bun run --filter '@fudoki/*' test",
     "typecheck": "tsc --noEmit && bun run --filter '@fudoki/*' typecheck"
   },
   "devDependencies": {
+    "@eslint/markdown": "9.0.0",
     "@types/bun": "catalog:",
+    "eslint": "10.17.0",
     "oxlint": "catalog:",
     "typescript": "catalog:"
   }
