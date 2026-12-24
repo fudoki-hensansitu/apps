@@ -1,6 +1,22 @@
 import * as React from 'react'
-import { marked, type Token, type Tokens } from 'marked'
+import { Marked, type Token, type Tokens } from 'marked'
 import { Link } from '../nav/link'
+
+const STRONG = /^\*\*(?![\s*])[^*]*[^\s*]\*\*(?!\*)/
+
+const markdown = new Marked({
+  gfm: true,
+  breaks: true,
+  tokenizer: {
+    emStrong(src, maskedSrc) {
+      const match = STRONG.exec(maskedSrc.slice(-src.length))
+      if (!match) return false
+      const raw = src.slice(0, match[0].length)
+      const text = raw.slice(2, -2)
+      return { type: 'strong', raw, text, tokens: this.lexer.inlineTokens(text) }
+    },
+  },
+})
 
 const ALIGN = { left: 'text-left', right: 'text-right', center: 'text-center' } as const
 
@@ -110,6 +126,6 @@ function blocks(tokens: Token[]): React.ReactNode[] {
 }
 
 export const Markdown = React.memo(function Markdown({ text }: { text: string }) {
-  const content = React.useMemo(() => blocks(marked.lexer(text, { gfm: true, breaks: true })), [text])
+  const content = React.useMemo(() => blocks(markdown.lexer(text)), [text])
   return <div className="flex flex-col gap-2">{content}</div>
 })
