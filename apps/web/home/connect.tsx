@@ -1,6 +1,8 @@
 import { ArrowUpRightIcon, PlusIcon } from '@phosphor-icons/react'
+import { Title, titleVariants } from '@/components/ui/title'
+import { cn } from '@/lib/utils'
 import { DOCS } from '../nav/links'
-import { CopyMark, OpenIn, PROMPT, useCopy } from './prompt-bar'
+import { CopyMark, PasteInto, PROMPT, useCopy } from './prompt-bar'
 import { Creature } from './town'
 
 const ADDRESS = 'https://api.fudoki.dev/mcp'
@@ -59,7 +61,7 @@ export function Connect() {
       <div className="flex flex-col gap-4 rounded-lg bg-background p-4 lg:row-span-2">
         <p className="line-clamp-3 text-base leading-[1.7]">{PROMPT}</p>
         <button type="button" onClick={copy} className={PUSH}><CopyMark copied={copied} className="size-5" />プロンプトをコピー</button>
-        <OpenIn copy={copy} className="-my-1 [&>span]:w-full" />
+        <PasteInto />
       </div>
     )],
     [<>いつもの AI に貼る。<br />あとは AI が案内する。</>, <Talk pose="point" ask="風土記を、あなたから使えるようにしてください…" answer="設定の画面を開いてください。何が見えますか？" />],
@@ -67,19 +69,19 @@ export function Connect() {
   ] as const
   return (
     <section id="connect" className="scroll-mt-14 bg-accent">
-      <div className="mx-auto w-full max-w-[1360px] px-6 py-20 md:px-10 md:py-28">
-        <h2 className="town-head font-semibold">貼るだけで、<br />AI が進める。</h2>
-        <ol className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-12 md:mt-14 lg:grid-cols-3 lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-10 lg:gap-y-5">
+      <div className="mx-auto w-full max-w-[1200px] px-6 py-16 md:px-10 md:py-20">
+        <Title size="section">貼るだけで、AI が進める。</Title>
+        <ol className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-3 lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-10 lg:gap-y-3">
           {steps.map(([words, picture], i) => (
-            <li key={i} className="flex flex-col gap-5 lg:row-span-4 lg:grid lg:grid-cols-[minmax(0,1fr)] lg:grid-rows-subgrid">
-              <span aria-hidden="true" className="town-figure font-semibold text-primary tabular-nums">{i + 1}</span>
-              <p className="town-read leading-[1.8] font-semibold">{words}</p>
+            <li key={i} className="flex flex-col gap-3 lg:row-span-4 lg:grid lg:grid-cols-[minmax(0,1fr)] lg:grid-rows-subgrid">
+              <span aria-hidden="true" className={cn(titleVariants({ size: 'h1' }), 'text-primary tabular-nums')}>{i + 1}</span>
+              <p className="text-base leading-[1.8] font-semibold">{words}</p>
               {picture}
             </li>
           ))}
         </ol>
         <details className="group mt-10 border-y border-foreground">
-          <summary className="town-read flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold outline-none focus-visible:ring-4 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-semibold outline-none focus-visible:ring-4 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
             うまくいかないときは、自分で追加する
             <PlusIcon aria-hidden="true" className="size-6 shrink-0 text-primary transition-transform duration-200 group-open:rotate-45" />
           </summary>
@@ -90,7 +92,7 @@ export function Connect() {
           <div className="grid gap-10 pt-8 pb-10 md:grid-cols-3">
             {BY_HAND.map(({ name, steps, docs }) => (
               <div key={name}>
-                <h3 className="town-read font-semibold">{name}</h3>
+                <h3 className="text-base font-semibold">{name}</h3>
                 <ol className="mt-3 list-decimal space-y-3 pl-6 text-base leading-[1.8]">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
                 <a href={`${DOCS}/${docs}`} className="mt-2 inline-flex min-h-11 items-center text-base underline underline-offset-4">{name === 'そのほか' ? 'くわしい手順' : `${name} のくわしい手順`}</a>
               </div>

@@ -197,10 +197,10 @@ function Comparison(e: Example) {
 
 export function Examples() {
   return (
-    <div className="mt-14 w-full space-y-20 md:mt-20 md:space-y-28">
+    <div className="mt-10 w-full space-y-16 md:mt-12">
       {EXAMPLES.map((e) => (
-        <section key={e.label} className="space-y-8">
-          <Title size="section" as="h3">{e.label}</Title>
+        <section key={e.label} className="space-y-4">
+          <Title as="h3">{e.label}</Title>
           <Comparison {...e} />
         </section>
       ))}
