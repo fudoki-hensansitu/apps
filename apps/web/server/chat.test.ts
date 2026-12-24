@@ -53,14 +53,13 @@ test('上限より前に答えた会話では、tool の使い方を変えない
   expect(text).toBe('答え')
 })
 
-test('AI に渡す金額は、読み替えの要らない億・万の形にする', async () => {
+test('AI に渡す金額には、比べるための円の数字と、そのまま書ける億・万の文字の両方がある', async () => {
   const { seen } = await ask((_, step) => (step === 1 ? callTool('get_expenditure', { name: 'n' }, 'c1') : answer('答え')), {
     display_name: '議会費',
     amount_yen: 518_744_000,
     indicators: [{ budget_yen: null, fiscal_year: 2026 }],
   })
   const result = JSON.stringify(seen[1]!.messages.filter((m) => m.role === 'tool'))
+  expect(result).toContain('518744000')
   expect(result).toContain('5億1,874万4,000円')
-  expect(result).not.toContain('518744000')
-  expect(result).toContain('2026')
 })
