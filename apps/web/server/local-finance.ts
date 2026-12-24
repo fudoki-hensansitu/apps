@@ -1,5 +1,5 @@
 import { dynamicTool, jsonSchema } from 'ai'
-import { toolText } from '../tool-text'
+import { jsonForModel, toolText } from '../tool-text'
 import type { LocalFinance } from '../jurisdiction/types'
 import type { Env } from './env'
 import { logError } from './log'
@@ -71,7 +71,7 @@ export function localFinanceTool(env: Env) {
           ? rows.map((r) => ({ fiscal_year: r.year, ...Object.fromEntries(Object.entries(COLUMNS).map(([column, key]) => [column, r[key]])) }))
           : '決算の指標がありません'
       }
-      return { content: [{ type: 'text', text: `決算の指標（普通会計、総務省）\n${JSON.stringify(out)}` }] }
+      return { content: [{ type: 'text', text: `決算の指標（普通会計、総務省）\n${jsonForModel(out)}` }] }
     },
     toModelOutput: ({ output }) => ({ type: 'text', value: toolText(output) }),
   })
