@@ -12,12 +12,6 @@ web と samples のコードの正本はこの repo で、公開中の fudoki.de
 - package 名は `@fudoki/<name>` にする。root の script はこの名前で全 package を回す
 - 依存の版を複数の package で揃えるときは root の `catalog:` に置く
 
-## fudoki からの移行で残っていること
-
-済んだらこの節を消す。
-
-- preview を開く service token（`CF_ACCESS_CLIENT_ID`・`CF_ACCESS_CLIENT_SECRET`）を、この repo の fnox に置く。それまでは fudoki の `fnox.toml` にある
-
 ## セットアップ
 
 ツールは mise で管理している。
@@ -30,6 +24,8 @@ bun install
 `bun run typecheck`・`bun run lint`・`bun run test`・`bun run build` は全 package の同名の script を回す。CI（`verify.yml`）も同じものを回す。
 
 依存は exact ピン留めにし、公開から7日未満の版は `bunfig.toml`（`minimumReleaseAge`）で解決から外す。セキュリティ修正は cooldown の例外として直ちに入れ、例外を解除できる日時を PR 本文に書く。
+
+手元で使う secret は root の `fnox.toml` にある。鍵の作り方と使い方は home repo の [secrets skill](https://github.com/fudoki-hensansitu/home/blob/main/.agents/skills/secrets/SKILL.md) に従う。
 
 コードにコメントを書かない。理由は PR 本文と commit message に書く。
 
