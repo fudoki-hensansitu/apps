@@ -154,7 +154,7 @@ export const SCREENS: Record<Screen, { label: string; sub: string; about: string
   money: { label: '予算', sub: '何に使う予定か', about: '歳入と歳出を、款・項・目ごとに図と表で見られます。予算書の頁と並べて確かめられます。', slug: 'budget', yearly: true, doc: 'initial' },
   settled: { label: '決算', sub: '何に使ったか', about: '歳入と歳出を、款・項・目ごとに図と表で見られます。決算書の頁と並べて確かめられます。', slug: 'settlement', yearly: true, doc: 'settlement' },
   projects: { label: '事業', sub: '一つ一つの使い道', about: '事業を、金額の大きい順に並べています。新しく始める事業・やめた事業や事業評価も、出典の資料と並べて見られます。', slug: 'projects', yearly: true },
-  finance: { label: '財政', sub: '借金と貯金', about: '借金と貯金、事業に回ったお金', slug: 'finance', yearly: false },
+  finance: { label: '財政', sub: '借金と貯金', about: '事業に回ったお金', slug: 'finance', yearly: false },
 }
 export const SCREEN_KEYS = Object.keys(SCREENS) as Screen[]
 export const DOC_SCREENS = SCREEN_KEYS.filter((s) => SCREENS[s].doc)

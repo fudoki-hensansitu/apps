@@ -5,7 +5,7 @@ import { apiCall, type WebOpInput, type WebOpOutput } from './fudoki-api'
 import { pathsIn, type SubjectPath } from './subject-path'
 import { idOf } from '../resource-name'
 import { loadAccountTotals, shownSettlementYears, type CatalogEntry } from './jurisdiction'
-import { appPageYears, type YearTab } from '../jurisdiction/types'
+import { appPageYears, screenPath, type YearTab } from '../jurisdiction/types'
 
 const ACCOUNT = '一般会計'
 
@@ -51,7 +51,7 @@ export function yearTabPath(entry: CatalogEntry, year: number, kind: Kind): stri
   if (shownSettlementYears(entry.settlementYears).length === 0) return null
   if (!appYears(entry).some((y) => y.year === year)) return null
   if (!(kind === 'initial' ? entry.initialYears : entry.settlementYears).includes(year)) return null
-  return `${entry.path}/${year}/${kind === 'initial' ? 'budget' : 'settlement'}`
+  return screenPath(entry.path, kind === 'initial' ? 'money' : 'settled', year)
 }
 
 export function appYears(entry: Pick<CatalogEntry, 'initialYears' | 'settlementYears'>): { year: number; kind: Kind }[] {

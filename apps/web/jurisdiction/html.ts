@@ -177,7 +177,7 @@ export const emptyHead = (e: CatalogEntry): Head =>
 
 export function financeHead(d: PageData): Head {
   const source = d.code.slice(2, 5) === '000' ? '地方財政状況調査' : '市町村別決算状況調'
-  return head(`${d.name}の財政（借金・貯金）｜風土記`, `${d.name}の${SCREENS.finance.about}を、総務省の${source}から年度を並べて見られます。`, `${ORIGIN}${d.path}/${SCREENS.finance.slug}`)
+  return head(`${d.name}の財政（借金・貯金）｜風土記`, `${d.name}の${SCREENS.finance.sub}、${SCREENS.finance.about}を、総務省の${source}から年度を並べて見られます。`, `${ORIGIN}${d.path}/${SCREENS.finance.slug}`)
 }
 
 export const townHead = (d: PageData): Head =>
