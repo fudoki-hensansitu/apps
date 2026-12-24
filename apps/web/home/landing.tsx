@@ -217,7 +217,7 @@ function Apps() {
         <Title size="section">この記録で、<br className="md:hidden" />アプリも作れる。</Title>
         <p className={LEAD}>これは、風土記の記録で作った<span className="whitespace-nowrap">「町の家計簿」</span>。まちの予算と決算を、事業の単位まで見られる web アプリです。</p>
         <Button nativeButton={false} render={<Link href={FISCAL.path} />} className={cn(BIG, 'mt-8 max-md:w-full')}>町の家計簿を開く<ArrowRightIcon aria-hidden="true" className="size-5" /></Button>
-        <Link href={FISCAL.path} tabIndex={-1} aria-hidden="true" className="mt-10 ml-[calc(50%-50vw)] block"><River width={1400} to={1200} tall={220} gap={16} type={16} className="hidden md:block" /><River width={520} to={330} tall={300} gap={28} type={20} className="md:hidden" /></Link>
+        <Link href={FISCAL.path} tabIndex={-1} aria-hidden="true" className="mt-10 ml-[calc(50%-50vw)] block"><River width={1200} to={1040} tall={190} gap={16} type={16} className="hidden lg:block" /><River width={800} to={660} tall={200} gap={16} type={16} className="hidden md:block lg:hidden" /><River width={520} to={330} tall={300} gap={28} type={20} className="md:hidden" /></Link>
         <p className="mt-4 text-sm text-muted-foreground">品川区 令和7年度 当初予算（一般会計の歳出）</p>
       </div>
     </section>
