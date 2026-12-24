@@ -109,7 +109,7 @@ export async function handleChat(c: ApiRequest): Promise<Response> {
   const { sessionId } = c
   const chat = parseChat(c.body)
   if (chat.id !== sessionId) throw new HttpError(403, 'PERMISSION_DENIED', '別の会話の token です')
-  const modelId = env.CHAT_MODEL
+  const modelId = chat.entry.endsWith('-1214') ? env.CHAT_MODEL?.replace(/-1017$/, '-1214') : env.CHAT_MODEL
   if (!modelId || !env.AI) throw new HttpError(503, 'UNAVAILABLE', 'チャットはまだ準備中です')
 
   const usage: Usage = { kind: 'chat', model: modelId, inputTokens: 0, outputTokens: 0, tools: {}, steps: 0, durationMs: 0, error: '' }
@@ -158,7 +158,7 @@ export async function handleChat(c: ApiRequest): Promise<Response> {
   let tools: ToolSet
   const connectStarted = Date.now()
   try {
-    tools = await fudokiTools(env, chat.entry === '/eval/raw' ? 'raw' : chat.entry === '/eval/both' ? 'both' : 'text')
+    tools = await fudokiTools(env, chat.entry.startsWith('/eval/raw') ? 'raw' : chat.entry.startsWith('/eval/text') ? 'text' : 'both')
   } catch (e) {
     logError(e)
     logTiming({ connectMs: Date.now() - connectStarted, totalMs: Date.now() - started, steps: 0, error: 'api' })
