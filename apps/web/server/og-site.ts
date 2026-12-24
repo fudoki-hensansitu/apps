@@ -15,8 +15,8 @@ const PAPER_X = 656
 const PAPER_W = 460
 const PAD = 30
 
-const TAGLINE = ['役所の分厚い資料、', '読んでおきました。']
-const LEAD = ['まちの予算と決算を、', '事業の単位まで、', '出典つきで見られます。']
+const TAGLINE = ['まちの予算と決算を、', '見やすく整理しました。']
+const LEAD = ['事業の単位まで見られて、', 'ほかのまちと比べられます。', '出典の資料まで辿れます。']
 const ROWS: [string, number][] = [
   ['福祉・子育て', 214800],
   ['教育', 63500],
