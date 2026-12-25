@@ -13,6 +13,8 @@ import { appYears, loadYearSnapshot } from './app-data'
 import { loadCatalog, loadCatalogEntry, loadProjectIdsByDetail, loadSettlementSummary, type CatalogEntry } from './jurisdiction'
 import { idOf, parentOf } from '../resource-name'
 import { apiCall, FudokiApiError } from './fudoki-api'
+import { townCards } from './town-cards'
+import { searchTowns } from './town-name'
 import { SCREENS } from '../jurisdiction/types'
 
 const CATALOG_REUSE_MS = 60_000
@@ -115,36 +117,47 @@ export async function projectSitemapResponse(env: Env, code: string): Promise<Re
 }
 
 const TOWN_PAGE = 10
+const CARD_PAGE = 24
+const CARD_CODES = 4
 const QUERY_MAX = 50
 const CURSOR_MAX = 512
 const BROWSER_CACHE = 'public, max-age=300'
 
 const toMapEntry = (e: CatalogEntry): MapEntry => ({ code: e.code, name: e.name, prefecture: e.prefecture, kind: jurisdictionKind(e.code, e.name), path: e.path })
 
-function matchByName(entries: CatalogEntry[], q: string): CatalogEntry[] {
-  const name = q.normalize('NFKC')
-  const hit = name ? entries.filter((e) => e.name.includes(name) || e.prefecture.startsWith(name)) : entries
-  return hit.map((e) => ({ e, head: !name || e.name.startsWith(name) ? 0 : 1 })).sort((a, b) => a.head - b.head || a.e.code.localeCompare(b.e.code)).map((x) => x.e)
+export function prefecturesOf(entries: CatalogEntry[]): { code: string; name: string }[] {
+  const towns = Map.groupBy(entries, (e) => e.code.slice(0, 2))
+  return [...towns].sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b)).map(([code, [first]]) => ({ code, name: first!.prefecture }))
+}
+
+function byPrefecture(entries: CatalogEntry[], prefecture: string | null): CatalogEntry[] {
+  const order = prefecturesOf(entries).map((p) => p.code)
+  const at = (e: CatalogEntry) => order.indexOf(e.code.slice(0, 2))
+  return entries.filter((e) => prefecture === null || e.code.startsWith(prefecture)).sort((a, b) => at(a) - at(b) || a.code.localeCompare(b.code))
 }
 
 export async function jurisdictionSearchResponse(env: Env, request: Request): Promise<Response> {
   try {
     await rateLimit(env.VIEW_RATE_LIMIT as RateLimiter | undefined, clientIp(request), VIEW_RATE_LIMIT.period)
     const params = new URL(request.url).searchParams
-    const code = params.get('code')
+    const codes = params.getAll('code')
+    const cards = params.get('view') === 'card'
+    const prefecture = params.get('prefecture')
     const q = (params.get('name') ?? '').trim()
     const cursor = params.get('cursor') ?? undefined
-    if ((code !== null && !/^\d{6}$/.test(code)) || (code === null && !params.has('name')) || q.length > QUERY_MAX || (cursor !== undefined && (cursor.length > CURSOR_MAX || !/^[A-Za-z0-9_-]+$/.test(cursor)))) throw new HttpError(400, 'INVALID_ARGUMENT', '自治体コード・探す語・続きの印の形が違います')
+    if (codes.length > (cards ? CARD_CODES : 1) || codes.some((code) => !/^\d{6}$/.test(code)) || (!codes.length && !params.has('name')) || (prefecture !== null && !/^\d{2}$/.test(prefecture)) || q.length > QUERY_MAX || (cursor !== undefined && (cursor.length > CURSOR_MAX || !/^[A-Za-z0-9_-]+$/.test(cursor)))) throw new HttpError(400, 'INVALID_ARGUMENT', '自治体コード・都道府県コード・探す語・続きの印の形が違います')
     const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': BROWSER_CACHE } })
-    if (code !== null) {
-      const entry = await loadCatalogEntry(env, code)
-      return json(entry && isRecorded(entry) ? [toMapEntry(entry)] : [])
+    const view = async (entries: CatalogEntry[]) => (cards ? await townCards(env, entries) : entries.map(toMapEntry))
+    if (codes.length) {
+      const entries = await Promise.all(codes.map((code) => loadCatalogEntry(env, code)))
+      return json(await view(entries.filter((e) => e !== null).filter(isRecorded)))
     }
     if (cursor !== undefined && !/^\d+$/.test(cursor)) throw new HttpError(400, 'INVALID_ARGUMENT', '続きの印が古いか、形が違います')
     const start = cursor === undefined ? 0 : Number(cursor)
-    const hits = matchByName((await catalog(env)).filter(isRecorded), q)
-    const end = start + TOWN_PAGE
-    return json({ entries: hits.slice(start, end).map(toMapEntry), next: end < hits.length ? String(end) : null })
+    const recorded = (await catalog(env)).filter(isRecorded)
+    const hits = cards && !q ? byPrefecture(recorded, prefecture) : searchTowns(recorded, q)
+    const end = start + (cards ? CARD_PAGE : TOWN_PAGE)
+    return json({ entries: await view(hits.slice(start, end)), next: end < hits.length ? String(end) : null })
   } catch (e) {
     if (e instanceof HttpError) return errorResponse(e)
     return errorResponse(new HttpError(502, 'UNAVAILABLE', '風土記の API に繋がりませんでした'))

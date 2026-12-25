@@ -5,7 +5,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { MoreDots } from '@/components/more-dots'
 import type { MapEntry } from '../jurisdiction/index-table'
 import { useTownSearch } from '../fiscal/towns'
-import { Emblem } from '../fiscal/town-picker'
+import { Emblem } from '../fiscal/emblem'
 
 const NARROW = '(max-width: 767px)'
 

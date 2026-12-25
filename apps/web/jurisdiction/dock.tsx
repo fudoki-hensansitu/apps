@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { rememberTown } from '../fiscal/recent-towns'
 import { AskDock } from './ask-dock'
 
 type DockProps = React.ComponentProps<typeof AskDock>
@@ -20,6 +21,8 @@ export function DockLayout({ children }: { children: React.ReactNode }) {
 
 function DockHost({ slot }: { slot: { current: DockProps | null } }) {
   const props = slot.current
+  const code = props?.code
+  React.useEffect(() => void (code && rememberTown(code)), [code])
   if (!props) return null
   const detail = props.detail && (() => slot.current?.detail?.() ?? '')
   return <AskDock key={props.code} {...props} detail={detail} />

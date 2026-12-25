@@ -1,7 +1,7 @@
 import { FISCAL } from '../nav/links'
 import type { CatalogEntry } from '../server/jurisdiction'
 import { assetPath } from './assets'
-import { appPageYears, formatYen, hasDocument, isRecorded, SCREENS, type PageData, type YearTab } from './types'
+import { appPageYears, formatYen, hasDocument, isRecorded, reiwaFull, SCREENS, type PageData, type YearTab } from './types'
 import { QUESTIONS } from '@fudoki/compare'
 import type { ProjectFull } from './app/api'
 import type { Town } from './project/page'
@@ -30,8 +30,6 @@ const head = (title: string, description: string, canonical: string, extra: Part
   link: [{ rel: 'canonical', href: canonical }],
   ...(extra.script ? { script: extra.script } : {}),
 })
-
-export const reiwaFull = (year: number) => (year < 2019 ? `${year}年度` : year === 2019 ? '令和元年度' : `令和${year - 2018}年度`)
 
 const docsOf = (d: PageData) => [...(d.initialYears.length ? ['予算書'] : []), ...(d.settlementYears.length ? ['決算書'] : [])].join('・')
 

@@ -162,6 +162,17 @@ export const DOC_SCREENS = SCREEN_KEYS.filter((s) => SCREENS[s].doc)
 export const screenPath = (town: string, screen: Screen, year: number | string) => `${town}/${SCREENS[screen].yearly ? `${year}/` : ''}${SCREENS[screen].slug}`
 export const hasDocument = (d: DocumentYears, year: number, kind: 'initial' | 'settlement') => (kind === 'initial' ? d.initialYears : d.settlementYears).includes(year)
 
+export function doorsOf(d: DocumentYears & { path: string }): { screen: Screen; href: string }[] {
+  const years = appPageYears(d)
+  const latestOf = (doc: 'initial' | 'settlement') => years.find((y) => hasDocument(d, y, doc))
+  const year = latestOf('initial') ?? latestOf('settlement')
+  if (year === undefined) return []
+  return SCREEN_KEYS.map((screen) => {
+    const { doc } = SCREENS[screen]
+    return { screen, href: screenPath(d.path, screen, (doc && latestOf(doc)) ?? year) }
+  })
+}
+
 export const currentFiscalYear = (now = new Date()) => (now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1)
 
 export function yearName(year: number, now = new Date()): string {
@@ -170,6 +181,8 @@ export function yearName(year: number, now = new Date()): string {
 }
 
 export const reiwa = (year: number) => (year >= 2019 ? `R${year - 2018}年度` : `${year}年度`)
+
+export const reiwaFull = (year: number) => (year < 2019 ? `${year}年度` : year === 2019 ? '令和元年度' : `令和${year - 2018}年度`)
 
 export function formatYen(yen: number): string {
   if (Math.abs(yen) < 1e4) return `${Math.round(yen).toLocaleString('ja-JP')}円`
