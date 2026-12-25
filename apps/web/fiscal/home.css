@@ -1,0 +1,55 @@
+.town-swap {
+  animation: town-swap 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes town-swap {
+  from { opacity: 0; transform: translateY(4px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+
+.town-ping::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1.5px solid currentColor;
+  animation: town-ping 1.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes town-ping {
+  from { opacity: 0.5; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .town-swap, .town-ping::after {
+    animation: none;
+  }
+}
+
+.town-flow {
+  --card-width: 300px;
+  --gap: 16px;
+  --step: calc(var(--card-width) + var(--gap));
+  --span: calc(var(--towns) * var(--step));
+  display: flex;
+  gap: var(--gap);
+  width: max-content;
+  margin-inline-start: calc(max(16px, (100% - 1088px) / 2) - var(--span));
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: town-flow calc(var(--towns) * 7.9s) linear infinite;
+}
+.town-flow > li {
+  flex: none;
+  width: var(--card-width);
+}
+@keyframes town-flow {
+  to { transform: translateX(calc(var(--span) * -1)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .town-flow { animation-play-state: paused; }
+}
+
+.town-bar {
+  gap: 2px;
+}

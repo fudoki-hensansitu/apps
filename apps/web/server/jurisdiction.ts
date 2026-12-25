@@ -46,7 +46,7 @@ type ApiJurisdiction = WebOpOutput<'list_jurisdictions'>['jurisdictions'][number
 type ApiExpenditure = WebOpOutput<'list_expenditures'>['expenditures'][number]
 type ApiEvaluation = WebOpOutput<'list_evaluations'>['evaluations'][number]
 
-async function readAll<T>(page: (token?: string) => Promise<{ next_page_token: string | null; items: T[] }>): Promise<T[]> {
+export async function readAll<T>(page: (token?: string) => Promise<{ next_page_token: string | null; items: T[] }>): Promise<T[]> {
   const out: T[] = []
   let token: string | undefined
   do {

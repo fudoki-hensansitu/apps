@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useNavigation } from '@void/react'
-import { GlobeIcon, ListBulletsIcon, MapPinIcon, PiggyBankIcon, ReceiptIcon, UsersIcon, WalletIcon, type Icon } from '@phosphor-icons/react'
+import { GlobeIcon, MapPinIcon, UsersIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
@@ -11,11 +11,10 @@ import { Link } from '../../nav/link'
 import type { AskHandle } from '../ask-dock'
 import { AssistantPanel } from '../assistant-panel'
 import { useDock } from '../dock'
-import { appPageYears, formatPeople, hasDocument, SCREEN_KEYS, SCREENS, screenPath, type PageData, type Screen } from '../types'
+import { SCREEN_ICONS } from '../screen-icons'
+import { appPageYears, doorsOf, formatPeople, hasDocument, SCREENS, type PageData } from '../types'
 
 export type HubProps = { data: PageData; sitekey: string }
-
-const ICONS: Record<Screen, Icon> = { money: WalletIcon, settled: ReceiptIcon, projects: ListBulletsIcon, finance: PiggyBankIcon }
 
 export function HubScreen({ data, sitekey }: HubProps) {
   const ask = React.useRef<AskHandle>(null)
@@ -26,10 +25,7 @@ export function HubScreen({ data, sitekey }: HubProps) {
   const idle = useNavigation().state === 'idle'
   const [opening, setOpening] = React.useState<string | null>(null)
   React.useEffect(() => void (idle && setOpening(null)), [idle])
-  const doors = SCREEN_KEYS.map((key) => {
-    const { label, sub, doc } = SCREENS[key]
-    return { key, label, sub, icon: ICONS[key], href: screenPath(data.path, key, (doc && latestOf(doc)) ?? year!) }
-  })
+  const doors = doorsOf(data).map(({ screen, href }) => ({ key: screen, label: SCREENS[screen].label, sub: SCREENS[screen].sub, icon: SCREEN_ICONS[screen], href }))
   const emblem = data.emblem?.src ?? null
   const vision = data.vision?.text
   const people = data.population?.people
