@@ -25,13 +25,14 @@ const shownYearOf = (p: ProjectFull, wanted: number | undefined) => (wanted !== 
 
 export function ProjectScreen({ town, id, year, project, sitekey }: ProjectProps) {
   const router = useRouter()
-  const [picked, setPicked] = React.useState<{ id: string; year: number }>()
-  const wanted = picked?.id === id ? picked.year : year
+  const [view, setView] = React.useState({ id, opened: year, wanted: year })
+  if (view.id !== id || view.opened !== year) setView({ id, opened: year, wanted: year })
+  const { wanted } = view
   const [res] = React.useState(() => resourcesOf(town.code))
   if (project && [undefined, FAILED].includes(res.peek(projectLatestKey(project.id)))) res.set(projectLatestKey(project.id), project)
   useDock({ name: town.name, code: town.code, sitekey, year: project && shownYearOf(project, wanted), section: SCREENS.projects.label, askLabel: `${SCREENS.projects.label}について質問`, detail: () => describeProject(res.peek<Loaded<ProjectFull>>(projectLatestKey(id)), wanted) })
   const pick = (y: number) => {
-    setPicked({ id, year: y })
+    setView({ id, opened: year, wanted: y })
     history.replaceState(history.state, '', projectHref(town.path, id, y) + location.hash)
   }
   const open = (next: string, at?: number) => {
