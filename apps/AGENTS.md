@@ -5,9 +5,10 @@
 ## web（`@fudoki/web`）
 
 - 風土記の記録は、fudoki の apps/api の内部の RPC（entrypoint `Web`）を Service Binding で呼んで読む。公開の REST・MCP は、ブラウザからも呼ばない
-- データの binding は自身の D1 `fudoki-web`（会話と、外部から引く参照データ）だけにし、風土記の記録の binding は足さない
+- データの binding は自身の D1 `fudoki-web`（外部から引く参照データ）だけにし、風土記の記録の binding は足さない
 - 操作の型は、`bun run --cwd apps/web api-types` で公開の OpenAPI を取り直して写しを上書きし、そこから作る。ずれは検査で分からないので、API に足す → web を写しごと直して出す → API から消す、の順で変える
-- 事業評価の資料の文字（`get_evaluation_sheet_text`）は AI にだけ渡し、画面と保存には出さない
+- 事業評価の資料の文字（`get_evaluation_sheet_text`）は AI にだけ渡し、画面には出さない
+- AI との会話は、サーバーのどこにも保存しない。画面の履歴は、利用者のブラウザの sessionStorage だけに置く
 - CSP が inline の script を許すのは、頁の残りを流す `defer` の script に hash を付けられないため
 - `build:brand` でロゴを変えたら、`public/` の `mark`・`wordmark`・`logo`（`-dark` も）と `favicon.svg` を fudoki の `apps/docs/public/` へ写す。`favicon.svg` は `apps/api/src/` へも写す
 

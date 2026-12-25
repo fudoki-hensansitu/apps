@@ -4,13 +4,12 @@ export interface RateLimiter {
 export interface AnalyticsDataset {
   writeDataPoint(point: { indexes?: string[]; blobs?: string[]; doubles?: number[] }): void
 }
-export interface ChatLogStatement {
-  bind(...values: unknown[]): ChatLogStatement
+export interface Statement {
+  bind(...values: unknown[]): Statement
   all?<T = Record<string, unknown>>(): Promise<{ results: T[] }>
 }
 export interface WebDatabase {
-  prepare(sql: string): ChatLogStatement
-  batch(statements: ChatLogStatement[]): Promise<unknown>
+  prepare(sql: string): Statement
 }
 export interface Fetcher {
   fetch(request: Request): Promise<Response>
