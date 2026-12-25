@@ -4,7 +4,7 @@ import { apiCall, FudokiApiError, pageOf, type ApiCall, type WebOpInput, type We
 import { namesOf, pathsIn } from './subject-path'
 import { idOf, jurisdictionCodeOf } from '../resource-name'
 import { isPathOf, jurisdictionPath, lookupOf, prefecturePathOf } from '../jurisdiction/path'
-import { loadPopulations } from './population'
+import { populationsOf } from './population'
 
 export const ACCOUNT = '一般会計'
 const MAX_YEARS = 5
@@ -89,7 +89,8 @@ const groupBy = <T extends { name: string }>(rows: T[]) => {
   return out
 }
 
-function toCatalogEntry(j: ApiJurisdiction, expenditures: ApiExpenditure[], evaluations: ApiEvaluation[], populations: Population[]): CatalogEntry {
+function toCatalogEntry(j: ApiJurisdiction, expenditures: ApiExpenditure[], evaluations: ApiEvaluation[]): CatalogEntry {
+  const populations = populationsOf(jurisdictionCodeOf(j.name))
   const general = (kind: DocumentKind) => [...new Set(expenditures.filter((e) => e.document_kind === kind && e.account_name === ACCOUNT).map((e) => e.fiscal_year))].sort((a, b) => a - b)
   const accountsOf = (kind: DocumentKind) => {
     const out: Record<string, string[]> = {}
@@ -115,10 +116,9 @@ function toCatalogEntry(j: ApiJurisdiction, expenditures: ApiExpenditure[], eval
 export async function loadCatalog(env: Env): Promise<CatalogEntry[]> {
   const [rows, expenditures, evaluations] = await Promise.all([readJurisdictions(env), readExpenditures(env), readEvaluations(env)])
   const codes = rows.map((j) => jurisdictionCodeOf(j.name))
-  const populations = await loadPopulations(env, codes)
   const exp = groupBy(expenditures)
   const evals = groupBy(evaluations)
-  return rows.map((j, i) => toCatalogEntry(j, exp.get(codes[i]!) ?? [], evals.get(codes[i]!) ?? [], populations.get(codes[i]!) ?? []))
+  return rows.map((j, i) => toCatalogEntry(j, exp.get(codes[i]!) ?? [], evals.get(codes[i]!) ?? []))
 }
 
 const RECORDED_REUSE_MS = 60_000
@@ -149,14 +149,13 @@ export async function loadCatalogEntry(env: Env, code: string, known?: ApiJurisd
     known ?? apiCall(env)('get_jurisdiction', { name: `jurisdictions/${code}` }),
     readExpenditures(env, code),
     readEvaluations(env, code),
-    loadPopulations(env, [code]),
   ]).catch((e) => {
     if (e instanceof FudokiApiError && e.status === 404) return null
     throw e
   })
   if (!read) return null
-  const [j, expenditures, evaluations, populations] = read
-  return toCatalogEntry(j, expenditures, evaluations, populations.get(code) ?? [])
+  const [j, expenditures, evaluations] = read
+  return toCatalogEntry(j, expenditures, evaluations)
 }
 
 export type DocumentKind = 'settlement' | 'initial'

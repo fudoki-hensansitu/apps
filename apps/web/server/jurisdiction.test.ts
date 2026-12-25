@@ -12,6 +12,7 @@ import { searchBody } from './api-schema.testing'
 import type { Env } from './env'
 import { appYears } from './app-data'
 import { searchTowns } from './town-name'
+import { populationsOf } from './population'
 import type { TownCard } from '../fiscal/town-card'
 
 const id = (n: number) => n.toString(16).padStart(64, '0')
@@ -226,14 +227,14 @@ describe('自治体の検索（/api/jurisdictions）', () => {
     expect((await get('/api/jurisdictions?name=中野', API)).status).toBe(503)
   })
   test('view=card は、最新の資料の総額・1人あたり・款を多い順に足し、最新の頁へ繋ぐ', async () => {
-    const DB = { prepare: () => ({ bind: () => ({ all: async () => ({ results: [{ jurisdiction_code: '131148', reference_date: '2026-01-01', population: 3 }] }) }) }) } as unknown as Env['DB']
-    const [card] = (await (await get('/api/jurisdictions?view=card&code=131148&code=131016', { ...env, DB })).json()) as TownCard[]
+    const rich: Env = { ...env, ...fixtureApi({ extraNodes: [node({ node_id: id(4), node_kind: '款', name: '福祉費', amount_yen: 99_999_999_000, fiscal_year: 2025 })] }) }
+    const [card] = (await (await get('/api/jurisdictions?view=card&code=131148&code=131016', rich)).json()) as TownCard[]
     expect(card).toEqual({
       code: '131148', name: '中野区', prefecture: '東京都', kind: '区', path: '/tokyo/nakano',
-      budget: { label: '令和7年度 決算', yen: 1000, perHead: 333, kan: [{ name: '子ども教育費', yen: 600 }, { name: '総務費', yen: 400 }] },
+      budget: { label: '令和7年度 決算', yen: 100_000_000_000, perHead: Math.round(100_000_000_000 / populationsOf('131148').at(-1)!.people), kan: [{ name: '福祉費', yen: 99_999_999_000 }, { name: '子ども教育費', yen: 600 }, { name: '総務費', yen: 400 }] },
       doors: [{ screen: 'money', href: '/tokyo/nakano/2025/budget' }, { screen: 'settled', href: '/tokyo/nakano/2025/settlement' }, { screen: 'projects', href: '/tokyo/nakano/2025/projects' }, { screen: 'finance', href: '/tokyo/nakano/finance' }],
     })
-    expect(((await (await get('/api/jurisdictions?view=card&name=')).json()) as { entries: TownCard[] }).entries.map((t) => [t.name, t.budget?.perHead])).toEqual([['中野区', null]])
+    expect(((await (await get('/api/jurisdictions?view=card&name=')).json()) as { entries: TownCard[] }).entries.map((t) => [t.name, t.budget?.yen])).toEqual([['中野区', 1000]])
     expect(((await (await get('/api/jurisdictions?view=card&name=&prefecture=09')).json()) as { entries: TownCard[] }).entries).toEqual([])
     expect((await get('/api/jurisdictions?code=131148&code=131016')).status).toBe(400)
     expect((await get('/api/jurisdictions?view=card&name=&prefecture=x')).status).toBe(400)

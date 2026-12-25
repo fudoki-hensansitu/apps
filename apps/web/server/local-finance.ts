@@ -4,13 +4,6 @@ import { SCREENS, type LocalFinance } from '../jurisdiction/types'
 import type { Env } from './env'
 import { logError } from './log'
 
-const SQL =
-  'SELECT fiscal_year, expenditure_total_yen, standard_fiscal_scale_yen, real_balance_yen, real_balance_ratio, current_balance_ratio, fiscal_capability_index, ' +
-  'real_deficit_ratio, consolidated_real_deficit_ratio, real_debt_service_ratio, future_burden_ratio, personnel_yen, social_assistance_yen, debt_service_yen, ' +
-  'local_bond_balance_yen, fund_balance_yen, fiscal_adjustment_fund_yen, debt_reduction_fund_yen, specified_purpose_fund_yen ' +
-  'FROM local_finance WHERE jurisdiction_code = ? ORDER BY fiscal_year'
-
-type Row = { [K in keyof typeof COLUMNS]: number | null } & { fiscal_year: number }
 const COLUMNS = {
   expenditure_total_yen: 'expenditureTotal',
   standard_fiscal_scale_yen: 'standardFiscalScale',
@@ -32,16 +25,23 @@ const COLUMNS = {
   specified_purpose_fund_yen: 'specifiedPurposeFund',
 } as const satisfies Record<string, Exclude<keyof LocalFinance, 'year'>>
 
-export async function loadLocalFinance(env: Env, code: string): Promise<LocalFinance[]> {
-  const statement = env.DB?.prepare(SQL).bind(code)
-  if (!statement?.all) return []
+type Statistics = { columns: string[]; rows: Record<string, (number | null)[][]> }
+
+export async function loadPrefectureFinance(env: Env, prefectureCode: string): Promise<Map<string, LocalFinance[]> | null> {
   try {
-    const { results } = await statement.all<Row>()
-    return results.map((r) => ({ year: r.fiscal_year, ...Object.fromEntries(Object.entries(COLUMNS).map(([column, key]) => [key, r[column as keyof typeof COLUMNS]])) }) as LocalFinance)
+    const res = await env.ASSETS!.fetch(new Request(`https://fudoki.dev/local-finance/${prefectureCode}.json`))
+    if (!res.ok) throw new Error(`local-finance/${prefectureCode}.json が読めません（${res.status}）`)
+    const { columns, rows } = (await res.json()) as Statistics
+    const keys = columns.map((c) => (c === 'fiscal_year' ? 'year' : COLUMNS[c as keyof typeof COLUMNS]))
+    return new Map(Object.entries(rows).map(([code, years]) => [code, years.map((values) => Object.fromEntries(keys.map((k, i) => [k, values[i]])) as unknown as LocalFinance)]))
   } catch (e) {
     logError(e)
-    return []
+    return null
   }
+}
+
+export async function loadLocalFinance(env: Env, code: string): Promise<LocalFinance[]> {
+  return (await loadPrefectureFinance(env, code.slice(0, 2)))?.get(code) ?? []
 }
 
 export const LOCAL_FINANCE_TOOL = 'get_local_finance'

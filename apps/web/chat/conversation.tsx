@@ -103,13 +103,13 @@ export function Conversation({
         api: '/api/chat',
         headers: { Authorization: `Bearer ${stored.token}` },
         prepareSendMessagesRequest: ({ messages, body }) => ({
-          body: { ...body, id, messages: forServer(messages), ...(stored.entry ? { entry: stored.entry } : {}) },
+          body: { ...body, id, messages: forServer(messages) },
         }),
       }),
-    [id, stored.token, stored.entry],
+    [id, stored.token],
   )
   const save = (messages: ChatMessage[]) =>
-    saveSession(id, { token: stored.token, expiresAt: stored.expiresAt, messages, ...(stored.entry ? { entry: stored.entry } : {}) })
+    saveSession(id, { token: stored.token, expiresAt: stored.expiresAt, messages })
   const { messages, sendMessage, status, stop, error } = useChat<ChatMessage>({
     id,
     messages: (stored.messages ?? []) as ChatMessage[],
@@ -128,7 +128,7 @@ export function Conversation({
   React.useEffect(() => {
     if (sent.current || !stored.pending) return
     sent.current = true
-    saveSession(id, { token: stored.token, expiresAt: stored.expiresAt, messages: stored.messages, ...(stored.entry ? { entry: stored.entry } : {}) })
+    saveSession(id, { token: stored.token, expiresAt: stored.expiresAt, messages: stored.messages })
     send(stored.pending, stored.pendingContext ? { context: stored.pendingContext, page: stored.pendingPage ?? '' } : undefined)
   }, [id, stored, send])
 

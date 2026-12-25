@@ -84,7 +84,7 @@ export function StartForm({
     try {
       const body = await create()
       const seen = view?.()
-      const session: StoredSession = { token: body.token, expiresAt: body.expiresAt, pending: prefix ? `${prefix}${text}` : text, entry: location.pathname, ...(seen ? { pendingContext: seen.context.slice(0, MAX_CONTEXT), pendingPage: seen.page } : {}) }
+      const session: StoredSession = { token: body.token, expiresAt: body.expiresAt, pending: prefix ? `${prefix}${text}` : text, ...(seen ? { pendingContext: seen.context.slice(0, MAX_CONTEXT), pendingPage: seen.page } : {}) }
       if (!saveSession(body.id, session))
         throw new Error('このブラウザでは会話を保存できないため始められません（プライベートブラウズや保存の制限を確かめてください）')
       if (onStart) {
