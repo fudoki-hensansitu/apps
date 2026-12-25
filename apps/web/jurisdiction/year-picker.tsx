@@ -30,7 +30,7 @@ export function YearPicker({ years, current, onChange, hrefOf }: { years: number
           <DropdownMenuContent align="start" className="w-auto">
             <DropdownMenuRadioGroup value={olderPicked ? String(current) : ''} onValueChange={(v) => onChange(Number(v))}>
               {older.map((y) => (
-                <DropdownMenuRadioItem key={y} value={String(y)}>{reiwa(y)}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem key={y} value={String(y)} closeOnClick>{reiwa(y)}</DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
