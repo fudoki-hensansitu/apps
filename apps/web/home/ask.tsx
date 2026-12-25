@@ -1,123 +1,136 @@
-import { ArrowUpRightIcon, PlusIcon } from '@phosphor-icons/react'
+import { ArrowUpRightIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 import { Creature } from './town'
 
-type Source = readonly [label: string, href?: string]
-
-const SHARE = [
-  { town: '三鷹市', part: 44_901_001_222, whole: 86_852_424_416 },
-  { town: '八王子市', part: 128_531_094_318, whole: 243_948_213_327 },
-]
+const SHINAGAWA = 'https://www.city.shinagawa.tokyo.jp'
 
 const YEARS = [
-  { year: 'R5', yen: 2_051_210_000, label: '20億5,121万' },
-  { year: 'R6', yen: 2_274_770_000, label: '22億7,477万' },
-  { year: 'R7', yen: 2_235_000_000, label: '22億3,500万' },
-  { year: 'R8', yen: 2_134_400_000, label: '21億3,440万' },
+  { year: 'R5年度', yen: 2_051_208_000, label: '20億5,121万円', page: 126, file: '657/20230208174032_9.pdf' },
+  { year: 'R6年度', yen: 2_274_774_000, label: '22億7,477万円', page: 133, file: '656/20240208145918_8.pdf' },
+  { year: 'R7年度', yen: 2_235_004_000, label: '22億3,500万円', page: 47, file: '655/2025tousyoyosan_5.pdf' },
+  { year: 'R8年度', yen: 2_134_401_000, label: '21億3,440万円', page: 137, file: '654/2026tousyoyosan_3.pdf' },
 ]
 
-function Shares() {
-  return (
-    <div className="space-y-8">
-      {SHARE.map(({ town, part, whole }, i) => {
-        const pct = ((part / whole) * 100).toFixed(1)
-        return (
-          <div key={town}>
-            <p className="flex items-baseline justify-between gap-4">
-              <span className="town-sum font-semibold">{town}</span>
-              <span className={cn('town-figure font-semibold tabular-nums', i && 'text-primary')}>{pct}<span className="text-[0.5em]">%</span></span>
-            </p>
-            <div className="mt-2 h-10 bg-(--shade-1)"><div className={cn('h-full', i ? 'bg-primary' : 'bg-(--shade-3)')} style={{ width: `${pct}%` }} /></div>
-          </div>
-        )
-      })}
-      <p className="text-sm text-muted-foreground">一般会計の歳出に占める民生費。令和7年度決算。割合は AI の計算</p>
-    </div>
-  )
-}
+const ENDED = [
+  { name: '区民保養所経費', yen: '1億4,525万7,000円', page: 76 },
+  { name: '区民斎場運営費', yen: '3,413万円', page: 103 },
+  { name: 'フィルムコミッション事業', yen: '560万円', page: 140 },
+  { name: '配食サービス栄養改善事業', yen: '153万4,000円', page: 317 },
+  { name: '企業・大学等との連携促進', yen: '109万5,000円', page: 23 },
+]
+
+const SHARE = [
+  { town: '三鷹市', part: 44_901_001_222, whole: 86_852_424_416, page: 155, file: 'https://www.city.mitaka.lg.jp/c_service/087/attached/attach_87972_1.pdf' },
+  { town: '八王子市', part: 128_531_094_318, whole: 243_948_213_327, page: 217, file: 'https://www.city.hachioji.tokyo.jp/shisei/001/010/001/003/p037912_d/fil/R7shuyounasesaku.pdf' },
+]
+
+const CAPTION = 'text-sm text-muted-foreground'
+
+const Page = ({ href, children }: { href: string; children: React.ReactNode }) => (
+  <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-primary underline underline-offset-4">{children}<ArrowUpRightIcon aria-hidden="true" className="size-3" /></a>
+)
+
+const Sources = ({ children }: { children: React.ReactNode }) => (
+  <p className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-sm"><span className="text-muted-foreground">出典</span>{children}</p>
+)
 
 function Years() {
   const max = Math.max(...YEARS.map((y) => y.yen))
   return (
-    <div>
-      <p className="mb-8 flex flex-wrap items-baseline gap-x-4 font-semibold"><span className="town-sum">R5 から R8 で</span><span className="town-figure text-primary tabular-nums">{((YEARS.at(-1)!.yen / YEARS[0]!.yen - 1) * 100).toFixed(1)}<span className="text-[0.5em]">%増</span></span></p>
-      <div className="grid grid-cols-4 items-end gap-2 md:gap-4">
-        {YEARS.map(({ year, yen, label }) => (
-          <div key={year}>
-            <p className={cn('text-xs font-semibold whitespace-nowrap tabular-nums sm:text-base', year === 'R8' && 'text-primary')}>{label}</p>
-            <div className={cn('mt-2', year === 'R8' ? 'bg-primary' : 'bg-(--shade-2)')} style={{ height: `${(yen / max) * 13}rem` }} />
-            <p className="mt-2 text-base">{year}</p>
+    <>
+      <p className={CAPTION}>子どもすこやか医療費助成事業の当初予算</p>
+      <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-base">
+        {YEARS.map(({ year, yen, label }, i) => (
+          <div key={year} className="contents">
+            <dt>{year}</dt>
+            <dd aria-hidden="true"><div className={cn('h-7', i === YEARS.length - 1 ? 'bg-primary' : 'bg-(--shade-2)')} style={{ width: `${(yen / max) * 100}%` }} /></dd>
+            <dd className="text-right tabular-nums">{label}</dd>
           </div>
         ))}
-      </div>
-      <p className="mt-4 text-sm text-muted-foreground">子どもすこやか医療費助成事業。当初予算、円。増減は AI の計算</p>
-    </div>
+      </dl>
+      <Sources>{YEARS.map(({ year, page, file }) => <Page key={year} href={`${SHINAGAWA}/_res/projects/default_project/_page_/001/005/${file}#page=${page}`}>{year} 予算 {page}頁</Page>)}</Sources>
+    </>
+  )
+}
+
+function Ended() {
+  return (
+    <>
+      <p className={cn(CAPTION, 'flex justify-between gap-4 pb-2')}><span>評価が「事業の廃止」の事業</span><span>R6年度の決算額</span></p>
+      <ul>
+        {ENDED.map(({ name, yen, page }) => (
+          <li key={name} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-t border-border py-3 text-base">
+            <span>{name}</span>
+            <span className="tabular-nums">{yen}</span>
+            <span className="col-span-2"><Page href={`${SHINAGAWA}/_res/projects/default_project/_page_/001/005/173/20240222105532_36.pdf#page=${page}`}>評価シート {page}頁</Page></span>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 
 function Minutes() {
   return (
-    <div>
-      <p className="town-figure font-semibold text-primary">可決</p>
-      <blockquote className="town-quote mt-6">「御異議なしと認めます。よって議案第八十七号は委員長報告どおり可決いたしました。」</blockquote>
-      <p className="mt-3 text-sm text-muted-foreground">石川ナオミ議長。令和8年9月29日 本会議</p>
-    </div>
+    <>
+      <blockquote className="town-quote">「御異議なしと認めます。よって議案第八十七号は委員長報告どおり可決いたしました。」</blockquote>
+      <p className={cn(CAPTION, 'mt-3')}>石川ナオミ議長</p>
+      <Sources><span>世田谷区議会 会議録 令和8年9月29日 本会議</span></Sources>
+    </>
   )
 }
 
-const ENDED = [
-  ['区民保養所経費', '1億4,525万7,000円'],
-  ['区民斎場運営費', '3,413万円'],
-  ['フィルムコミッション事業', '560万円'],
-  ['配食サービス栄養改善事業', '153万4,000円'],
-  ['企業・大学等との連携促進', '109万5,000円'],
-] as const
-
-function Ended() {
+function Shares() {
   return (
-    <div>
-      <p className="town-figure font-semibold text-primary">5事業</p>
-      <dl className="mt-6">
-        {ENDED.map(([name, yen]) => (
-          <div key={name} className="flex flex-wrap items-baseline justify-between gap-x-6 border-t border-border py-3">
-            <dt className="town-read font-semibold">{name}</dt>
-            <dd className="town-read tabular-nums">{yen}</dd>
-          </div>
-        ))}
+    <>
+      <p className={CAPTION}>歳出に占める福祉（民生費）の割合、R7年度決算</p>
+      <dl className="mt-3 space-y-5">
+        {SHARE.map(({ town, part, whole }, i) => {
+          const pct = `${((part / whole) * 100).toFixed(1)}%`
+          return (
+            <div key={town} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-y-2">
+              <dt className="town-sum font-semibold">{town}</dt>
+              <dd className={cn('town-item font-semibold tabular-nums', i && 'text-primary')}>{pct}</dd>
+              <dd aria-hidden="true" className="col-span-2 h-7 bg-(--shade-1)"><div className={cn('h-full', i ? 'bg-primary' : 'bg-(--shade-3)')} style={{ width: pct }} /></dd>
+            </div>
+          )
+        })}
       </dl>
-      <p className="mt-3 text-sm text-muted-foreground">評価の方向性が「事業の廃止」のもの。金額は令和6年度の決算額</p>
-    </div>
+      <p className={cn(CAPTION, 'mt-3')}>一般会計。割合は AI の計算</p>
+      <Sources>{SHARE.map(({ town, page, file }) => <Page key={town} href={`${file}#page=${page}`}>{town} 決算 {page}頁</Page>)}</Sources>
+    </>
   )
 }
 
-const SHEET = 'https://www.city.shinagawa.tokyo.jp/ct/pdf/20240222105532_36.pdf'
-
-const ASKS: { ask: string; answer: () => React.ReactNode; sources: Source[] }[] = [
+const TALKS: { topic: string; ask: string; answer: React.ReactNode; more?: string; Proof: () => React.ReactNode }[] = [
   {
+    topic: '医療費の助成',
     ask: '品川区の子どもの医療費助成、4年でどう変わった？',
-    answer: Years,
-    sources: (['657/20230208174032_9.pdf#page=126', '656/20240208145918_8.pdf#page=133', '655/2025tousyoyosan_5.pdf#page=47', '654/2026tousyoyosan_3.pdf#page=137'] as const).map(
-      (p, i) => [`${YEARS[i]!.year} 予算 ${p.split('=')[1]}頁`, `https://www.city.shinagawa.tokyo.jp/_res/projects/default_project/_page_/001/005/${p}`] as const,
-    ),
+    answer: <>予算は<wbr />R6年度に増え、<wbr /><em>2年続けて<wbr />減りました。</em></>,
+    more: 'R8年度は21億3,440万円。R5年度より4.1%多い額です（AI の計算）。',
+    Proof: Years,
   },
   {
-    ask: '品川区の事業評価で、廃止とされた事業は？',
-    answer: Ended,
-    sources: [76, 103, 140, 317, 23].map((p) => [`評価シート ${p}頁`, `${SHEET}#page=${p}`] as const),
+    topic: '廃止とされた事業',
+    ask: '品川区のR7年度の事業評価で、廃止とされた事業は？',
+    answer: <><em>5つの事業</em>が、<wbr />廃止と<wbr />されました。</>,
+    more: 'R6年度の支出がいちばん多いのは、区民保養所経費です。',
+    Proof: Ended,
   },
   {
+    topic: '印鑑条例',
     ask: '世田谷区議会の印鑑条例の改正、結局どうなった？',
-    answer: Minutes,
-    sources: [['世田谷区議会 会議録 9月29日-04号']],
+    answer: <><em>可決</em>されました。</>,
+    more: '印鑑登録の保証人になれる人の範囲が変わります。',
+    Proof: Minutes,
   },
   {
+    topic: '福祉の割合',
     ask: '三鷹と八王子、福祉に使う割合はどっちが大きい？',
-    answer: Shares,
-    sources: [
-      ['三鷹市 決算 155頁', 'https://www.city.mitaka.lg.jp/c_service/087/attached/attach_87972_1.pdf#page=155'],
-      ['八王子市 決算 217頁', 'https://www.city.hachioji.tokyo.jp/shisei/001/010/001/003/p037912_d/fil/R7shuyounasesaku.pdf#page=217'],
-    ],
+    answer: <><em>八王子市</em>です。<wbr />差は1ポイント。</>,
+    Proof: Shares,
   },
 ]
 
@@ -126,36 +139,24 @@ export function Ask() {
   return (
     <section id="ask" className="scroll-mt-14 bg-background">
       <div className="mx-auto w-full max-w-[1360px] px-6 py-20 md:px-10 md:py-28">
-        <h2 className="town-head relative font-semibold">
-          <Creature pose="page" className="town-day absolute right-0 bottom-0 hidden w-26 lg:block" />
-          AI に聞けば、<wbr />出典の頁まで<wbr />返ってくる。
-        </h2>
-        <div className="mt-12 md:mt-16 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_auto_auto_1fr] lg:gap-x-20">
-          {ASKS.map(({ ask, answer: Answer, sources }, i) => {
-            const open = i === at
-            return [
-              <button
-                key={ask}
-                type="button"
-                aria-expanded={open}
-                aria-controls={`answer-${i}`}
-                onClick={() => setAt(i)}
-                className={cn('block w-full cursor-pointer border-t-2 py-5 town-faq text-left font-semibold outline-none focus-visible:ring-4 focus-visible:ring-ring lg:col-start-1 md:py-6', open ? 'border-foreground' : 'border-border text-muted-foreground hover:text-foreground')}
-              >
-                <span className="flex items-start justify-between gap-6">{ask}<PlusIcon aria-hidden="true" className={cn('mt-1 size-6 shrink-0 text-primary transition-transform duration-200', open && 'rotate-45')} /></span>
-              </button>,
-              <div key={`${ask}-a`} id={`answer-${i}`} hidden={!open} className="pt-2 pb-10 lg:col-start-2 lg:row-span-5 lg:row-start-1 lg:py-0">
-                <Answer />
-                <p className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-                  <span className="text-muted-foreground">出典</span>
-                  {sources.map(([label, href]) => href ? (
-                    <a key={label} href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline underline-offset-4">{label}<ArrowUpRightIcon aria-hidden="true" className="size-3" /></a>
-                  ) : <span key={label}>{label}</span>)}
-                </p>
-              </div>,
-            ]
-          })}
-        </div>
+        <h2 className="town-head font-semibold">AI に聞けば、<wbr />出典の頁まで<wbr />返ってくる。</h2>
+        <p className="mt-4 town-read leading-[1.8] md:mt-5">風土記を繋いだ AI の、答えの例です。</p>
+        <ToggleGroup aria-label="質問" variant="chip" size="chip" value={[`${at}`]} onValueChange={(v) => { if (v[0]) setAt(Number(v[0])) }} className="mt-5 grid w-full grid-cols-2 md:mt-10 md:flex md:w-fit">
+          {TALKS.map(({ topic }, i) => <ToggleGroupItem key={topic} value={`${i}`} className="h-11 px-2 text-base md:px-6">{topic}</ToggleGroupItem>)}
+        </ToggleGroup>
+        {TALKS.map(({ topic, ask, answer, more, Proof }, i) => (
+          <div key={topic} hidden={i !== at} className="mt-6 md:mt-10 lg:grid lg:grid-cols-2 lg:gap-x-18">
+            <p className="ml-auto w-fit max-w-[300px] rounded-2xl border border-foreground px-4 py-3 text-base lg:max-w-full">{ask}</p>
+            <div className="mt-5 flex items-start gap-5 lg:col-start-1">
+              <Creature pose="point" className="town-day mt-1 w-11 shrink-0 md:w-14" />
+              <div>
+                <p className="town-item font-semibold break-keep wrap-anywhere [&_em]:text-primary [&_em]:not-italic">{answer}</p>
+                {more ? <p className="mt-2 text-base leading-[1.8]">{more}</p> : null}
+              </div>
+            </div>
+            <div className="mt-6 lg:col-start-2 lg:mt-5"><Proof /></div>
+          </div>
+        ))}
       </div>
     </section>
   )

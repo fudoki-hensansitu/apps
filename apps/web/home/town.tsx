@@ -129,7 +129,6 @@ interface Pose {
   legs?: readonly [Dot, Dot]
   eyes?: readonly Dot[]
   holds?: readonly Thing[]
-  front?: readonly Thing[]
 }
 
 const EYES: readonly Dot[] = [[7, 5, 1, 2], [12, 5, 1, 2]]
@@ -139,17 +138,6 @@ const POSES = {
   walk: { arms: [[0, 7, 2, 2], [14, 7, 2, 2]] },
   point: { arms: [[0, 7, 2, 2], [14, 5, 4, 2]] },
   cheer: { arms: [[0, 0, 2, 5], [14, 0, 2, 5]], legs: [[3, 11, 2, 2], [11, 11, 2, 2]], eyes: SMILE },
-  page: {
-    arms: [[0, 7, 2, 2], [14, 7, 2, 2]],
-    legs: [[4, 18, 2, 1], [10, 18, 2, 1]],
-    front: [
-      ['fill-foreground', [[1, 8, 14, 10]]],
-      ['fill-(--town-paper)', [[2, 9, 12, 8]]],
-      ['fill-(--town-blank)', [[3, 10, 6, 1], [3, 15, 10, 1]]],
-      ['fill-(--town-gold)', [[3, 12, 10, 2]]],
-      ['fill-(--creature)', [[0, 11, 2, 2], [14, 11, 2, 2]]],
-    ],
-  },
   flag: {
     arms: [[0, 7, 2, 2], [14, 4, 3, 2]],
     eyes: SMILE,
@@ -177,7 +165,6 @@ export function Creature({ pose: name = 'walk', step = 0, className, style, at: 
       <Dots tone="fill-(--town-shu)" dots={[[7, 0, 2, 1]]} />
       <Dots tone="fill-(--creature)" dots={[[7, 1, 2, 2], [2, 3, 12, 8], ...pose.arms, ...(pose.legs ?? ([[4, 11, 2, a], [10, 11, 2, b]] as const))]} />
       <Dots tone="fill-(--creature-eye)" dots={pose.eyes ?? EYES} />
-      {pose.front?.map(([tone, dots]) => <Dots key={tone} tone={tone} dots={dots} />)}
     </svg>
   )
 }
