@@ -64,7 +64,7 @@ function Ended() {
           <li key={name} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-t border-border py-3 text-base">
             <span>{name}</span>
             <span className="tabular-nums">{yen}</span>
-            <span className="col-span-2"><Page href={`${SHINAGAWA}/ct/pdf/20240222105532_36.pdf#page=${page}`}>評価シート {page}頁</Page></span>
+            <span className="col-span-2"><Page href={`${SHINAGAWA}/_res/projects/default_project/_page_/001/005/173/20240222105532_36.pdf#page=${page}`}>評価シート {page}頁</Page></span>
           </li>
         ))}
       </ul>
