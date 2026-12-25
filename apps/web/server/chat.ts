@@ -116,11 +116,9 @@ export async function handleChat(c: ApiRequest): Promise<Response> {
   if (chat.page) tools[OPEN_PAGE_TOOL] = openPageTool(chat.page)
   tools[SHOW_MONEY_FLOW_TOOL] = showMoneyFlowTool(env)
   tools[SHOW_EXPENDITURE_TABLE_TOOL] = showExpenditureTableTool(env)
-  if (env.DB) {
-    tools[POPULATION_TOOL] = populationTool(env)
-    tools[LOCAL_FINANCE_TOOL] = localFinanceTool(env)
-    tools[SHOW_LOCAL_FINANCE_TOOL] = showLocalFinanceTool(env)
-  }
+  tools[POPULATION_TOOL] = populationTool()
+  tools[LOCAL_FINANCE_TOOL] = localFinanceTool(env)
+  tools[SHOW_LOCAL_FINANCE_TOOL] = showLocalFinanceTool(env)
 
   let messages
   try {

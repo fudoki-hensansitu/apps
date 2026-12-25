@@ -1,13 +1,13 @@
-"""自治体の決算の指標（市区町村は総務省「市町村別決算状況調」、都道府県は地方財政状況調査）を Queria から読み、web の D1（fudoki-web）の local_finance を全行入れ替える。
+"""自治体の決算の指標（市区町村は総務省「市町村別決算状況調」、都道府県は地方財政状況調査）を Queria から読み、
+web が静的なファイルとして配る public/local-finance/<都道府県の2桁>.json を作り直す。
 
-    bun run --cwd apps/web sync-data:local-finance             # 入れる行の数を見るだけ（D1 に書かない）
-    bun run --cwd apps/web sync-data:local-finance --write     # 本番と preview の D1 に書く（cf と Cloudflare のトークンが要る）
+    bun run --cwd apps/web sync-data:local-finance
 
 出典は総務省「市町村別決算状況調」（普通会計、https://www.soumu.go.jp/iken/kessan_jokyo_2.html）の
 (1)概況・(4)性質別歳出内訳・(5)地方債現在高等で、都市と町村（東京の特別区を含む）を読む。都道府県は載っていない。
 Queria の `soumu.local_finance.municipal_settlement`（Excel のセルを1行ずつ持つ縦持ちの表）を DuckDB で ATTACH して読む
 （data.queria.io、ログイン不要）。縦持ちを読むのは、出典の「-」を値と別に持つから（横持ちの表では NULL になる）。
-毎年度の公表（翌々年の春）のあと、Queria に入ったら1回流す。表は migrations/0003_local_finance.sql（deploy-web が当てる）。
+毎年度の公表（翌々年の春）のあと、Queria に入ったら1回流し、差分を PR で出す。
 
 都道府県は Queria に決算状況調が無いので、e-Stat の社会・人口統計体系（`e_stat.ssds.d_pref_administration`、出典は地方財政状況調査の普通会計）
 と、実質収支（`e_stat.local_finance.settlement_balance`）から読む。社会・人口統計体系にある年度だけを入れ、無い項目（標準財政規模・
@@ -15,12 +15,13 @@ Queria の `soumu.local_finance.municipal_settlement`（Excel のセルを1行�
 """
 from __future__ import annotations
 
-import argparse
 import json
 import re
+from itertools import groupby
+from pathlib import Path
 
 import duckdb
-from population import DATABASES, write
+from population import by_line, line
 
 CATALOG = 'ducklake:https://data.queria.io/soumu/ducklake.duckdb'
 E_STAT = 'ducklake:https://data.queria.io/e_stat/ducklake.duckdb'
@@ -62,7 +63,7 @@ PREFECTURE_COLUMNS: dict[str, tuple[str, str]] = {
     'local_bond_balance_yen': ('D3105', 'yen'),
 }
 PREFECTURE_UNITS = {'yen': '千円', 'ratio': ('％', '‐')}
-ROWS_PER_STATEMENT = 200
+OUT = Path(__file__).resolve().parents[2] / 'public' / 'local-finance'
 
 QUERY = f"""
 select lg_code, fiscal_year, section, item, unit, value, value_text
@@ -195,31 +196,18 @@ def check(rows: list[tuple]) -> None:
                 raise ValueError(f'{year} {r[0]}: 基金の内訳の和が積立金現在高と合いません')
 
 
-def sql_value(v: object) -> str:
-    return 'NULL' if v is None else str(v)
-
-
-def statements(rows: list[tuple]) -> list[dict]:
-    out = [{'sql': 'delete from local_finance'}]
-    columns = ', '.join(['jurisdiction_code', 'fiscal_year', *NAMES])
-    for i in range(0, len(rows), ROWS_PER_STATEMENT):
-        values = ', '.join(f"('{r[0]}', {r[1]}, {', '.join(sql_value(v) for v in r[2:])})" for r in rows[i:i + ROWS_PER_STATEMENT])
-        out.append({'sql': f'insert into local_finance ({columns}) values {values}'})
-    return out
+def number(v: float | int | None) -> float | int | None:
+    return int(v) if isinstance(v, float) and v.is_integer() else v
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--write', action='store_true', help='本番と preview の D1 に書く')
-    parser.add_argument('--only', choices=sorted(DATABASES), help='--write で片方の D1 にだけ書く')
-    args = parser.parse_args()
-    rows = read()
+    rows = sorted(read())
+    OUT.mkdir(exist_ok=True)
+    for prefecture, group in groupby(rows, key=lambda r: r[0][:2]):
+        towns = {code: [[number(v) for v in r[1:]] for r in years] for code, years in groupby(group, key=lambda r: r[0])}
+        columns = line(['fiscal_year', *NAMES])
+        (OUT / f'{prefecture}.json').write_text(f'{{"columns":{columns},"rows":{by_line(towns)}}}\n', encoding='utf-8')
     print(json.dumps({'rows': len(rows), 'fiscal_years': sorted({r[1] for r in rows}), 'jurisdictions': len({r[0] for r in rows})}, ensure_ascii=False))
-    if args.write:
-        for name, database_id in DATABASES.items():
-            if args.only in (None, name):
-                write(database_id, statements(rows))
-                print(f'written {name}')
 
 
 if __name__ == '__main__':

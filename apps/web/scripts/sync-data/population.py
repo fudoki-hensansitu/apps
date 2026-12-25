@@ -1,29 +1,23 @@
-"""住民基本台帳人口を Queria から読み、web の D1（fudoki-web）の population を全行入れ替える。
+"""住民基本台帳人口を Queria から読み、web に入れて配る server/population.json を作り直す。
 
-    bun run --cwd apps/web sync-data:population             # 入れる行の数を見るだけ（D1 に書かない）
-    bun run --cwd apps/web sync-data:population --write     # 本番と preview の D1 に書く（cf と Cloudflare のトークンが要る）
+    bun run --cwd apps/web sync-data:population
 
 出典は総務省「住民基本台帳に基づく人口、人口動態及び世帯数」の総計。Queria の
 `e_stat.resident_registry.population` を DuckDB で ATTACH して読む（data.queria.io、ログイン不要）。
-住基は毎年1月1日時点で7月末に公表されるので、公表のあとに1回流す。表は migrations/0002_population.sql（deploy-web が当てる）。
+住基は毎年1月1日時点で7月末に公表されるので、公表のあとに1回流し、差分を PR で出す。
 外部のデータを足すときは、同じく scripts/sync-data/<名前>.py と `sync-data:<名前>` にする。
 """
 from __future__ import annotations
 
-import argparse
 import json
 import re
-import subprocess
-import tempfile
 from pathlib import Path
 
 import duckdb
 
-DATABASES = {'production': '760c7476-6e46-4b44-b174-1bfdd1b4f957', 'preview': '5b2c16b3-f008-4901-8660-2c66db3c714d'}
 CATALOG = 'ducklake:https://data.queria.io/e_stat/ducklake.duckdb'
 SINCE = '2025-01-01'
-ROWS_PER_STATEMENT = 500
-CF = Path(__file__).resolve().parents[2] / 'node_modules' / '.bin' / 'cf'
+OUT = Path(__file__).resolve().parents[2] / 'server' / 'population.json'
 
 QUERY = f"""
 select lg_code, strftime(reference_date, '%Y-%m-%d'), population_male, population_female, population_total, households
@@ -63,38 +57,21 @@ def check(rows: list[tuple]) -> None:
             raise ValueError(f'{date} の都道府県が47揃っていません')
 
 
-def statements(rows: list[tuple]) -> list[dict]:
-    out = [{'sql': 'delete from population'}]
-    for i in range(0, len(rows), ROWS_PER_STATEMENT):
-        values = ', '.join(f"('{c}', '{d}', {m}, {f}, {t}, {h})" for c, d, m, f, t, h in rows[i:i + ROWS_PER_STATEMENT])
-        out.append({'sql': f'insert into population (jurisdiction_code, reference_date, male, female, population, households) values {values}'})
-    return out
+def line(value: object) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
 
 
-def write(database_id: str, batch: list[dict]) -> None:
-    with tempfile.NamedTemporaryFile('w', suffix='.json', encoding='utf-8') as file:
-        json.dump(batch, file)
-        file.flush()
-        result = subprocess.run([str(CF), 'd1', 'raw', database_id, '--batch', f'@{file.name}'],
-                                capture_output=True, text=True, check=True)
-    results = json.loads(result.stdout)
-    if len(results) != len(batch) or not all(r.get('success') for r in results):
-        raise RuntimeError(f'cf d1 raw の結果が不正です: {result.stdout[:2000]}')
+def by_line(rows: dict[str, object]) -> str:
+    return '{\n' + ',\n'.join(f'{line(k)}:{line(v)}' for k, v in rows.items()) + '\n}'
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--write', action='store_true', help='本番と preview の D1 に書く')
-    parser.add_argument('--only', choices=sorted(DATABASES), help='--write で片方の D1 にだけ書く（表を足した PR を merge する前に preview で確かめるときなど）')
-    args = parser.parse_args()
     rows = read()
     dates = sorted({d for _, d, *_ in rows})
-    print(json.dumps({'rows': len(rows), 'reference_dates': dates, 'jurisdictions': len({c for c, *_ in rows})}, ensure_ascii=False))
-    if args.write:
-        for name, database_id in DATABASES.items():
-            if args.only in (None, name):
-                write(database_id, statements(rows))
-                print(f'written {name}')
+    totals = {(c, d): total for c, d, _, _, total, _ in rows}
+    people = {c: [totals.get((c, d)) for d in dates] for c in sorted({c for c, *_ in rows})}
+    OUT.write_text(f'{{"dates":{line(dates)},"people":{by_line(people)}}}\n', encoding='utf-8')
+    print(json.dumps({'rows': len(rows), 'reference_dates': dates, 'jurisdictions': len(people)}, ensure_ascii=False))
 
 
 if __name__ == '__main__':

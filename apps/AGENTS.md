@@ -5,7 +5,7 @@
 ## web（`@fudoki/web`）
 
 - 風土記の記録は、fudoki の apps/api の内部の RPC（entrypoint `Web`）を Service Binding で呼んで読む。公開の REST・MCP は、ブラウザからも呼ばない
-- データの binding は自身の D1 `fudoki-web`（外部から引く参照データ）だけにし、風土記の記録の binding は足さない
+- データを持つ binding（D1・KV・R2）は足さない。外部から引く人口と財政の統計は `sync-data:*` で JSON にして repo に入れ、web と一緒に配る
 - 操作の型は、`bun run --cwd apps/web api-types` で公開の OpenAPI を取り直して写しを上書きし、そこから作る。ずれは検査で分からないので、API に足す → web を写しごと直して出す → API から消す、の順で変える
 - 事業評価の資料の文字（`get_evaluation_sheet_text`）は AI にだけ渡し、画面には出さない
 - AI との会話は、サーバーのどこにも保存しない。画面の履歴は、利用者のブラウザの sessionStorage だけに置く
@@ -29,4 +29,4 @@
 - web の deploy は2段で、前の版の頁に新しい版の CSS・JS を足して出し、2分待ってから新しい頁に替える（`apps/web/scripts/deploy.ts`）
 - web を変える PR（fork と Dependabot は除く）は、Cloudflare Access の後ろの `pr-<番号>.fudoki.dev` に出る
 - CI の `cf deploy` は、Cloudflare 側とコードの設定に差があると止まる。binding などを変えたら、最初の1回は手元で差分を確かめて出す
-- deploy の token は web・samples 専用で、権限は Worker `fudoki` の Admin（preview の削除に要る）と `fudoki-samples` の Editor、D1 `fudoki-web`・`fudoki-web-preview` の書き込み、zone `fudoki.dev` の Workers Routes と Zaraz の Edit
+- deploy の token は web・samples 専用で、権限は Worker `fudoki` の Admin（preview の削除に要る）と `fudoki-samples` の Editor、zone `fudoki.dev` の Workers Routes と Zaraz の Edit

@@ -72,11 +72,6 @@ export default defineConfig({
     cache: { enabled: true },
     observability: { enabled: true, head_sampling_rate: 1, traces: { enabled: true, head_sampling_rate: 0.01 } },
     ...shared,
-    d1_databases: [
-      preview
-        ? { binding: 'DB', database_name: 'fudoki-web-preview', database_id: '5b2c16b3-f008-4901-8660-2c66db3c714d', migrations_dir: 'migrations' }
-        : { binding: 'DB', database_name: 'fudoki-web', database_id: '760c7476-6e46-4b44-b174-1bfdd1b4f957', migrations_dir: 'migrations' },
-    ],
     ...(preview
       ? {}
       : {
