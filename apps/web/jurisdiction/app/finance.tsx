@@ -6,7 +6,6 @@ import { Title, titleVariants } from '@/components/ui/title'
 import { Card, CardContent } from '@/components/ui/card'
 
 const YEARS = 5
-const r = (y: number) => `R${y - 2018}`
 const okuText = (yen: number) => yenParts(yen).join('').replace(/円$/, '')
 
 export function Tag({ children }: { children: React.ReactNode }) {
@@ -48,8 +47,8 @@ function Spark({ points, format }: { points: { year: number; v: number }[]; form
         })}
       </svg>
       <figcaption className="flex justify-between gap-2 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-        <span>{r(first.year)} {format(first.v)}</span>
-        <span>{r(last.year)} {format(last.v)}</span>
+        <span>{reiwa(first.year)} {format(first.v)}</span>
+        <span>{reiwa(last.year)} {format(last.v)}</span>
       </figcaption>
     </figure>
   )

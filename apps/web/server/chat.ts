@@ -6,7 +6,6 @@ import { HttpError } from './http'
 import { MAX_MESSAGES, MAX_OUTPUT_TOKENS, MAX_PAGE_TREE, MAX_STEPS, MAX_USER_TEXT, MAX_VIEW_CONTEXT } from './limits'
 import { QUOTE_PREFIX, splitContext } from '../chat/history'
 import { logError, logStep, logTiming } from './log'
-import { writeUsage, type Usage } from './usage'
 import { POPULATION_TOOL, populationTool } from './population'
 import { LOCAL_FINANCE_TOOL, localFinanceTool } from './local-finance'
 import { siteGuide } from './site-guide'
@@ -93,14 +92,6 @@ export async function handleChat(c: ApiRequest): Promise<Response> {
   const modelId = env.CHAT_MODEL
   if (!modelId || !env.AI) throw new HttpError(503, 'UNAVAILABLE', 'チャットはまだ準備中です')
 
-  const usage: Usage = { kind: 'chat', model: modelId, inputTokens: 0, outputTokens: 0, tools: {}, steps: 0, durationMs: 0, error: '' }
-  let written = false
-  const record = (patch: Partial<Usage>) => {
-    if (written) return
-    written = true
-    writeUsage(env.CHAT_USAGE, { ...usage, ...patch, durationMs: Date.now() - started })
-  }
-
   let tools: ToolSet
   const connectStarted = Date.now()
   try {
@@ -108,7 +99,6 @@ export async function handleChat(c: ApiRequest): Promise<Response> {
   } catch (e) {
     logError(e)
     logTiming({ connectMs: Date.now() - connectStarted, totalMs: Date.now() - started, steps: 0, error: 'api' })
-    record({ error: 'api' })
     throw new HttpError(502, 'UNAVAILABLE', '風土記の API に繋がりませんでした')
   }
   const connectMs = Date.now() - connectStarted
@@ -124,7 +114,6 @@ export async function handleChat(c: ApiRequest): Promise<Response> {
   try {
     messages = await convertToModelMessages(chat.messages, { tools, ignoreIncompleteToolCalls: true })
   } catch {
-    record({ error: 'invalid' })
     throw new HttpError(400, 'INVALID_ARGUMENT', '会話の履歴を読めませんでした')
   }
   const system = [
@@ -133,7 +122,6 @@ export async function handleChat(c: ApiRequest): Promise<Response> {
   ].join('')
 
   let stepsDone = 0
-  const counts: Record<string, number> = {}
   const workersai = createWorkersAI({ binding: env.AI as never })
   const result = streamText({
     model: workersai(modelId, { sessionAffinity: sessionId, ...reasoningEffort(env.CHAT_REASONING_EFFORT) }),
@@ -146,26 +134,17 @@ export async function handleChat(c: ApiRequest): Promise<Response> {
     abortSignal: c.request.signal,
     onStepEnd: (step) => {
       stepsDone++
-      for (const call of step.toolCalls) counts[call.toolName] = (counts[call.toolName] ?? 0) + 1
       logStep(step)
     },
     onEnd: (event) => {
-      record({
-        inputTokens: event.totalUsage.inputTokens ?? 0,
-        outputTokens: event.totalUsage.outputTokens ?? 0,
-        tools: counts,
-        steps: event.steps.length,
-      })
       logTiming({ connectMs, totalMs: Date.now() - started, steps: event.steps.length, error: '' })
     },
     onError: ({ error }) => {
       logError(error)
       logTiming({ connectMs, totalMs: Date.now() - started, steps: stepsDone, error: 'model' })
-      record({ error: 'model', tools: counts, steps: stepsDone })
     },
     onAbort: () => {
       logTiming({ connectMs, totalMs: Date.now() - started, steps: stepsDone, error: 'aborted' })
-      record({ error: 'aborted', tools: counts, steps: stepsDone })
     },
   })
   return result.toUIMessageStreamResponse({

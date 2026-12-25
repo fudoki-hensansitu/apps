@@ -231,7 +231,7 @@ describe('自治体の検索（/api/jurisdictions）', () => {
     const [card] = (await (await get('/api/jurisdictions?view=card&code=131148&code=131016', rich)).json()) as TownCard[]
     expect(card).toEqual({
       code: '131148', name: '中野区', prefecture: '東京都', kind: '区', path: '/tokyo/nakano',
-      budget: { label: '令和7年度 決算', yen: 100_000_000_000, perHead: Math.round(100_000_000_000 / populationsOf('131148').at(-1)!.people), kan: [{ name: '福祉費', yen: 99_999_999_000 }, { name: '子ども教育費', yen: 600 }, { name: '総務費', yen: 400 }] },
+      budget: { label: 'R7年度 決算', yen: 100_000_000_000, perHead: Math.round(100_000_000_000 / populationsOf('131148').at(-1)!.people), kan: [{ name: '福祉費', yen: 99_999_999_000 }, { name: '子ども教育費', yen: 600 }, { name: '総務費', yen: 400 }] },
       doors: [{ screen: 'money', href: '/tokyo/nakano/2025/budget' }, { screen: 'settled', href: '/tokyo/nakano/2025/settlement' }, { screen: 'projects', href: '/tokyo/nakano/2025/projects' }, { screen: 'finance', href: '/tokyo/nakano/finance' }],
     })
     expect(((await (await get('/api/jurisdictions?view=card&name=')).json()) as { entries: TownCard[] }).entries.map((t) => [t.name, t.budget?.yen])).toEqual([['中野区', 1000]])

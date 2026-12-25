@@ -72,10 +72,5 @@ export default defineConfig({
     cache: { enabled: true },
     observability: { enabled: true, head_sampling_rate: 1, traces: { enabled: true, head_sampling_rate: 0.01 } },
     ...shared,
-    ...(preview
-      ? {}
-      : {
-          analytics_engine_datasets: [{ binding: 'CHAT_USAGE', dataset: 'fudoki_web_chat' }],
-        }),
   },
 })

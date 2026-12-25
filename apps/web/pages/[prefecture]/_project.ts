@@ -8,7 +8,7 @@ import { apiCall, FudokiApiError } from '../../server/fudoki-api'
 import { jurisdictionAt } from '../../server/jurisdiction'
 import { jurisdictionCodeOf } from '../../resource-name'
 import { siteKey } from '../../server/site-key'
-import { notFound, PAGE_CACHE, unavailable } from './_loader'
+import { notFound, PAGE_CACHE, unavailable, YEAR_SEGMENT } from './_loader'
 
 const PROJECT_SEGMENT = /^[\w:.-]{1,160}$/
 const PROJECT_WAIT_MS = 3000
@@ -39,10 +39,12 @@ export async function projectProps(c: Context, path: string, segment: string): P
     if (isMissing(e)) throw new HTTPException(404, { res: notFound() })
     return undefined
   })
+  const year = c.req.query('year')
   c.header('Cache-Control', project ? PAGE_CACHE : 'no-store')
   return {
     town: { code, name: town.display_name, path: jurisdictionPath(town), prefecture: town.prefecture_name, prefecturePath: prefecturePathOf(town) },
     id,
+    ...(year !== undefined && YEAR_SEGMENT.test(year) ? { year: Number(year) } : {}),
     ...(project ? { project } : {}),
     sitekey: siteKey(c),
   }

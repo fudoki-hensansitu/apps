@@ -214,6 +214,7 @@ async function readSheetsOfProjects(call: ApiCall, code: string, years: YearSpan
   return pages.flatMap((p) => p.rows).filter((s) => !seen.has(s.id) && seen.add(s.id))
 }
 
+export type ProjectKid = { id: string; name: string; b: number | null; s: number | null }
 export type ProjectFull = {
   id: string
   code: string
@@ -223,7 +224,7 @@ export type ProjectFull = {
   started: number | null
   ended: number | null
   y: Record<string, { b: number | null; s: number | null }>
-  kids: { name: string; yen: number | null; id?: string; fy?: number; kind?: Kind }[]
+  kids: Record<string, ProjectKid[]>
   subject: string | null
   sheets: Sheet[]
   year?: number
@@ -253,8 +254,8 @@ export async function readProjectFull(call: ApiCall, code: string, id: string, a
   const kind: Kind = at?.kind ?? (latest && settlementOf(latest)?.amount_yen != null ? 'settlement' : 'initial')
   const first = years[0] ? fyOf(years[0]) : year
   const span = { min: year, max: year }
-  const kids = await searchYears(call, { parent: projectsUnder(code), fiscal_year: span, where: { parent_project_id: { eq: [id] } }, order_by: [{ column: kind === 'initial' ? 'budget_yen' : 'settled_yen', desc: true }], page_size: 1000 } as SearchBody)
-  const sheets = at ? await readSheetsOfProjects(call, code, span, [id, ...kids.project_years.map(projectIdOf)]) : []
+  const kids = (await Promise.all((at ? [span] : spansOf(first, year)).map((fiscal_year) => searchYears(call, { parent: projectsUnder(code), fiscal_year, where: { parent_project_id: { eq: [id] } }, page_size: 1000 } as SearchBody)))).flatMap((r) => r.project_years)
+  const sheets = at ? await readSheetsOfProjects(call, code, span, [id, ...kids.map(projectIdOf)]) : []
   const here = years.find((y) => fyOf(y) === year) ?? latest
   const subject = here ? subjectOf(here, kind) : null
   const [src, ancestors, graded, paths] = await Promise.all([
@@ -272,7 +273,7 @@ export async function readProjectFull(call: ApiCall, code: string, id: string, a
     started: startedOf(p),
     ended: endedOf(p),
     y: Object.fromEntries(years.map((y) => [String(fyOf(y)), { b: amountOf(y, 'initial'), s: amountOf(y, 'settlement') }])),
-    kids: at ? kids.project_years.map((k) => ({ name: clean(k.display_name), yen: amountOf(k, kind) })) : kidsOf(kids.project_years),
+    kids: kidsOf(kids),
     subject,
     sheets,
     ...(at ? {} : { year, kind, src, ancestors, grades: graded?.grades, gradeSrc: graded?.gradeSrc }),
@@ -325,12 +326,10 @@ async function sourcesOf(call: ApiCall, years: YearRow[]): Promise<NonNullable<P
 }
 
 function kidsOf(rows: SearchResult['project_years']): ProjectFull['kids'] {
-  return rows
-    .map((y) => {
-      const kind: Kind = amountOf(y, 'settlement') != null ? 'settlement' : 'initial'
-      return { id: projectIdOf(y), name: clean(y.display_name), yen: amountOf(y, kind), fy: fyOf(y), kind }
-    })
-    .sort((a, b) => (b.yen ?? -1) - (a.yen ?? -1))
+  const out: ProjectFull['kids'] = {}
+  for (const y of rows) (out[String(fyOf(y))] ??= []).push({ id: projectIdOf(y), name: clean(y.display_name), b: amountOf(y, 'initial'), s: amountOf(y, 'settlement') })
+  for (const kids of Object.values(out)) kids.sort((a, b) => (b.s ?? -1) - (a.s ?? -1) || (b.b ?? -1) - (a.b ?? -1))
+  return out
 }
 
 export async function readProjectOfId(call: ApiCall, code: string, id: string, year: number, kind: Kind): Promise<ProjRow | null> {

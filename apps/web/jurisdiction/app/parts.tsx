@@ -2,17 +2,16 @@ import * as React from 'react'
 import { MoreDots } from '@/components/more-dots'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
-import { CutIcon, DoneIcon, FixIcon, JoinIcon, KeepIcon, LawIcon, MaybeStopIcon, NewIcon, PlanIcon, SizeIcon, StopIcon, UpIcon } from '../fresh-icons'
+import { CutIcon, DoneIcon, EndedIcon, FixIcon, JoinIcon, KeepIcon, LawIcon, MaybeStopIcon, NewIcon, PlanIcon, SizeIcon, StopIcon, UpIcon } from '../fresh-icons'
 import { SCREENS } from '../types'
 import { yenParts } from './amount'
 
 const MARK_ICON: Record<string, (p: { className?: string }) => React.ReactNode> = {
-  new: NewIcon, up: UpIcon, keep: KeepIcon, law: LawIcon, plan: PlanIcon, fix: FixIcon, size: SizeIcon, cut: CutIcon, done: DoneIcon, join: JoinIcon, stop: StopIcon, maybe: MaybeStopIcon,
+  new: NewIcon, up: UpIcon, keep: KeepIcon, law: LawIcon, plan: PlanIcon, fix: FixIcon, size: SizeIcon, cut: CutIcon, done: DoneIcon, join: JoinIcon, stop: StopIcon, ended: EndedIcon, maybe: MaybeStopIcon,
 }
 
 export const yenText = (y: number) => yenParts(y).join('')
-export const r = (y: number) => `R${y - 2018}`
-export const projectHref = (base: string, id: string) => `${base}/${SCREENS.projects.slug}/${encodeURIComponent(id)}`
+export const projectHref = (base: string, id: string, year?: number) => `${base}/${SCREENS.projects.slug}/${encodeURIComponent(id)}${year === undefined ? '' : `?year=${year}`}`
 
 export function Mark({ kind, label, className = 'size-6' }: { kind: string; label?: string; className?: string }) {
   const I = MARK_ICON[kind]

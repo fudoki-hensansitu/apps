@@ -1,5 +1,5 @@
 import type { TownBudget, TownCard } from '../fiscal/town-card'
-import { doorsOf, jurisdictionKind, largestFirst, reiwaFull } from '../jurisdiction/types'
+import { doorsOf, jurisdictionKind, largestFirst, reiwa } from '../jurisdiction/types'
 import { jurisdictionCodeOf } from '../resource-name'
 import { appYears } from './app-data'
 import type { Env } from './env'
@@ -39,7 +39,7 @@ export async function townCards(env: Env, entries: CatalogEntry[]): Promise<Town
     const yen = rows.reduce((sum, r) => sum + r.amount_yen, 0)
     if (yen <= 0) return null
     return {
-      label: `${reiwaFull(doc.year)} ${doc.kind === 'initial' ? '予算' : '決算'}`,
+      label: `${reiwa(doc.year)} ${doc.kind === 'initial' ? '予算' : '決算'}`,
       yen,
       perHead: e.population ? Math.round(yen / e.population.people) : null,
       kan: largestFirst(rows.map((r) => ({ name: r.display_name, yen: r.amount_yen }))),

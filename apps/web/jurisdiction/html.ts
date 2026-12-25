@@ -1,7 +1,7 @@
 import { FISCAL } from '../nav/links'
 import type { CatalogEntry } from '../server/jurisdiction'
 import { assetPath } from './assets'
-import { appPageYears, formatYen, hasDocument, isRecorded, reiwaFull, SCREENS, type PageData, type YearTab } from './types'
+import { appPageYears, formatYen, hasDocument, isRecorded, SCREENS, type PageData, type YearTab } from './types'
 import { QUESTIONS } from '@fudoki/compare'
 import type { ProjectFull } from './app/api'
 import type { Town } from './project/page'
@@ -31,6 +31,8 @@ const head = (title: string, description: string, canonical: string, extra: Part
   ...(extra.script ? { script: extra.script } : {}),
 })
 
+export const reiwaFull = (year: number) => (year < 2019 ? `${year}年度` : year === 2019 ? '令和元年度' : `令和${year - 2018}年度`)
+
 const docsOf = (d: PageData) => [...(d.initialYears.length ? ['予算書'] : []), ...(d.settlementYears.length ? ['決算書'] : [])].join('・')
 
 export type Opened = { year: number; kind: 'settlement' | 'initial'; yen: number; originTitle: string | null }
@@ -52,7 +54,7 @@ function pageDescription(d: PageData, year: number, { tab }: Section, opened?: O
   const y = reiwaFull(year)
   const { budget, settlement } = amountsOf(d, year, opened)
   if (tab === 'projects')
-    return `${d.name}の${y}の事業を、金額の大きい順に並べています。新しく始める事業・やめた事業や事業評価も、出典の資料と並べて見られます。`
+    return `${d.name}の${y}の事業を、金額の大きい順に並べています。新規の事業・終了した事業や事業評価も、出典の資料と並べて見られます。`
   if (tab === 'money')
     return `${d.name}の${y}当初予算（一般会計）の歳出${budget ? `は約${formatYen(budget)}。` : '。'}歳入と歳出を、款・項・目ごとに図と表で見られます。予算書の頁と並べて確かめられます。`
   return `${d.name}の${y}決算（一般会計）の歳出${settlement ? `は約${formatYen(settlement)}。` : '。'}歳入と歳出を、款・項・目ごとに図と表で見られます。決算書の頁と並べて確かめられます。`

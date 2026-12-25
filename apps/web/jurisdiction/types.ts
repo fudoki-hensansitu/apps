@@ -173,16 +173,7 @@ export function doorsOf(d: DocumentYears & { path: string }): { screen: Screen; 
   })
 }
 
-export const currentFiscalYear = (now = new Date()) => (now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1)
-
-export function yearName(year: number, now = new Date()): string {
-  const diff = currentFiscalYear(now) - year
-  return diff === 0 ? '今年度' : diff === 1 ? '昨年度' : diff === 2 ? '一昨年度' : diff === -1 ? '来年度' : reiwa(year)
-}
-
 export const reiwa = (year: number) => (year >= 2019 ? `R${year - 2018}年度` : `${year}年度`)
-
-export const reiwaFull = (year: number) => (year < 2019 ? `${year}年度` : year === 2019 ? '令和元年度' : `令和${year - 2018}年度`)
 
 export function formatYen(yen: number): string {
   if (Math.abs(yen) < 1e4) return `${Math.round(yen).toLocaleString('ja-JP')}円`

@@ -7,25 +7,36 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Title } from '@/components/ui/title'
 import { cn } from '@/lib/utils'
 import { useDock } from '../dock'
-import { projectLatest, type ProjectFull } from '../app/api'
+import { projectLatest, type ProjectFull, type ProjectKid } from '../app/api'
 import { Amt } from '../app/amount'
-import { Infinite, LoadFailed, Mark, ProjectLink, RowsSkeleton, projectHref, r, yenText } from '../app/parts'
+import { Infinite, LoadFailed, Mark, ProjectLink, RowsSkeleton, projectHref, yenText } from '../app/parts'
 import { ClientSuspense, FAILED, resourcesOf, type Loaded, type Resources } from '../app/resource'
-import { SCREENS } from '../types'
+import { reiwa, SCREENS } from '../types'
+import { YearPicker } from '../year-picker'
 import { backToList, listHref, stepInto } from './trail'
 import '../jurisdiction.css'
 import '../app/app.css'
 
 export type Town = { code: string; name: string; path: string; prefecture: string; prefecturePath: string | null }
-export type ProjectProps = { town: Town; id: string; project?: ProjectFull; sitekey: string }
+export type ProjectProps = { town: Town; id: string; year?: number; project?: ProjectFull; sitekey: string }
 
-export function ProjectScreen({ town, id, project, sitekey }: ProjectProps) {
+const kidYearsOf = (p: ProjectFull) => Object.keys(p.kids).map(Number).sort((a, b) => b - a)
+const shownYearOf = (p: ProjectFull, wanted: number | undefined) => (wanted !== undefined && p.y[String(wanted)] ? wanted : (kidYearsOf(p)[0] ?? p.year))
+
+export function ProjectScreen({ town, id, year, project, sitekey }: ProjectProps) {
   const router = useRouter()
+  const [view, setView] = React.useState({ id, opened: year, wanted: year })
+  if (view.id !== id || view.opened !== year) setView({ id, opened: year, wanted: year })
+  const { wanted } = view
   const [res] = React.useState(() => resourcesOf(town.code))
   if (project && [undefined, FAILED].includes(res.peek(projectLatestKey(project.id)))) res.set(projectLatestKey(project.id), project)
-  useDock({ name: town.name, code: town.code, sitekey, year: project?.year, section: SCREENS.projects.label, askLabel: `${SCREENS.projects.label}について質問`, detail: () => describeProject(res.peek<Loaded<ProjectFull>>(projectLatestKey(id))) })
-  const open = (next: string) => {
-    const href = projectHref(town.path, next)
+  useDock({ name: town.name, code: town.code, sitekey, year: project && shownYearOf(project, wanted), section: SCREENS.projects.label, askLabel: `${SCREENS.projects.label}について質問`, detail: () => describeProject(res.peek<Loaded<ProjectFull>>(projectLatestKey(id)), wanted) })
+  const pick = (y: number) => {
+    setView({ id, opened: year, wanted: y })
+    history.replaceState(history.state, '', projectHref(town.path, id, y) + location.hash)
+  }
+  const open = (next: string, at?: number) => {
+    const href = projectHref(town.path, next, at)
     stepInto(href)
     void router.visit(href)
   }
@@ -37,14 +48,14 @@ export function ProjectScreen({ town, id, project, sitekey }: ProjectProps) {
         <div className="sticky top-(--site-header) z-20 transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none mx-[calc(50%-50cqw)] px-[calc(50cqw-50%)] glass">
           <Separator className="absolute inset-x-0 bottom-0 data-horizontal:w-auto" />
           <div className="relative z-10 flex h-[52px] min-w-0 items-center">
-            <ClientSuspense key={id} fallback={<ProjectCrumbs base={town.path} close={close} open={open} ancestors={[]} />} ready={ready}>
-              <ProjectBack res={res} code={town.code} id={id} base={town.path} close={close} open={open} />
+            <ClientSuspense key={id} fallback={<ProjectCrumbs base={town.path} close={close} open={open} />} ready={ready}>
+              <ProjectBack res={res} code={town.code} id={id} wanted={wanted} base={town.path} close={close} open={open} />
             </ClientSuspense>
           </div>
         </div>
         <div key={id} className="pt-6">
           <ClientSuspense fallback={<RowsSkeleton n={4} />} ready={ready}>
-            <ProjectPageBody res={res} code={town.code} id={id} base={town.path} open={open} />
+            <ProjectPageBody res={res} code={town.code} id={id} wanted={wanted} pick={pick} base={town.path} open={open} />
           </ClientSuspense>
         </div>
       </div>
@@ -53,28 +64,31 @@ export function ProjectScreen({ town, id, project, sitekey }: ProjectProps) {
 }
 
 const DETAIL_SOURCES = 3
-export function describeProject(p: Loaded<ProjectFull> | undefined, at?: { year: number; kind: string }): string {
+export function describeProject(p: Loaded<ProjectFull> | undefined, wanted?: number): string {
   if (!p || p === FAILED) return ''
-  const year = at?.year ?? p.year
-  const kind = at?.kind ?? p.kind
-  const now = year === undefined ? null : ((kind === 'initial' ? p.y[String(year)]?.b : p.y[String(year)]?.s) ?? null)
-  const source = (label: string, x: { resource: string; fy: number; origin: string; page: number }, name: string) => `${label}: ${r(x.fy)}「${name}」（origin_id ${x.origin}、${x.page}頁、name ${x.resource}）`
+  const year = shownYearOf(p, wanted)
+  const at = year === undefined ? undefined : p.y[String(year)]
+  const now = at?.s ?? at?.b
+  const source = (label: string, x: { resource: string; fy: number; origin: string; page: number }, name: string) => `${label}: ${reiwa(x.fy)}「${name}」（origin_id ${x.origin}、${x.page}頁、name ${x.resource}）`
   return [
-    `開いている事業: ${p.name}（${[p.path.filter(Boolean).join(' > '), p.dept].filter(Boolean).join('、')}）${year === undefined ? '' : now != null ? `、${r(year)}の${kind === 'initial' ? '当初予算' : '決算'} ${yenText(now)}` : `、${r(year)}`}（name jurisdictions/${p.code}/projects/${p.id}）`,
-    ...p.sheets.map((s) => source(`この事業の評価シート（${r(s.fy)}に行った事業の評価）`, s, s.name)).slice(0, DETAIL_SOURCES),
+    `開いている事業: ${p.name}（${[p.path.filter(Boolean).join(' > '), p.dept].filter(Boolean).join('、')}）${year === undefined ? '' : now != null ? `、${reiwa(year)}の${at?.s != null ? '決算' : '当初予算'} ${yenText(now)}` : `、${reiwa(year)}`}（name jurisdictions/${p.code}/projects/${p.id}）`,
+    ...p.sheets.map((s) => source(`この事業の評価シート（${reiwa(s.fy)}に行った事業の評価）`, s, s.name)).slice(0, DETAIL_SOURCES),
   ].join('\n')
 }
 
-function DetailSection({ icon: I, title, children }: { icon: Icon; title: string; children: React.ReactNode }) {
+function DetailSection({ icon: I, title, actions, children }: { icon: Icon; title: string; actions?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="mt-6">
-      <Title size="h3" className="mb-2 flex items-center gap-2"><I className="size-5 text-muted-foreground" aria-hidden="true" />{title}</Title>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <Title size="h3" className="flex items-center gap-2"><I className="size-5 text-muted-foreground" aria-hidden="true" />{title}</Title>
+        {actions}
+      </div>
       {children}
     </section>
   )
 }
 function ProjectTitle({ p, mark }: { p: Pick<ProjectFull, 'name'>; mark: 'new' | 'stop' | null }) {
-  const m = mark === 'stop' ? <Mark kind="stop" label="やめた事業" className="size-7" /> : mark === 'new' ? <Mark kind="new" label="新しく始める事業" className="size-7" /> : null
+  const m = mark === 'stop' ? <Mark kind="ended" label="終了した事業" className="size-7" /> : mark === 'new' ? <Mark kind="new" label="新規の事業" className="size-7" /> : null
   return (
     <Title size="h2" className="mb-2 flex items-start gap-2">
       {m ? <span className="flex h-[1lh] shrink-0 items-center">{m}</span> : null}
@@ -85,11 +99,11 @@ function ProjectTitle({ p, mark }: { p: Pick<ProjectFull, 'name'>; mark: 'new' |
 
 const projectLatestKey = (id: string) => `project-latest:${id}`
 
-function ProjectBack({ res, code, id, base, close, open }: { res: Resources; code: string; id: string; base: string; close: () => void; open: (id: string) => void }) {
+function ProjectBack({ res, code, id, wanted, base, close, open }: { res: Resources; code: string; id: string; wanted: number | undefined; base: string; close: () => void; open: (id: string, at?: number) => void }) {
   const p = React.use(res.get(projectLatestKey(id), () => projectLatest(code, id)))
-  return <ProjectCrumbs base={base} close={close} open={open} ancestors={p === FAILED ? [] : (p.ancestors ?? [])} />
+  return <ProjectCrumbs base={base} close={close} open={open} {...(p === FAILED ? {} : { ancestors: p.ancestors, year: shownYearOf(p, wanted) })} />
 }
-function ProjectCrumbs({ base, close, open, ancestors }: { base: string; close: () => void; open: (id: string) => void; ancestors: NonNullable<ProjectFull['ancestors']> }) {
+function ProjectCrumbs({ base, close, open, year, ancestors = [] }: { base: string; close: () => void; open: (id: string, at?: number) => void; year?: number; ancestors?: ProjectFull['ancestors'] }) {
   return (
     <Breadcrumb className="min-w-0">
       <BreadcrumbList className="flex-nowrap text-sm sm:text-base">
@@ -100,7 +114,7 @@ function ProjectCrumbs({ base, close, open, ancestors }: { base: string; close: 
           <React.Fragment key={a.id}>
             <BreadcrumbSeparator />
             <BreadcrumbItem className="min-w-[3em]">
-              <BreadcrumbLink href={projectHref(base, a.id)} onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); open(a.id) }} className="min-w-0 cursor-pointer truncate">{a.name}</BreadcrumbLink>
+              <BreadcrumbLink href={projectHref(base, a.id)} onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); open(a.id, year) }} className="min-w-0 cursor-pointer truncate">{a.name}</BreadcrumbLink>
             </BreadcrumbItem>
           </React.Fragment>
         ))}
@@ -130,15 +144,16 @@ function SourceAmt({ yen, href, label }: { yen: number | null | undefined; href?
   )
 }
 
-function ProjectPageBody({ res, code, id, base, open }: { res: Resources; code: string; id: string; base: string; open: (id: string) => void }) {
+function ProjectPageBody({ res, code, id, wanted, pick, base, open }: { res: Resources; code: string; id: string; wanted: number | undefined; pick: (y: number) => void; base: string; open: (id: string, at?: number) => void }) {
   const p = React.use(res.get(projectLatestKey(id), () => projectLatest(code, id)))
   if (p === FAILED || p.year === undefined || !p.kind) return <LoadFailed />
-  const year = p.year
+  const year = shownYearOf(p, wanted)!
+  const kidYears = kidYearsOf(p)
   const rows = Object.keys(p.y).map(Number).sort((a, b) => b - a)
   const graded = Object.keys(p.grades ?? {}).length > 0
   return (
     <>
-      <ProjectTitle p={p} mark={p.ended != null ? 'stop' : p.started === year ? 'new' : null} />
+      <ProjectTitle p={p} mark={p.ended != null ? 'stop' : p.started === p.year ? 'new' : null} />
       <DetailSection icon={CalendarBlankIcon} title="年度ごと">
         <div className={cn('grid max-w-xl text-base', graded ? 'grid-cols-[auto_1fr_1fr_auto]' : 'grid-cols-[auto_1fr_1fr]')}>
           <span className="py-2" /><span className="py-2 text-right text-muted-foreground">当初予算</span><span className="px-1 py-2 text-right text-muted-foreground">決算</span>
@@ -146,40 +161,43 @@ function ProjectPageBody({ res, code, id, base, open }: { res: Resources; code: 
           {rows.map((y) => (
             <div key={y} className={cn('col-span-full grid grid-cols-subgrid', y === year && 'bg-card')}>
               <Separator className="col-span-full" />
-              <span className="px-1 py-2">{r(y)}</span>
-              <span className="py-2 text-right"><SourceAmt yen={p.y[String(y)]?.b} href={p.src?.[String(y)]?.b} label={`${r(y)}年度の当初予算の出典`} /></span>
-              <span className="px-1 py-2 text-right"><SourceAmt yen={p.y[String(y)]?.s} href={p.src?.[String(y)]?.s} label={`${r(y)}年度の決算の出典`} /></span>
-              {graded ? <span className="px-2 py-2 text-center"><GradeLink grade={p.grades?.[String(y)]} href={p.gradeSrc?.[String(y)]} label={`${r(y)}年度の事業評価の評価シート`} /></span> : null}
+              <span className={cn('px-1 py-2', y === year && 'font-semibold text-primary')}>{reiwa(y)}</span>
+              <span className="py-2 text-right"><SourceAmt yen={p.y[String(y)]?.b} href={p.src?.[String(y)]?.b} label={`${reiwa(y)}の当初予算の出典`} /></span>
+              <span className="px-1 py-2 text-right"><SourceAmt yen={p.y[String(y)]?.s} href={p.src?.[String(y)]?.s} label={`${reiwa(y)}の決算の出典`} /></span>
+              {graded ? <span className="px-2 py-2 text-center"><GradeLink grade={p.grades?.[String(y)]} href={p.gradeSrc?.[String(y)]} label={`${reiwa(y)}の事業評価の評価シート`} /></span> : null}
             </div>
           ))}
         </div>
       </DetailSection>
-      {p.kids.length ? (
-        <DetailSection icon={ListDashesIcon} title="内訳">
-          <Infinite items={p.kids} step={10} list={(kids) => (
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="h-9 font-normal">事業名</TableHead>
-                  <TableHead className="h-9 font-normal">年度</TableHead>
-                  <TableHead className="h-9 text-right font-normal">金額</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {kids.map((k, i) => (
-                  <TableRow key={k.id ?? i} onClick={() => k.id && open(k.id)} className="cursor-pointer hover:bg-card">
-                    <TableCell className="whitespace-normal py-3 [overflow-wrap:anywhere]">
-                      {k.id ? <ProjectLink href={projectHref(base, k.id)}>{k.name}</ProjectLink> : k.name}
-                    </TableCell>
-                    <TableCell className="py-3 text-muted-foreground">{k.fy != null ? `${r(k.fy)} ${k.kind === 'initial' ? '当初予算' : '決算'}` : ''}</TableCell>
-                    <TableCell className="py-3 text-right tabular-nums">{k.yen == null ? '—' : yenText(k.yen)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )} />
+      {kidYears.length ? (
+        <DetailSection icon={ListDashesIcon} title={`${reiwa(year)}の内訳`} actions={kidYears.some((y) => y !== year) ? <YearPicker years={kidYears} current={year} onChange={pick} /> : null}>
+          {p.kids[String(year)] ? <Kids key={year} kids={p.kids[String(year)]!} base={base} open={(kid) => open(kid, year)} /> : <p className="py-3 text-muted-foreground">この年度の内訳は、資料にありません。</p>}
         </DetailSection>
       ) : null}
     </>
+  )
+}
+
+function Kids({ kids, base, open }: { kids: ProjectKid[]; base: string; open: (id: string) => void }) {
+  const amounts = ([{ key: 'b', label: '当初予算' }, { key: 's', label: '決算' }] as const).filter(({ key }) => kids.some((k) => k[key] != null))
+  return (
+    <Infinite items={kids} step={10} list={(shown) => (
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="h-9 font-normal">事業名</TableHead>
+            {amounts.map(({ key, label }) => <TableHead key={key} className="h-9 text-right font-normal sm:w-40">{label}</TableHead>)}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {shown.map((k) => (
+            <TableRow key={k.id} onClick={() => open(k.id)} className="cursor-pointer hover:bg-card">
+              <TableCell className="whitespace-normal py-3 [overflow-wrap:anywhere]"><ProjectLink href={projectHref(base, k.id)}>{k.name}</ProjectLink></TableCell>
+              {amounts.map(({ key }) => <TableCell key={key} className="py-3 text-right tabular-nums">{k[key] == null ? '—' : yenText(k[key])}</TableCell>)}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    )} />
   )
 }
