@@ -1,20 +1,20 @@
 import * as React from 'react'
 import { useNavigation, useRouter } from '@void/react'
-import { ArrowDownIcon, CaretDownIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
+import { ArrowDownIcon, FunnelIcon, MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react'
 import { MoreDots } from '@/components/more-dots'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-table'
 import { cn } from '@/lib/utils'
 import { useDock } from '../dock'
-import { NewIcon, StopIcon } from '../fresh-icons'
 import { appPageYears, SCREENS, screenPath, type PageData } from '../types'
-import { listKey, listPage, type ListPage, type ListQuery } from '../app/api'
+import { listKey, listPage, type ListQuery } from '../app/api'
 import { yearView, type Proj, type Snapshot, type YearView } from '../app/data'
-import { Infinite, LoadFailed, Mark, ProjectLink, Rows, RowsSkeleton, projectHref, r, yenText } from '../app/parts'
+import { Infinite, LoadFailed, Mark, ProjectLink, RowsSkeleton, projectHref, r, yenText } from '../app/parts'
 import { ClientSuspense, FAILED, type Resources } from '../app/resource'
-import { filterTrigger, Reload, TownFrame, useTown } from '../app/town'
+import { Reload, TownFrame, useTown } from '../app/town'
 import { leaveList } from '../project/trail'
 
 export type ProjectsProps = { data: PageData; year: number; snapshot?: Snapshot; sitekey: string }
@@ -70,7 +70,7 @@ export function ProjectsScreen({ data, year, snapshot, sitekey }: ProjectsProps)
   )
 }
 
-function Paged<T, P extends { rows: T[]; next: string | null }>({ k, first, next, head, render, list }: { k: string; first: () => Promise<P>; next: (token: string) => Promise<P>; head?: (page: P) => React.ReactNode; render?: (t: T, i: number) => React.ReactNode; list?: (rows: T[]) => React.ReactNode }) {
+function Paged<T, P extends { rows: T[]; next: string | null }>({ k, first, next, list }: { k: string; first: () => Promise<P>; next: (token: string) => Promise<P>; list: (rows: T[]) => React.ReactNode }) {
   const { res } = useList()
   const page = React.use(res.get(k, first))
   const [tries, bump] = React.useReducer((x: number) => x + 1, 0)
@@ -93,16 +93,15 @@ function Paged<T, P extends { rows: T[]; next: string | null }>({ k, first, next
   }
   return (
     <>
-      {head?.(page)}
-      {list ? list(page.rows) : <Rows>{page.rows.map(render!)}</Rows>}
+      {list(page.rows)}
       {page.next ? <MoreDots key={`${page.rows.length}:${tries}`} onVisible={more} /> : null}
     </>
   )
 }
 
 
-function ProjectList({ q, head, render }: { q: ListQuery; head?: (page: ListPage) => React.ReactNode; render?: (p: Proj, i: number) => React.ReactNode }) {
-  return <Paged k={listKey(q)} first={() => listPage(q)} next={(t) => listPage(q, t)} head={head} render={render} list={render ? undefined : (rows: Proj[]) => <ProjectTable rows={rows} ended={q.filter === 'ended'} />} />
+function ProjectList({ q, empty }: { q: ListQuery; empty: React.ReactNode }) {
+  return <Paged k={listKey(q)} first={() => listPage(q)} next={(t) => listPage(q, t)} list={(rows: Proj[]) => (rows.length ? <ProjectTable rows={rows} ended={q.filter === 'ended'} /> : empty)} />
 }
 
 const projectFeatures = tableFeatures({})
@@ -115,7 +114,7 @@ function ProjectNameCell({ p }: { p: Proj }) {
   return (
     <span className="block [overflow-wrap:anywhere]">
       {p.id.startsWith('moku:') ? <span>{p.name}</span> : <ProjectLink href={projectHref(base, p.id)}>{p.name}</ProjectLink>}
-      {ended || v.isNew(p) ? <span className="ml-2 inline-flex align-middle">{ended ? <Mark kind="stop" label="やめた事業" className="size-5" /> : <Mark kind="new" label="新しく始める事業" className="size-5" />}</span> : null}
+      {ended || v.isNew(p) ? <span className="ml-2 inline-flex align-middle">{ended ? <Mark kind="ended" label="終了した事業" className="size-5" /> : <Mark kind="new" label="新規の事業" className="size-5" />}</span> : null}
     </span>
   )
 }
@@ -148,9 +147,6 @@ function ProjectTable({ rows, ended }: { rows: Proj[]; ended?: boolean }) {
         ))}
       </TableHeader>
       <TableBody>
-        {!rows.length ? (
-          <TableRow className="hover:bg-transparent"><TableCell colSpan={columns.length} className="py-6 text-center">当てはまる事業はありません</TableCell></TableRow>
-        ) : null}
         {table.getRowModel().rows.map((row) => {
           const moku = row.original.id.startsWith('moku:')
           return (
@@ -170,69 +166,88 @@ function ProjectTable({ rows, ended }: { rows: Proj[]; ended?: boolean }) {
 
 
 const KINDS = [
-  { id: 'new', label: '新しく始める', icon: <NewIcon className="size-4 text-primary" /> },
-  { id: 'ended', label: 'やめた', icon: <StopIcon className="size-4 text-primary" /> },
+  { id: 'all', label: 'すべて', note: null },
+  { id: 'new', label: '新規', note: 'この年度に初めて出てきた事業' },
+  { id: 'ended', label: '終了', note: '前の年度が最後で、この年度には無い事業' },
 ] as const
-function KindMenu({ v, filter, setFilter }: { v: YearView; filter: string; setFilter: (f: string) => void }) {
-  const shown = v.comparable ? KINDS : []
+
+function KindFilter({ filter, setFilter }: { filter: string; setFilter: (f: string) => void }) {
   const [value, setValue] = React.useState(filter)
   React.useEffect(() => setValue(filter), [filter])
-  const picked = KINDS.find((k) => k.id === value)
+  const pick = (id: string | undefined) => {
+    if (!id) return
+    setValue(id)
+    setFilter(id)
+  }
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger aria-label="事業の区分で絞る" data-on={!!picked || undefined} className={filterTrigger}>
-        <span className="min-w-0 truncate">{picked?.label ?? 'すべての事業'}</span>
-        <CaretDownIcon className="size-3.5 shrink-0" aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-auto min-w-56">
-        <DropdownMenuRadioGroup value={value} onValueChange={(x) => { setValue(x as string); setFilter(x as string) }}>
-          <DropdownMenuRadioItem value="all" closeOnClick>すべての事業</DropdownMenuRadioItem>
-          {shown.length ? <DropdownMenuSeparator /> : null}
-          {shown.map((k) => <DropdownMenuRadioItem key={k.id} value={k.id} closeOnClick>{k.icon}{k.label}</DropdownMenuRadioItem>)}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <div className="flex shrink-0 items-center gap-3">
+      <FunnelIcon className="size-5 shrink-0 text-primary" aria-hidden="true" />
+      <ToggleGroup aria-label="事業を絞り込む" variant="filter" size="filter" value={[value]} onValueChange={(x) => pick(x[0] as string | undefined)}>
+        {KINDS.map((k) => <ToggleGroupItem key={k.id} value={k.id}>{k.label}</ToggleGroupItem>)}
+      </ToggleGroup>
+    </div>
   )
 }
 
-function ProjectsTab({ filter, setFilter, q, setQ }: { filter: string; setFilter: (f: string) => void; q: string; setQ: (q: string) => void }) {
+function SearchField({ text, onText }: { text: string; onText: (t: string) => void }) {
+  const input = React.useRef<HTMLInputElement>(null)
+  const clear = () => {
+    onText('')
+    input.current?.focus()
+  }
+  return (
+    <InputGroup className="h-12 border-muted-foreground bg-background dark:bg-background">
+      <InputGroupAddon className="pl-3"><MagnifyingGlassIcon className="size-5 text-primary" aria-hidden="true" /></InputGroupAddon>
+      <InputGroupInput ref={input} value={text} onChange={(e) => onText(e.target.value)} placeholder="事業名・担当の課で検索" enterKeyHint="search" autoComplete="off" className="h-full md:text-base" aria-label="事業を検索" />
+      {text ? <InputGroupAddon align="inline-end"><InputGroupButton size="icon-sm" aria-label="検索を消す" onClick={clear} className="size-10"><XIcon className="size-4" /></InputGroupButton></InputGroupAddon> : null}
+    </InputGroup>
+  )
+}
+
+function NoProjects({ q, kind, clearText, clearKind }: { q: string; kind: string | null; clearText: () => void; clearKind: () => void }) {
+  return (
+    <div className="flex flex-col items-center gap-4 px-4 py-10 text-center">
+      <p role="status" className="[overflow-wrap:anywhere]">{kind ? `「${kind}」に、` : ''}{q ? `「${q}」を含む` : kind ? '当てはまる' : ''}事業はありません</p>
+      {kind ? <Button variant="outline" size="lg" onClick={clearKind}>絞り込みを外す</Button> : q ? <Button variant="outline" size="lg" onClick={clearText}>検索を消す</Button> : null}
+    </div>
+  )
+}
+
+function ProjectsTab({ filter: picked, setFilter, q, setQ }: { filter: string; setFilter: (f: string) => void; q: string; setQ: (q: string) => void }) {
   const { v, res } = useList()
+  const filter = v.comparable ? picked : 'all'
   const [text, setText] = React.useState(q)
   React.useEffect(() => setText((t) => (t.trim() === q ? t : q)), [q])
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined)
   const onText = (t: string) => {
     setText(t)
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => setQ(t.trim()), 300)
+    timer.current = setTimeout(() => setQ(t.trim()), t ? 300 : 0)
   }
-  const head = () => (filter === 'new' ? <p className="px-3 text-xs text-muted-foreground">予算書で新しく現れた事業</p> : null)
-  const body = (v: YearView) => {
+  const kind = KINDS.find((k) => k.id === filter && k.note)
+  const empty = <NoProjects q={q} kind={kind?.label ?? null} clearText={() => onText('')} clearKind={() => setFilter('all')} />
+  const body = () => {
+    if (!v.hasProjects) {
+      const moku = v.mokuRows.filter((p) => !q || p.name.includes(q))
+      return moku.length ? <Infinite items={moku} list={(rows) => <ProjectTable rows={rows} />} /> : empty
+    }
     const list = v.query(filter as ListQuery['filter'], q ? { q } : {})
-    const moku = v.hasProjects !== false ? [] : v.mokuRows.filter((p) => !q || p.name.includes(q))
-    return !v.hasProjects ? (
-      filter === 'all' ? (
-        <>
-          {head()}
-          <Infinite items={moku} list={(rows) => <ProjectTable rows={rows} />} />
-        </>
-      ) : null
-    ) : list ? (
+    return (
       <ClientSuspense fallback={<RowsSkeleton />} ready={!!res.peek(listKey(list))}>
-        <ProjectList q={list} head={() => head()} />
+        <ProjectList q={list} empty={empty} />
       </ClientSuspense>
-    ) : null
+    )
   }
   return (
-    <div className="flex flex-col gap-2">
-      <div className="relative">
-        <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <Input value={text} onChange={(e) => onText(e.target.value)} placeholder="事業名・担当の課で探す" className="h-9 pl-9" aria-label="事業を探す" />
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 @3xl:flex-row @3xl:items-center @3xl:gap-6">
+          <SearchField text={text} onText={onText} />
+          {v.comparable ? <KindFilter filter={filter} setFilter={setFilter} /> : null}
+        </div>
+        {kind ? <p className="text-sm text-muted-foreground">{kind.note}</p> : null}
       </div>
-      <div className="flex min-w-0 items-center gap-2">
-        <KindMenu v={v} filter={filter} setFilter={setFilter} />
-      </div>
-      {v.hasProjects === undefined ? <RowsSkeleton /> : body(v)}
+      {v.hasProjects === undefined ? <RowsSkeleton /> : body()}
     </div>
   )
 }
-

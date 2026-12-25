@@ -74,7 +74,7 @@ function DetailSection({ icon: I, title, children }: { icon: Icon; title: string
   )
 }
 function ProjectTitle({ p, mark }: { p: Pick<ProjectFull, 'name'>; mark: 'new' | 'stop' | null }) {
-  const m = mark === 'stop' ? <Mark kind="stop" label="やめた事業" className="size-7" /> : mark === 'new' ? <Mark kind="new" label="新しく始める事業" className="size-7" /> : null
+  const m = mark === 'stop' ? <Mark kind="ended" label="終了した事業" className="size-7" /> : mark === 'new' ? <Mark kind="new" label="新規の事業" className="size-7" /> : null
   return (
     <Title size="h2" className="mb-2 flex items-start gap-2">
       {m ? <span className="flex h-[1lh] shrink-0 items-center">{m}</span> : null}
