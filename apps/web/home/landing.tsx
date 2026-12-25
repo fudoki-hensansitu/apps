@@ -16,7 +16,7 @@ import { Creature, Crow, HEIGHT, Scene } from './town'
 
 export interface LandingProps {
   towns: { code: string; name: string; prefecture: string; path: string }[]
-  documents: number | null
+  documents: number
 }
 
 const WRAP = 'mx-auto w-full max-w-[1360px] px-6 md:px-10'
@@ -174,7 +174,7 @@ function Coverage({ towns }: Pick<LandingProps, 'towns'>) {
         </span>
       </div>
         </div>
-        {towns.length ? <CoverageMap towns={towns} /> : null}
+        <CoverageMap towns={towns} />
       </div>
     </section>
   )
