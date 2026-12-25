@@ -28,11 +28,6 @@ jobs:
           version: 2026.8.6
       - run: bun install --frozen-lockfile
       - working-directory: apps/web
-        run: ./node_modules/.bin/cf d1 migrations apply 760c7476-6e46-4b44-b174-1bfdd1b4f957 --dir migrations
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - working-directory: apps/web
         run: bun run zaraz
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

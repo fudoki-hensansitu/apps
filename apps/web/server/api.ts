@@ -1,12 +1,12 @@
 import type { Context } from 'hono'
 import { handleChat } from './chat'
 import type { Env, RateLimiter } from './env'
-import { clientIp, errorResponse, HttpError, json, rateLimit, readJson, waitUntil } from './http'
+import { clientIp, errorResponse, HttpError, json, rateLimit, readJson } from './http'
 import { CHAT_RATE_LIMIT, MAX_CHAT_BODY_BYTES } from './limits'
 import { logError } from './log'
 import { issueSession, verifySession, verifyTurnstile } from './session'
 
-export type ApiRequest = { env: Env; request: Request; ip: string; sessionId: string; body: unknown; defer: (p: Promise<unknown>) => void }
+export type ApiRequest = { env: Env; request: Request; ip: string; sessionId: string; body: unknown }
 
 interface Policy {
   session: boolean
@@ -42,7 +42,7 @@ export async function handleApi(path: ApiPath, c: Context): Promise<Response> {
     const sessionId = policy.session ? await verifySession(env.TURNSTILE_SECRET_KEY, request.headers.get('Authorization')) : ''
     await rateLimit(env[policy.rate.binding] as RateLimiter | undefined, ip, policy.rate.period)
     const body = await readJson(request, policy.maxBytes)
-    return await HANDLERS[path]({ env, request, ip, sessionId, body, defer: (p) => waitUntil(c, p) })
+    return await HANDLERS[path]({ env, request, ip, sessionId, body })
   } catch (e) {
     if (e instanceof HttpError) {
       const res = errorResponse(e)

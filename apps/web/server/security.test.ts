@@ -94,7 +94,6 @@ describe('会話の入力の上限', () => {
     expect(parsed.messages[0]!.parts).toEqual([{ type: 'text', text: `${QUOTE_HEADING}\n選んだ文: 「保育施設運営費」` }])
     expect(parsed.messages[1]!.parts).toEqual([{ type: 'text', text: 'これは何？' }])
     expect(parsed.screen).toBe('品川区の頁を見ている')
-    expect(parsed.turn).toBe(1)
     const screenOnly = parseChat({ id, messages: [{ ...user('a'), context: '古い画面' }, { id: 'b', role: 'assistant', parts: [{ type: 'text', text: 'ok' }] }, { ...user('c'), context: '新しい画面' }] })
     expect(screenOnly.messages).toHaveLength(3)
     expect(screenOnly.screen).toBe('新しい画面')
