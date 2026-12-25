@@ -9,6 +9,19 @@ import type { TownCard } from './town-card'
 import { TownTile } from './town-cards'
 import { useTownSearch } from './towns'
 
+const ARROWS = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'] as const
+
+function moveFocus(e: React.KeyboardEvent<HTMLUListElement>) {
+  const at = ARROWS.findIndex((key) => key === e.key)
+  if (at < 0) return
+  const columns = getComputedStyle(e.currentTarget).gridTemplateColumns.split(' ').length
+  const links = [...e.currentTarget.querySelectorAll('a')]
+  const next = links[links.indexOf(document.activeElement as HTMLAnchorElement) + [1, -1, columns, -columns][at]!]
+  if (!next) return
+  e.preventDefault()
+  next.focus()
+}
+
 const GRID = 'grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-4'
 
 const Loading = () => (
@@ -38,7 +51,7 @@ export function FoundTowns({ q, entering, onEntered }: { q: string; entering: bo
     <div aria-busy={!current || undefined}>
       <p className="sr-only" role="status">{!entries || !current ? '' : first ? `見つかりました。Enter で${first.name}を開きます` : '見つかりません'}</p>
       {entries === undefined ? <Loading /> : entries === null ? <Failed retry={retry} /> : entries.length ? (
-        <ul className={GRID}>{entries.map((town, i) => <TownTile key={town.code} town={town} first={i === 0} showPrefecture />)}</ul>
+        <ul className={GRID} onKeyDown={moveFocus}>{entries.map((town, i) => <TownTile key={town.code} town={town} first={i === 0} showPrefecture />)}</ul>
       ) : (
         <p className="text-base">見つかりません。まだ収録していないまちかもしれません。</p>
       )}

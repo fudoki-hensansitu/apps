@@ -22,7 +22,8 @@ export function useFlowDrag(ref: React.RefObject<HTMLUListElement | null>, count
     const shift = (px: number) => seek(Number(flow()?.currentTime ?? 0) + px * msPerPx())
     const go = () => void (still.matches || flow()?.play())
     let from: number | null = null
-    let moved = 0
+    let pressed = 0
+    let dragged = false
     let speed = 0
     let at = 0
     let frame = 0
@@ -38,16 +39,17 @@ export function useFlowDrag(ref: React.RefObject<HTMLUListElement | null>, count
       if (e.button) return
       cancelAnimationFrame(frame)
       flow()?.pause()
-      from = e.clientX
-      moved = speed = 0
+      from = pressed = e.clientX
+      dragged = false
+      speed = 0
       at = e.timeStamp
     }
     const move = (e: PointerEvent) => {
       if (from === null) return
+      if (!dragged && Math.abs(e.clientX - pressed) <= DRAG_FROM) return
+      dragged = true
       const px = from - e.clientX
       const dt = e.timeStamp - at
-      moved += Math.abs(px)
-      if (moved <= DRAG_FROM) return
       if (!el.hasPointerCapture(e.pointerId)) el.setPointerCapture(e.pointerId)
       shift(px)
       from = e.clientX
@@ -57,12 +59,14 @@ export function useFlowDrag(ref: React.RefObject<HTMLUListElement | null>, count
     const up = (e: PointerEvent) => {
       if (from === null) return
       from = null
-      if (moved <= DRAG_FROM || e.timeStamp - at > HELD_MS) speed = 0
+      if (!dragged || e.timeStamp - at > HELD_MS) speed = 0
       at = performance.now()
       frame = requestAnimationFrame(glide)
     }
     const click = (e: MouseEvent) => {
-      if (moved <= DRAG_FROM) return
+      if (!dragged) return
+      dragged = false
+      if (!e.detail) return
       e.preventDefault()
       e.stopPropagation()
     }
@@ -74,8 +78,9 @@ export function useFlowDrag(ref: React.RefObject<HTMLUListElement | null>, count
     const focus = (e: FocusEvent) => {
       const link = e.target as HTMLElement
       if (!link.matches(':focus-visible')) return
+      cancelAnimationFrame(frame)
       flow()?.pause()
-      seek(((([...el.children].indexOf(link.closest('li')!) - count) * step()) * msPerPx()))
+      seek(([...el.children].indexOf(link.closest('li')!) - count) * step() * msPerPx())
     }
     const blur = () => from === null && go()
     const stop = (e: Event) => e.preventDefault()
@@ -83,8 +88,8 @@ export function useFlowDrag(ref: React.RefObject<HTMLUListElement | null>, count
     const { signal } = on
     el.addEventListener('pointerdown', down, { signal })
     el.addEventListener('pointermove', move, { signal })
-    el.addEventListener('pointerup', up, { signal })
-    el.addEventListener('pointercancel', up, { signal })
+    window.addEventListener('pointerup', up, { signal })
+    window.addEventListener('pointercancel', up, { signal })
     el.addEventListener('click', click, { signal, capture: true })
     el.addEventListener('dragstart', stop, { signal })
     el.addEventListener('wheel', wheel, { signal, passive: false })

@@ -11,21 +11,27 @@ type Locate = { busy?: boolean; error?: string; denied?: boolean; hit?: MapEntry
 const NARROW = '(max-width: 767px)'
 const UNDER_HEADER = 68
 
-export function SearchBox({ value, onChange, onEnter, onPick, resultsId }: { value: string; onChange: (value: string) => void; onEnter: () => void; onPick: (e: MapEntry) => void; resultsId: string }) {
+export function SearchBox({ value, onChange, onEnter, onDown, onPick, resultsId }: { value: string; onChange: (value: string) => void; onEnter: () => void; onDown: () => void; onPick: (e: MapEntry) => void; resultsId: string }) {
   const [loc, setLoc] = React.useState<Locate | null>(null)
   const input = React.useRef<HTMLInputElement>(null)
+  const asked = React.useRef(0)
   const locate = async () => {
-    setLoc({ busy: true })
+    const id = ++asked.current
+    const show = (next: Locate) => id === asked.current && setLoc(next)
+    show({ busy: true })
     try {
       const muni = await locateMunicipality()
       const hit = await townOf(withCheckDigit(muni))
-      setLoc(hit ? { hit } : hit === undefined ? { error: '現在地のまちは、まだ収録していません' } : { error: '現在地のまちを調べられませんでした' })
+      show(hit ? { hit } : hit === undefined ? { error: '現在地のまちは、まだ収録していません' } : { error: '現在地のまちを調べられませんでした' })
     } catch (e) {
-      setLoc(e instanceof LocateError ? { error: e.message, denied: e.denied } : { error: '現在地を取得できませんでした' })
+      show(e instanceof LocateError ? { error: e.message, denied: e.denied } : { error: '現在地を取得できませんでした' })
     }
   }
   const change = (text: string) => {
-    if (text) setLoc(null)
+    if (text) {
+      asked.current++
+      setLoc(null)
+    }
     onChange(text)
   }
   const lift = () => {
@@ -33,10 +39,13 @@ export function SearchBox({ value, onChange, onEnter, onPick, resultsId }: { val
     if (el && matchMedia(NARROW).matches) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - UNDER_HEADER })
   }
   const keyDown = (e: React.KeyboardEvent) => {
-    if (e.nativeEvent.isComposing) return
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return
     if (e.key === 'Enter' && value.trim()) {
       e.preventDefault()
       onEnter()
+    } else if (e.key === 'ArrowDown' && value.trim()) {
+      e.preventDefault()
+      onDown()
     } else if (e.key === 'Escape') change('')
   }
   return (
@@ -74,6 +83,7 @@ export function SearchBox({ value, onChange, onEnter, onPick, resultsId }: { val
           <button
             type="button"
             aria-label="現在地から選ぶ"
+            disabled={loc?.busy}
             onClick={() => void locate()}
             className="absolute top-1/2 right-2 inline-flex h-10 -translate-y-1/2 items-center gap-1 rounded-lg border bg-accent px-3 text-sm font-medium text-accent-foreground transition-colors after:absolute after:-inset-2 hover:border-primary"
           >

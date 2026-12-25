@@ -149,8 +149,9 @@ export async function jurisdictionSearchResponse(env: Env, request: Request): Pr
     const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': BROWSER_CACHE } })
     const view = async (entries: CatalogEntry[]) => (cards ? await townCards(env, entries) : entries.map(toMapEntry))
     if (codes.length) {
-      const entries = await Promise.all(codes.map((code) => loadCatalogEntry(env, code)))
-      return json(await view(entries.filter((e) => e !== null).filter(isRecorded)))
+      const all = cards ? await catalog(env) : null
+      const entries = await Promise.all(codes.map((code) => (all ? all.find((e) => e.code === code) : loadCatalogEntry(env, code))))
+      return json(await view(entries.filter((e) => e != null).filter(isRecorded)))
     }
     if (cursor !== undefined && !/^\d+$/.test(cursor)) throw new HttpError(400, 'INVALID_ARGUMENT', '続きの印が古いか、形が違います')
     const start = cursor === undefined ? 0 : Number(cursor)
