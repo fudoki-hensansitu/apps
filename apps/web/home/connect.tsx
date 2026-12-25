@@ -62,7 +62,7 @@ export function Connect() {
       </div>
     )],
     [<>いつもの AI に貼る。<br />あとは AI が案内する。</>, <Talk pose="point" ask="風土記を、あなたから使えるようにしてください…" answer="設定の画面を開いてください。何が見えますか？" />],
-    ['新しい会話で、まちのことを聞く。', <Talk pose="cheer" ask="品川区の事業評価で、廃止とされた事業は？" answer="5つあります。" note="出典 事務事業評価シート 76頁 ほか" />],
+    ['新しい会話で、まちのことを聞く。', <Talk pose="cheer" ask="品川区のR7年度の事業評価で、廃止とされた事業は？" answer="5つあります。" note="出典 事務事業評価シート 76頁 ほか" />],
   ] as const
   return (
     <section id="connect" className="scroll-mt-14 bg-accent">
