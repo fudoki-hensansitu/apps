@@ -75,9 +75,15 @@ const readRevenues = (env: Env) =>
     apiCall(env)('list_revenues', { parent: 'jurisdictions/-', page_size: 1000, ...(token ? { page_token: token } : {}) }).then((r) => ({ items: r.revenues, next_page_token: r.next_page_token }))
   )
 
-export async function countDocuments(env: Env): Promise<number> {
-  const covered = await Promise.all([readExpenditures(env), readRevenues(env), readEvaluations(env)])
-  return new Set(covered.flat().flatMap((c) => c.origins.map((o) => o.origin_id))).size
+export type Coverage = { towns: { code: string; name: string; prefecture: string; path: string }[]; documents: number }
+
+export async function loadCoverage(env: Env): Promise<Coverage> {
+  const [jurisdictions, expenditures, revenues, evaluations] = await Promise.all([readJurisdictions(env), readExpenditures(env), readRevenues(env), readEvaluations(env)])
+  const recorded = new Set(expenditures.filter((e) => e.account_name === ACCOUNT).map((e) => jurisdictionCodeOf(e.name)))
+  return {
+    towns: jurisdictions.map((j) => ({ code: jurisdictionCodeOf(j.name), name: j.display_name, prefecture: j.prefecture_name, path: jurisdictionPath(j) })).filter((t) => recorded.has(t.code)),
+    documents: new Set([...expenditures, ...revenues, ...evaluations].flatMap((c) => c.origins.map((o) => o.origin_id))).size,
+  }
 }
 
 const groupBy = <T extends { name: string }>(rows: T[]) => {

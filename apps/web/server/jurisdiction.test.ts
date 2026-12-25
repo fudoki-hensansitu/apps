@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 import { changePct, formatYen, kanChanges, reiwa, type FlowDepth, type YearTotal } from '../jurisdiction/types'
 import { fetchRoute } from './routes.testing'
 import { emptyHead, pageHead, type Head } from '../jurisdiction/html'
-import { homeEntries } from './jurisdiction-routes'
 import type { ApiCall } from './fudoki-api'
 import { jurisdictionAt, loadFlow, loadSettlementSummary, type CatalogEntry } from './jurisdiction'
 import { financeProps, hubProps, placeOf, projectsProps, resolveJurisdiction, toLatest, toProjects, toYear, townPlace } from '../pages/[prefecture]/_loader'
@@ -66,7 +65,7 @@ function fixtureApi({ code = '131148', name = '中野区', extraNodes = [] as Ro
     { name: 'jurisdictions/131016', display_name: '千代田区', slug: 'chiyoda', ...TOKYO },
     { name: 'jurisdictions/130001', display_name: '東京都', slug: 'tokyo', ...TOKYO },
   ]
-  const expenditures = [2024, 2025].flatMap((fiscal_year) => documents.map((document_kind) => ({ name: `jurisdictions/${code}/expenditures/${expenditureId(code, fiscal_year, document_kind)}`, fiscal_year, document_kind, account_name: '一般会計' })))
+  const expenditures = [2024, 2025].flatMap((fiscal_year) => documents.map((document_kind) => ({ name: `jurisdictions/${code}/expenditures/${expenditureId(code, fiscal_year, document_kind)}`, fiscal_year, document_kind, account_name: '一般会計', origins: [{ origin_id: `${document_kind}-${fiscal_year}` }] })))
   type Input = { name?: string; parent?: string; prefecture_code?: string; slug?: string; code?: string; page_size?: number; page_token?: string; document_kind?: string }
   const page = <T,>(key: string, hits: T[], { page_size = 100, page_token }: Input) => {
     const at = Number(page_token?.replace('p', '') ?? 0)
@@ -93,6 +92,7 @@ function fixtureApi({ code = '131148', name = '中野区', extraNodes = [] as Ro
     if (['list_expenditures', 'list_evaluations'].includes(op) && input.parent !== 'jurisdictions/-' && !jurisdictions.some((j) => j.name === input.parent)) return fail(404, 'NOT_FOUND', '')
     if (op === 'list_expenditures') return page('expenditures', expenditures.filter((e) => (input.parent === 'jurisdictions/-' || e.name.startsWith(`${input.parent}/`)) && (input.document_kind === undefined || e.document_kind === input.document_kind)), input)
     if (op === 'list_evaluations') return page('evaluations', [], input)
+    if (op === 'list_revenues') return page('revenues', [{ origins: [{ origin_id: 'settlement-2025' }, { origin_id: 'revenue-2025' }] }], input)
     if (op === 'search_expenditure_subjects') return search('subjects', input)
     if (op === 'search_expenditure_details') return search('details', input)
     return fail(404, 'NOT_FOUND', op)
@@ -127,7 +127,6 @@ test('formatYen は1万円未満を円、1億円未満を万円、それ以上�
 describe('自治体の個別ページ', () => {
   test('API に繋がらないときは投げて（頁は 502）、sitemap は入口・紹介・まち比べだけで答える', async () => {
     await expect(resolveJurisdiction(DOWN, '/tokyo/nakano')).rejects.toThrow()
-    await expect(homeEntries(DOWN)).rejects.toThrow()
     const sitemap = await get('/sitemap.xml', DOWN)
     expect(sitemap.status).toBe(200)
     const xml = await sitemap.text()
@@ -135,6 +134,14 @@ describe('自治体の個別ページ', () => {
     expect(xml).not.toContain('https://fudoki.dev/assistant')
     expect(xml).toContain('<loc>https://fudoki.dev/compare</loc>')
     expect(xml).toContain('<loc>https://fudoki.dev/compare/debt-per-person</loc>')
+  })
+  test('収録の数は、予算か決算のある自治体と、重ねて数えない出典で答え、読めなければ数を出さない', async () => {
+    const res = await get('/data/coverage.json')
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ towns: [{ code: '131148', name: '中野区', prefecture: '東京都', path: '/tokyo/nakano' }], documents: 3 })
+    const down = await get('/data/coverage.json', DOWN)
+    expect(down.status).toBe(502)
+    expect(down.headers.get('Cache-Control')).toBe('no-store')
   })
   test.each([[['settlement']], [['initial']]])('ほかの自治体には、予算か決算を収録している自治体だけを並べる（%s）', async (documents) => {
     const recorded: Env = { ...env, ...fixtureApi({ documents }) }
