@@ -11,8 +11,7 @@ const MARK_ICON: Record<string, (p: { className?: string }) => React.ReactNode> 
 }
 
 export const yenText = (y: number) => yenParts(y).join('')
-export const r = (y: number) => `R${y - 2018}`
-export const projectHref = (base: string, id: string) => `${base}/${SCREENS.projects.slug}/${encodeURIComponent(id)}`
+export const projectHref = (base: string, id: string, year?: number) => `${base}/${SCREENS.projects.slug}/${encodeURIComponent(id)}${year === undefined ? '' : `?year=${year}`}`
 
 export function Mark({ kind, label, className = 'size-6' }: { kind: string; label?: string; className?: string }) {
   const I = MARK_ICON[kind]

@@ -9,17 +9,17 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-table'
 import { cn } from '@/lib/utils'
 import { useDock } from '../dock'
-import { appPageYears, SCREENS, screenPath, type PageData } from '../types'
+import { appPageYears, reiwa, SCREENS, screenPath, type PageData } from '../types'
 import { listKey, listPage, type ListQuery } from '../app/api'
 import { yearView, type Proj, type Snapshot, type YearView } from '../app/data'
-import { Infinite, LoadFailed, Mark, ProjectLink, RowsSkeleton, projectHref, r, yenText } from '../app/parts'
+import { Infinite, LoadFailed, Mark, ProjectLink, RowsSkeleton, projectHref, yenText } from '../app/parts'
 import { ClientSuspense, FAILED, type Resources } from '../app/resource'
 import { Reload, TownFrame, useTown } from '../app/town'
 import { leaveList } from '../project/trail'
 
 export type ProjectsProps = { data: PageData; year: number; snapshot?: Snapshot; sitekey: string }
 
-type ListCtx = { v: YearView; res: Resources; base: string; openProject: (id: string) => void }
+type ListCtx = { v: YearView; res: Resources; base: string; openProject: (id: string, at: number) => void }
 const List = React.createContext<ListCtx>(null!)
 const useList = () => React.useContext(List)
 
@@ -51,8 +51,8 @@ export function ProjectsScreen({ data, year, snapshot, sitekey }: ProjectsProps)
   }, [idle, query, filter])
   const v = React.useMemo(() => (snapshot?.years[year] ? yearView(snapshot) : undefined), [snapshot, year])
   if (!snapshot) return <Reload />
-  const openProject = (id: string) => {
-    const href = projectHref(data.path, id)
+  const openProject = (id: string, at: number) => {
+    const href = projectHref(data.path, id, at)
     leaveList(data.path, href)
     void router.visit(href)
   }
@@ -122,7 +122,7 @@ function ProjectNameCell({ p }: { p: Proj }) {
 function ProjectTable({ rows, ended }: { rows: Proj[]; ended?: boolean }) {
   const { v, openProject } = useList()
   const by = ended ? v.year - 1 : v.year
-  const amount = `${r(by)} ${v.label(by)}`
+  const amount = `${reiwa(by)} ${v.label(by)}`
   const graded = rows.some((p) => 'grade' in p && p.grade)
   const columns = React.useMemo(() => projectColumn.columns([
     projectColumn.accessor('rank', { header: () => <span className="sr-only">順位</span>, cell: (c) => c.getValue(), meta: { className: 'w-8 pr-0 text-right tabular-nums' } }),
@@ -150,7 +150,7 @@ function ProjectTable({ rows, ended }: { rows: Proj[]; ended?: boolean }) {
         {table.getRowModel().rows.map((row) => {
           const moku = row.original.id.startsWith('moku:')
           return (
-            <TableRow key={row.id} onClick={moku ? undefined : () => openProject(row.original.id)} className={moku ? 'hover:bg-transparent' : 'cursor-pointer hover:bg-card'}>
+            <TableRow key={row.id} onClick={moku ? undefined : () => openProject(row.original.id, by)} className={moku ? 'hover:bg-transparent' : 'cursor-pointer hover:bg-card'}>
               {row.getAllCells().map((cell) => (
                 <TableCell key={cell.id} className={cn('py-3', cls(cell.column.columnDef.meta))}>
                   <table.FlexRender cell={cell} />
