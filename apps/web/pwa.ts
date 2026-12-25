@@ -3,7 +3,7 @@ import { BACKGROUND_DARK, BACKGROUND_LIGHT } from './tokens'
 export const MANIFEST = JSON.stringify({
   id: '/',
   name: `${FISCAL.name} — ${FISCAL.tagline}｜風土記`,
-  short_name: '町の家計簿',
+  short_name: 'まちの家計簿',
   description: FISCAL.description,
   lang: 'ja',
   start_url: '/fiscal',

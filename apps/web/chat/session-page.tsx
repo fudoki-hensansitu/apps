@@ -13,7 +13,7 @@ function Expired() {
     <div className="mx-auto flex h-dvh max-w-xl flex-col items-center justify-center gap-4 px-4 text-center">
       <p>この会話はこのブラウザに残っていないか、期限が切れました。最初から聞き直してください。</p>
       <Button variant="link" size="inline" nativeButton={false} render={<Link href="/fiscal" />}>
-        町の家計簿へ
+        まちの家計簿へ
       </Button>
     </div>
   )
