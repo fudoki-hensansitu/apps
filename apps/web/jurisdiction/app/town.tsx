@@ -122,7 +122,7 @@ export function EmptyTown({ entry, neighbors }: { entry: { name: string }; neigh
   return (
     <main className="j-static">
       <Title size="h1">{entry.name}</Title>
-      <p>この自治体の決算は、風土記にまだ収録されていません。</p>
+      <p>この自治体の予算と決算は、風土記にまだ収録されていません。</p>
       {neighbors.length ? (
         <>
           <Title size="h2" className="mt-8">同じ都道府県で収録している自治体</Title>

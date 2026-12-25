@@ -133,13 +133,23 @@ describe('自治体の個別ページ', () => {
     expect(xml).toContain('<loc>https://fudoki.dev/compare</loc>')
     expect(xml).toContain('<loc>https://fudoki.dev/compare/debt-per-person</loc>')
   })
-  test('ほかの自治体には、決算を収録している自治体だけを並べる', async () => {
-    const empty = await resolveJurisdiction(env, '/tokyo/chiyoda')
+  test.each([[['settlement']], [['initial']]])('ほかの自治体には、予算か決算を収録している自治体だけを並べる（%s）', async (documents) => {
+    const recorded: Env = { ...env, ...fixtureApi({ documents }) }
+    const empty = await resolveJurisdiction(recorded, '/tokyo/chiyoda')
     expect(empty?.kind).toBe('empty')
     expect((empty as { neighbors: { name: string }[] }).neighbors.map((n) => n.name)).toEqual(['中野区'])
-    const nakano = await view('/tokyo/nakano')
+    const nakano = await view('/tokyo/nakano', recorded)
     expect(nakano.neighbors).toEqual([])
     expect(nakano.prefecturePath).toBeNull()
+  })
+  test('頁に出す年度は、予算と決算のどちらかがある新しい3年度で、決算があれば決算の年度とする', () => {
+    expect(appYears({ initialYears: [2024, 2025, 2026], settlementYears: [2025] })).toEqual([
+      { year: 2026, kind: 'initial' },
+      { year: 2025, kind: 'settlement' },
+      { year: 2024, kind: 'initial' },
+    ])
+    expect(appYears({ initialYears: [2026], settlementYears: [] })).toEqual([{ year: 2026, kind: 'initial' }])
+    expect(appYears({ initialYears: [], settlementYears: [] })).toEqual([])
   })
 })
 
@@ -212,6 +222,13 @@ describe('自治体の検索（/api/jurisdictions）', () => {
     expect((await get('/api/jurisdictions?q=中野')).status).toBe(400)
     expect((await get('/api/jurisdictions?name=中野', API)).status).toBe(503)
   })
+  test('予算だけの自治体も、検索と sitemap に出る', async () => {
+    const budgetOnly: Env = { ...env, ...fixtureApi({ documents: ['initial'] }) }
+    expect(((await (await get('/api/jurisdictions?name=中野', budgetOnly)).json()) as { entries: { name: string }[] }).entries.map((h) => h.name)).toEqual(['中野区'])
+    const xml = await (await get('/sitemap.xml', budgetOnly)).text()
+    expect(xml).toContain('<loc>https://fudoki.dev/tokyo/nakano/2025/budget</loc>')
+    expect(xml).not.toContain('/tokyo/nakano/2025/settlement')
+  })
 })
 
 describe('事業の読み込み（/api/projects）', () => {
@@ -278,6 +295,7 @@ describe('町の頁の URL の振り分け', () => {
     return place.year === undefined ? ok(await hubProps(c, place.path)) : toYear(c, place)
   })
   const settledOnly: Env = { ...fixtureApi(), VIEW_RATE_LIMIT: env.VIEW_RATE_LIMIT }
+  const budgetOnly: Env = { ...fixtureApi({ documents: ['initial'] }), VIEW_RATE_LIMIT: env.VIEW_RATE_LIMIT }
   const withBudget: Env = { ...fixtureApi({ documents: ['initial', 'settlement'] }), VIEW_RATE_LIMIT: env.VIEW_RATE_LIMIT }
   const open = async (path: string, e: Env) => {
     const res = await town.request(`https://fudoki.dev${path}`, {}, e)
@@ -289,6 +307,13 @@ describe('町の頁の URL の振り分け', () => {
     ['/tokyo/nakano/projects', withBudget, '301 /tokyo/nakano/2025/projects'],
     ['/tokyo/nakano/2025', withBudget, '301 /tokyo/nakano/2025/budget'],
     ['/tokyo/nakano/2025', settledOnly, '301 /tokyo/nakano/2025/settlement'],
+    ['/tokyo/nakano', budgetOnly, '200'],
+    ['/tokyo/nakano/finance', budgetOnly, '200'],
+    ['/tokyo/nakano/2025', budgetOnly, '301 /tokyo/nakano/2025/budget'],
+    ['/tokyo/nakano/budget', budgetOnly, '301 /tokyo/nakano/2025/budget'],
+    ['/tokyo/nakano/settlement', budgetOnly, '301 /tokyo/nakano/2025/settlement'],
+    ['/tokyo/nakano/projects', budgetOnly, '301 /tokyo/nakano/2025/projects'],
+    ['/tokyo/chiyoda/budget', budgetOnly, '404'],
     ['/tokyo/nakano/fields/other', withBudget, '301 /tokyo/nakano/2025/projects'],
     ['/tokyo/nakano/2024/fields/other', withBudget, '301 /tokyo/nakano/2024/projects'],
     ['/tokyo/nakano/2025/finance', withBudget, '404'],
