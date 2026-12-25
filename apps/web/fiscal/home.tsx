@@ -106,7 +106,7 @@ export function Home({ prefectures, featured }: HomeProps) {
         <div className={`${WIDE} py-8 sm:pt-12 sm:pb-14`}>
           <Title size="section" as="h1">{FISCAL.name}</Title>
           <p className="mt-2 text-base">{FISCAL.description}</p>
-          {loaded ? <SearchBox value={q} onChange={type} onEnter={() => setEntering(true)} onDown={() => results.current?.querySelector('a')?.focus()} onPick={(e) => void visit(e.path)} resultsId={RESULTS} /> : null}
+          {loaded ? <SearchBox value={q} onChange={type} onEnter={() => setEntering(true)} onDown={() => results.current?.querySelector<HTMLElement>('li a')?.focus()} onPick={(e) => void visit(e.path)} resultsId={RESULTS} /> : null}
         </div>
       </div>
       <div id={RESULTS} ref={results}>
