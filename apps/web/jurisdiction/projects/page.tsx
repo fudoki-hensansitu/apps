@@ -29,10 +29,8 @@ export function ProjectsScreen({ data, year, snapshot, sitekey }: ProjectsProps)
   const router = useRouter()
   const idle = useNavigation().state === 'idle'
   const years = React.useMemo(() => appPageYears(data), [data])
-  const [filter, setFilterState] = React.useState('all')
-  const [query, setQueryState] = React.useState('')
-  const setFilter = (f: string) => React.startTransition(() => setFilterState(f))
-  const setQuery = (x: string) => React.startTransition(() => setQueryState(x))
+  const [filter, setFilter] = React.useState('all')
+  const [query, setQuery] = React.useState('')
   React.useEffect(() => {
     if (!idle) return
     const q = new URLSearchParams(location.search)
@@ -100,8 +98,13 @@ function Paged<T, P extends { rows: T[]; next: string | null }>({ k, first, next
 }
 
 
-function ProjectList({ q, empty }: { q: ListQuery; empty: React.ReactNode }) {
-  return <Paged k={listKey(q)} first={() => listPage(q)} next={(t) => listPage(q, t)} list={(rows: Proj[]) => (rows.length ? <ProjectTable rows={rows} ended={q.filter === 'ended'} /> : empty)} />
+function ProjectList({ q, pending, empty }: { q: ListQuery; pending: boolean; empty: React.ReactNode }) {
+  const table = (rows: Proj[]) => (
+    <div aria-busy={pending} className={cn('transition-opacity duration-150 motion-reduce:transition-none', pending && 'opacity-50')}>
+      <ProjectTable rows={rows} ended={q.filter === 'ended'} />
+    </div>
+  )
+  return <Paged k={listKey(q)} first={() => listPage(q)} next={(t) => listPage(q, t)} list={(rows: Proj[]) => (rows.length ? table(rows) : empty)} />
 }
 
 const projectFeatures = tableFeatures({})
@@ -172,17 +175,10 @@ const KINDS = [
 ] as const
 
 function KindFilter({ filter, setFilter }: { filter: string; setFilter: (f: string) => void }) {
-  const [value, setValue] = React.useState(filter)
-  React.useEffect(() => setValue(filter), [filter])
-  const pick = (id: string | undefined) => {
-    if (!id) return
-    setValue(id)
-    setFilter(id)
-  }
   return (
     <div className="flex shrink-0 items-center gap-3">
       <FunnelIcon className="size-5 shrink-0 text-primary" aria-hidden="true" />
-      <ToggleGroup aria-label="事業を絞り込む" variant="filter" size="filter" value={[value]} onValueChange={(x) => pick(x[0] as string | undefined)}>
+      <ToggleGroup aria-label="事業を絞り込む" variant="filter" size="filter" value={[filter]} onValueChange={(x) => x[0] && setFilter(x[0])}>
         {KINDS.map((k) => <ToggleGroupItem key={k.id} value={k.id}>{k.label}</ToggleGroupItem>)}
       </ToggleGroup>
     </div>
@@ -224,17 +220,23 @@ function ProjectsTab({ filter: picked, setFilter, q, setQ }: { filter: string; s
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setQ(t.trim()), t ? 300 : 0)
   }
-  const kind = KINDS.find((k) => k.id === filter && k.note)
-  const empty = <NoProjects q={q} kind={kind?.label ?? null} clearText={() => onText('')} clearKind={() => setFilter('all')} />
+  const shownKind = React.useDeferredValue(picked)
+  const shownText = React.useDeferredValue(q)
+  const queryOf = (f: string, t: string) => v.query((v.comparable ? f : 'all') as ListQuery['filter'], t ? { q: t } : {})
+  const wanted = queryOf(picked, text.trim())
+  const shown = queryOf(shownKind, shownText)
+  const pending = !!v.hasProjects && listKey(wanted) !== listKey(shown) && !res.peek(listKey(wanted))
+  const kindOf = (f: string) => KINDS.find((k) => k.id === f && k.note)
+  const kind = kindOf(filter)
+  const empty = <NoProjects q={v.hasProjects ? shownText : q} kind={kindOf(v.hasProjects ? shown.filter : filter)?.label ?? null} clearText={() => onText('')} clearKind={() => setFilter('all')} />
   const body = () => {
     if (!v.hasProjects) {
       const moku = v.mokuRows.filter((p) => !q || p.name.includes(q))
       return moku.length ? <Infinite items={moku} list={(rows) => <ProjectTable rows={rows} />} /> : empty
     }
-    const list = v.query(filter as ListQuery['filter'], q ? { q } : {})
     return (
-      <ClientSuspense fallback={<RowsSkeleton />} ready={!!res.peek(listKey(list))}>
-        <ProjectList q={list} empty={empty} />
+      <ClientSuspense fallback={<RowsSkeleton />} ready={!!res.peek(listKey(shown))}>
+        <ProjectList q={shown} pending={pending} empty={pending ? <RowsSkeleton /> : empty} />
       </ClientSuspense>
     )
   }
