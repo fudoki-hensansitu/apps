@@ -348,9 +348,9 @@ export async function loadSettlementSummary(env: Env, code: string, year: number
   return { year, yen: sumYen(kan), kan: largestFirst(kan) }
 }
 
-export const recentYears = (years: number[]) => {
-  const latest = years.at(-1)
-  return latest === undefined ? [] : years.filter((year) => year >= latest - MAX_YEARS + 1)
+export const shownSettlementYears = (settlementYears: number[]) => {
+  const latest = settlementYears.at(-1)
+  return latest === undefined ? [] : settlementYears.filter((year) => year >= latest - MAX_YEARS + 1)
 }
 
 export function pageBase(entry: CatalogEntry): Omit<PageData, 'prefectureLogo' | 'emblem' | 'neighbors'> | null {
@@ -363,8 +363,8 @@ export function pageBase(entry: CatalogEntry): Omit<PageData, 'prefectureLogo' |
     prefecture: entry.prefecture,
     officialUrl: entry.officialUrl,
     population: entry.population,
-    settlementYears: recentYears(entry.settlementYears),
-    initialYears: recentYears(entry.initialYears),
+    settlementYears: shownSettlementYears(entry.settlementYears),
+    initialYears: entry.initialYears,
   }
 }
 

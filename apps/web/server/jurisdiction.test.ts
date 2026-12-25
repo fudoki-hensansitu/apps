@@ -64,7 +64,7 @@ function fixtureApi({ code = '131148', name = '中野区', extraNodes = [] as Ro
     { name: 'jurisdictions/130001', display_name: '東京都', slug: 'tokyo', ...TOKYO },
   ]
   const expenditures = [2024, 2025].flatMap((fiscal_year) => documents.map((document_kind) => ({ name: `jurisdictions/${code}/expenditures/${expenditureId(code, fiscal_year, document_kind)}`, fiscal_year, document_kind, account_name: '一般会計' })))
-  type Input = { name?: string; parent?: string; prefecture_code?: string; slug?: string; code?: string; page_size?: number; page_token?: string }
+  type Input = { name?: string; parent?: string; prefecture_code?: string; slug?: string; code?: string; page_size?: number; page_token?: string; document_kind?: string }
   const page = <T,>(key: string, hits: T[], { page_size = 100, page_token }: Input) => {
     const at = Number(page_token?.replace('p', '') ?? 0)
     return { ok: true as const, value: { [key]: hits.slice(at, at + page_size), next_page_token: at + page_size < hits.length ? `p${at + page_size}` : null } }
@@ -88,7 +88,7 @@ function fixtureApi({ code = '131148', name = '中野区', extraNodes = [] as Ro
       return j ? { ok: true, value: j } : fail(404, 'NOT_FOUND', '')
     }
     if (['list_expenditures', 'list_evaluations'].includes(op) && input.parent !== 'jurisdictions/-' && !jurisdictions.some((j) => j.name === input.parent)) return fail(404, 'NOT_FOUND', '')
-    if (op === 'list_expenditures') return page('expenditures', expenditures.filter((e) => input.parent === 'jurisdictions/-' || e.name.startsWith(`${input.parent}/`)), input)
+    if (op === 'list_expenditures') return page('expenditures', expenditures.filter((e) => (input.parent === 'jurisdictions/-' || e.name.startsWith(`${input.parent}/`)) && (input.document_kind === undefined || e.document_kind === input.document_kind)), input)
     if (op === 'list_evaluations') return page('evaluations', [], input)
     if (op === 'search_expenditure_subjects') return search('subjects', input)
     if (op === 'search_expenditure_details') return search('details', input)
@@ -148,6 +148,7 @@ describe('自治体の個別ページ', () => {
       { year: 2025, kind: 'settlement' },
       { year: 2024, kind: 'initial' },
     ])
+    expect(appYears({ initialYears: [2019, 2025], settlementYears: [2018] }).map((y) => y.year)).toEqual([2025, 2019, 2018])
     expect(appYears({ initialYears: [2026], settlementYears: [] })).toEqual([{ year: 2026, kind: 'initial' }])
     expect(appYears({ initialYears: [], settlementYears: [] })).toEqual([])
   })

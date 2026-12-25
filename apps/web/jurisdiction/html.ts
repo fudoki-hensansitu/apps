@@ -62,7 +62,7 @@ function pageDescription(d: PageData, year: number, { tab }: Section, opened?: O
 
 function datasetName(d: PageData, year: number, latest: boolean, opened?: Opened): string {
   if (latest) {
-    const budget = d.headline?.budget?.year
+    const budget = d.initialYears.at(-1)
     const settled = d.settlementYears.at(-1)
     const docs = [...(budget === undefined ? [] : [`${reiwaFull(budget)}当初予算`]), ...(settled === undefined ? [] : [`${reiwaFull(settled)}決算`])]
     return `${d.name}の歳出（${[...docs, '一般会計'].join('・')}）`
@@ -82,13 +82,12 @@ export function pageHead(d: PageData, year: number, section: Section, opened?: O
   if (doc && !hasDocument(d, year, doc))
     return head(title, `${d.name}の${reiwaFull(year)}${doc === 'initial' ? '当初予算' : '決算'}はまだ収録していません。`, canonical, { meta: [{ name: 'robots', content: 'noindex' }] })
   const description = pageDescription(d, year, section, opened)
-  const lastYear = d.headline?.budget?.year ?? d.settlementYears.at(-1) ?? year
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'Dataset',
     name: datasetName(d, year, latest, opened),
     keywords: [...(d.settlementYears.length ? [`${d.name} 決算`] : []), ...(d.initialYears.length ? [`${d.name} 予算`] : []), '歳出', '一般会計'],
-    temporalCoverage: latest ? `${Math.min(...d.settlementYears, ...years)}-04-01/${lastYear + 1}-03-31` : `${year}-04-01/${year + 1}-03-31`,
+    temporalCoverage: latest ? `${Math.min(...d.settlementYears, ...years)}-04-01/${year + 1}-03-31` : `${year}-04-01/${year + 1}-03-31`,
     description,
     url: canonical,
     inLanguage: 'ja',
