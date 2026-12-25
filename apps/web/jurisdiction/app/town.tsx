@@ -84,7 +84,7 @@ export function YearMenu({ years, current, onChange }: { years: number[]; curren
       <DropdownMenuContent align="end" className="w-auto">
         <DropdownMenuRadioGroup value={String(current)} onValueChange={(v) => onChange(Number(v))}>
           {years.map((y) => (
-            <DropdownMenuRadioItem key={y} value={String(y)}>{reiwa(y)}</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem key={y} value={String(y)} closeOnClick>{reiwa(y)}</DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
