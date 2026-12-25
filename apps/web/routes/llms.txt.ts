@@ -10,6 +10,7 @@ const TEXT = `# 風土記
 
 ## Docs
 
+- [AI に繋ぐ手順](${DOCS}/start.md): ChatGPT・Claude などから風土記を使えるようにする
 - [風土記 Docs の llms.txt](${DOCS}/llms.txt): MCP・REST の使い方と、データの読み方の一覧
 - [MCP サーバー](${DOCS}/mcp): AI クライアントに登録して、自治体の歳出・事業評価・予算案を引く
 - [REST API](${DOCS}/rest): https://api.fudoki.dev に JSON で問い合わせる

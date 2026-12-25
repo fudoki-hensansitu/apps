@@ -119,7 +119,7 @@ export function Hero({ documents }: { documents: number | null }) {
             <p className="short-hide text-sm text-(--town-soft)">β版{documents ? ` · 自治体の資料 ${documents.toLocaleString('ja-JP')}件を収録` : null}</p>
             <h1 className="town-big mt-3 font-semibold">自治体のデータを<br /><span className="text-(--town-gold)">AI</span> に繋ぐ。</h1>
             <p className="town-lead mt-4 max-w-5xl break-keep md:mt-5">自治体ごとに<wbr />ばらばらのデータを、<wbr />AI&nbsp;が読める形に。<br />予算・決算・<wbr />事業評価・<wbr />議会を、<wbr />出典つきで<wbr />調べられます。</p>
-            <div className="mt-4 md:mt-6"><PromptBar /></div>
+            <div className="mt-6 md:mt-8"><PromptBar /></div>
           </div>
           <div aria-hidden={!job} inert={!job} className={cn('absolute inset-x-6 top-20 transition-opacity duration-200 md:inset-x-10 md:top-28', !job && 'opacity-0')}>
             {JOBS.map((j, i) => (
