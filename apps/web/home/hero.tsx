@@ -48,7 +48,7 @@ const Tag = ({ job, on, off }: { job: Job; on: boolean; off: boolean }) => (
   </span>
 )
 
-export function Hero({ documents }: { documents: number | null }) {
+export function Hero({ documents }: { documents: number }) {
   const track = useRef<HTMLElement>(null)
   const strip = useRef<HTMLDivElement>(null)
   const near = useRef<HTMLDivElement>(null)
@@ -116,7 +116,7 @@ export function Hero({ documents }: { documents: number | null }) {
       <div className={cn('flex h-svh min-h-[36rem] flex-col overflow-hidden bg-(--town-sky) text-(--town-paper)', !still && 'sticky top-0')}>
         <div className="relative z-10 mx-auto w-full max-w-[1360px] px-6 pt-20 md:px-10 md:pt-24">
           <div inert={!!job} className={cn('transition-opacity duration-200', job && 'opacity-0')}>
-            <p className="short-hide text-sm text-(--town-soft)">β版{documents ? ` · 自治体の資料 ${documents.toLocaleString('ja-JP')}件を収録` : null}</p>
+            <p className="short-hide text-sm text-(--town-soft)">β版 · 自治体の資料 {documents.toLocaleString('ja-JP')}件を収録</p>
             <h1 className="town-big mt-3 font-semibold">自治体のデータを<br /><span className="text-(--town-gold)">AI</span> に繋ぐ。</h1>
             <p className="town-lead mt-4 max-w-5xl break-keep md:mt-5">自治体ごとに<wbr />ばらばらのデータを、<wbr />AI&nbsp;が読める形に。<br />予算・決算・<wbr />事業評価・<wbr />議会を、<wbr />出典つきで<wbr />調べられます。</p>
             <div className="mt-6 md:mt-8"><PromptBar /></div>

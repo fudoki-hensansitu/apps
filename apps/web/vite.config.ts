@@ -4,6 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import { voidPlugin } from 'void'
+import { coverage } from './home/coverage-build.ts'
 import { API_ORIGIN, API_RELAY_PATH } from './server/api-origin.ts'
 
 const PREVIEW_DOMAIN = 'fudoki.dev'
@@ -53,7 +54,7 @@ const apiRelay = (): Plugin => ({
 })
 
 export default defineConfig({
-  plugins: [apiRelay(), voidPlugin(), voidReact(), tailwindcss(), previewDomains()],
+  plugins: [apiRelay(), coverage(), voidPlugin(), voidReact(), tailwindcss(), previewDomains()],
   resolve: { alias: { '@': fileURLToPath(new URL('./chat', import.meta.url)) } },
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
 })
