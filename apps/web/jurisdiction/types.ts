@@ -162,13 +162,6 @@ export const DOC_SCREENS = SCREEN_KEYS.filter((s) => SCREENS[s].doc)
 export const screenPath = (town: string, screen: Screen, year: number | string) => `${town}/${SCREENS[screen].yearly ? `${year}/` : ''}${SCREENS[screen].slug}`
 export const hasDocument = (d: DocumentYears, year: number, kind: 'initial' | 'settlement') => (kind === 'initial' ? d.initialYears : d.settlementYears).includes(year)
 
-export const currentFiscalYear = (now = new Date()) => (now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1)
-
-export function yearName(year: number, now = new Date()): string {
-  const diff = currentFiscalYear(now) - year
-  return diff === 0 ? '今年度' : diff === 1 ? '昨年度' : diff === 2 ? '一昨年度' : diff === -1 ? '来年度' : reiwa(year)
-}
-
 export const reiwa = (year: number) => (year >= 2019 ? `R${year - 2018}年度` : `${year}年度`)
 
 export function formatYen(yen: number): string {

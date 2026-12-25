@@ -14,7 +14,7 @@ import { RequestTown } from '../../nav/request-town'
 import { BackTitle } from '../back-title'
 import { YearPicker } from '../year-picker'
 import { useDock } from '../dock'
-import { reiwa, yearName, type PageData } from '../types'
+import { reiwa, type PageData } from '../types'
 import type { Snapshot } from './data'
 import { resourcesOf } from './resource'
 import '../jurisdiction.css'
@@ -74,17 +74,17 @@ export function TownFrame({ data, title, year, actions, children }: { data: Pick
   )
 }
 
-export function YearMenu({ years, current, onChange, label = yearName(current) }: { years: number[]; current: number; onChange: (y: number) => void; label?: React.ReactNode }) {
+export function YearMenu({ years, current, onChange }: { years: number[]; current: number; onChange: (y: number) => void }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger data-on className={filterTrigger}>
-        {label}
+        {reiwa(current)}
         <CaretDownIcon className="size-3.5 shrink-0" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-auto">
         <DropdownMenuRadioGroup value={String(current)} onValueChange={(v) => onChange(Number(v))}>
           {years.map((y) => (
-            <DropdownMenuRadioItem key={y} value={String(y)}>{yearName(y)}（{reiwa(y).replace(/年度$/, '')}）</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem key={y} value={String(y)}>{reiwa(y)}</DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>

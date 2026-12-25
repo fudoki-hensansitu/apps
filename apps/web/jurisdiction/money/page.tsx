@@ -10,8 +10,7 @@ import { cn } from '@/lib/utils'
 import { RequestTown } from '../../nav/request-town'
 import { FlowTable, openedAt, type Expanded, type Jump } from '../flow-table'
 import { useDock } from '../dock'
-import { reiwaFull } from '../html'
-import { appPageYears, DOC_SCREENS, hasDocument, reiwa, SCREENS, screenPath, yearName, type Drill, type Moku, type MokuBreakdowns, type PageData, type PageFlow, type Screen } from '../types'
+import { appPageYears, DOC_SCREENS, hasDocument, reiwa, SCREENS, screenPath, type Drill, type Moku, type MokuBreakdowns, type PageData, type PageFlow, type Screen } from '../types'
 import { projectLinks } from '../app/api'
 import type { AccountTotal, Snapshot } from '../app/data'
 import { taxPerResident } from '../app/income-flow-data'
@@ -48,8 +47,6 @@ export function MoneyScreen({ data, year, phase, snapshot, flow, setsu, sitekey 
     if (account !== GENERAL) q.set('account', account)
     move(hrefOf(year) + (q.size ? `?${q}` : ''))
   }
-  const short = reiwa(year).replace(/年度$/, '')
-  const named = yearName(year)
   return (
     <TownFrame
       data={data}
@@ -61,7 +58,7 @@ export function MoneyScreen({ data, year, phase, snapshot, flow, setsu, sitekey 
               <PlainLink key={s} href={hrefOf(year, s)} aria-current={s === TAB_OF[phase] ? 'page' : undefined} className={cn(toggleVariants({ variant: 'pill', size: 'pill' }), s !== TAB_OF[phase] && 'text-secondary-foreground', 'no-underline md:px-4')}>{SCREENS[s].label}</PlainLink>
             ))}
           </nav>
-          <YearMenu years={years} current={year} onChange={(y) => { if (y !== year) move(hrefOf(y)) }} label={<><span className="md:hidden">{short}</span><span className="max-md:hidden">{named === reiwa(year) ? named : `${named}（${short}）`}</span></>} />
+          <YearMenu years={years} current={year} onChange={(y) => { if (y !== year) move(hrefOf(y)) }} />
         </>
       }
     >
@@ -70,10 +67,10 @@ export function MoneyScreen({ data, year, phase, snapshot, flow, setsu, sitekey 
           <MoneyBody key={`${year}-${phase}`} phase={phase} year={year} snapshot={snapshot} res={res} page={data} flow={flow} flowFailed={!flow && navigation.state === 'idle'} pickAccount={pickAccount} setsu={setsu} />
         ) : (
           <Empty className="flex-none rounded-2xl border border-solid border-border px-4 py-12">
-            <p className="text-base font-semibold">{reiwaFull(year)}の{label}はまだ収録していません</p>
+            <p className="text-base font-semibold">{reiwa(year)}の{label}はまだ収録していません</p>
             {phase === 'settlement' ? <p className="text-sm text-muted-foreground">決算は年度が終わったあとに公開されます</p> : null}
             {nearby !== undefined ? (
-              <Button nativeButton={false} render={<PlainLink href={hrefOf(nearby)} />} className="h-11 rounded-full px-5 no-underline">{reiwaFull(nearby)}の{label}を見る</Button>
+              <Button nativeButton={false} render={<PlainLink href={hrefOf(nearby)} />} className="h-11 rounded-full px-5 no-underline">{reiwa(nearby)}の{label}を見る</Button>
             ) : null}
             <RequestTown className="text-sm text-muted-foreground">{label}の収録をリクエストする</RequestTown>
           </Empty>
@@ -201,7 +198,7 @@ function Breakdown({ flow, total, pop, page }: { flow: PageFlow; total: number; 
   const allMoku = React.useMemo(() => [...flow.drills.flatMap((k) => k.kou.flatMap((o) => o.moku)), ...flow.loose], [flow])
   const openProject = (id: string) => {
     forgetList()
-    void router.visit(projectHref(page.path, id))
+    void router.visit(projectHref(page.path, id, flow.year))
   }
   const project = React.useMemo(() => ({ href: (id: string) => projectHref(page.path, id), open: openProject, load: (detailIds: string[]) => projectLinks(page.code, flow.year, flow.phase, detailIds) }), [page.path, page.code, flow.year, flow.phase])
   const active = selected[side]
