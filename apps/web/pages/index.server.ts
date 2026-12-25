@@ -1,7 +1,6 @@
 import { defineHandler, defineHead } from 'void'
 import type { LandingProps } from '../home/landing'
-import { countDocuments } from '../server/jurisdiction'
-import { homeEntries } from '../server/jurisdiction-routes'
+import { loadCoverage } from '../server/jurisdiction'
 import { INTRO } from '../nav/links'
 import type { Env } from '../server/env'
 
@@ -14,13 +13,10 @@ const TITLE = '風土記 — 自治体のデータを AI に繋ぐ'
 
 export const loader = defineHandler<Props>(async (c) => {
   c.header('Cache-Control', 'public, max-age=300')
-  const env = c.env as unknown as Env
-  const fail = <T,>(empty: T) => () => {
+  return loadCoverage(c.env as unknown as Env).catch(() => {
     c.header('Cache-Control', 'no-store')
-    return empty
-  }
-  const [towns, documents] = await Promise.all([homeEntries(env).catch(fail([])), countDocuments(env).catch(fail(null))])
-  return { towns: towns.map((t) => ({ code: t.code, name: t.name, prefecture: t.prefecture, path: t.path })), documents }
+    return { towns: [], documents: null }
+  })
 })
 
 export const head = defineHead<Props>(() => ({

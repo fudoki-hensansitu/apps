@@ -4,13 +4,14 @@ import { isRecorded, jurisdictionKind, largestFirst, type PageData } from '../ju
 import { assetPath, EMBLEMS } from '../jurisdiction/emblems'
 import { clientIp, errorResponse, HttpError, rateLimit } from './http'
 import { VIEW_RATE_LIMIT } from './limits'
+import { logError } from './log'
 import type { Env, Fetcher, RateLimiter } from './env'
 import type { OgInput } from './og'
 import type { ReceiptOgInput } from './og-receipt'
 import { yearView } from '../jurisdiction/app/data'
 import { perHeadParts } from '../fiscal/per-head'
 import { appYears, loadYearSnapshot } from './app-data'
-import { loadCatalog, loadCatalogEntry, loadProjectIdsByDetail, loadSettlementSummary, type CatalogEntry } from './jurisdiction'
+import { loadCatalog, loadCatalogEntry, loadCoverage, loadProjectIdsByDetail, loadSettlementSummary, type CatalogEntry } from './jurisdiction'
 import { idOf, parentOf } from '../resource-name'
 import { apiCall, FudokiApiError } from './fudoki-api'
 import { townCards } from './town-cards'
@@ -26,12 +27,6 @@ export const catalog = (env: Env) => {
   catalogMemo.set(env, { at: Date.now(), p })
   p.catch(() => catalogMemo.get(env)?.p === p && catalogMemo.delete(env))
   return p
-}
-
-export async function homeEntries(env: Env): Promise<MapEntry[]> {
-  return (await catalog(env))
-    .filter(isRecorded)
-    .map(toMapEntry)
 }
 
 export const pageYearsOf = (e: CatalogEntry): number[] => appYears(e).map((y) => y.year)
@@ -79,6 +74,15 @@ export async function sitemapResponse(env: Env): Promise<Response> {
     return new Response(sitemapXml(await catalog(env), pageYearsOf), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' } })
   } catch {
     return new Response(sitemapXml([]), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-store' } })
+  }
+}
+
+export async function coverageResponse(env: Env): Promise<Response> {
+  try {
+    return new Response(JSON.stringify(await loadCoverage(env)), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } })
+  } catch (e) {
+    logError(e)
+    return errorResponse(new HttpError(502, 'UNAVAILABLE', '風土記の API に繋がりませんでした'))
   }
 }
 
