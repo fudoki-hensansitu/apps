@@ -7,7 +7,6 @@ import { Logo } from '../nav/brand'
 import { FEEDBACK } from '../nav/feedback'
 import { DOCS, FISCAL, PLATFORM } from '../nav/links'
 import { Ask } from './ask'
-import { Connect } from './connect'
 import { ConnectBar } from './connect-bar'
 import { PromptBar } from './prompt-bar'
 import { Examples } from './before-after'
@@ -289,7 +288,6 @@ export function Landing({ towns, documents }: LandingProps) {
         <BeforeAfter />
         <Coverage towns={towns} />
         <Price />
-        <Connect />
         <Develop />
         <Faq />
         <Award />

@@ -44,7 +44,6 @@
 
 .town-big { font-size: min(10.5vw, 4.5rem); line-height: 1.12; white-space: nowrap; font-feature-settings: "palt"; }
 .town-head { font-size: 2.25rem; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; letter-spacing: -.01em; }
-.town-step { font-size: 2rem; line-height: 1.25; }
 .town-name { font-size: min(11vw, 3.25rem); line-height: 1.2; font-feature-settings: "palt"; }
 .town-yen { font-size: min(9.4vw, 2.75rem); }
 .town-figure { font-size: clamp(3rem, 5vw, 4.75rem); line-height: 1; }
@@ -52,6 +51,7 @@
 .town-sum { font-size: 1.25rem; line-height: 1.4; }
 .town-note { font-size: .875rem; line-height: 1.45; }
 .town-read { font-size: 1rem; line-height: var(--tw-leading, 1.5); }
+.town-line { font-family: var(--font-mono); font-size: clamp(11px, calc((100vw - 126px) / 20.2), 1rem); line-height: 1.5; }
 .town-lead { font-size: 1rem; line-height: 1.7; }
 .town-quote { font-size: 1.25rem; line-height: 1.8; }
 .town-faq { font-size: 1.25rem; line-height: 1.4; }
@@ -59,10 +59,10 @@
 @media (min-width: 768px) {
   .town-big { font-size: clamp(3rem, min(7.4vw, 12svh), 7.5rem); }
   .town-head { font-size: clamp(2.75rem, 4.5vw, 4rem); }
-  .town-step { font-size: 3.5rem; }
   .town-name, .town-yen { font-size: clamp(2.25rem, min(6.2vw, 12svh), 6.5rem); }
   .town-item { font-size: 2rem; }
   .town-note, .town-read { font-size: 1.25rem; }
+  .town-line { font-size: 1.375rem; }
   .town-lead { font-size: 1.5rem; line-height: 1.6; }
   .town-quote, .town-faq { font-size: 1.5rem; }
 }
