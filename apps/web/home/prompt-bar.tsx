@@ -2,7 +2,7 @@ import { CheckIcon, CopyIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 
 const START = 'docs.fudoki.dev/start.md'
-const ASK = 'を読んで設定して'
+const ASK = 'を読んで、つなぎ方を教えて'
 
 export function useCopy(text: string) {
   const [copied, setCopied] = useState(false)

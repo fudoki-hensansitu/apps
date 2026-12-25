@@ -61,7 +61,7 @@
   .town-name, .town-yen { font-size: clamp(2.25rem, min(6.2vw, 12svh), 6.5rem); }
   .town-item { font-size: 2rem; }
   .town-note, .town-read { font-size: 1.25rem; }
-  .town-line { font-size: min(calc((100vw - 216px) / 28), 1.375rem); }
+  .town-line { font-size: min(calc((100vw - 216px) / 33), 1.375rem); }
   .town-lead { font-size: 1.5rem; line-height: 1.6; }
   .town-quote, .town-faq { font-size: 1.5rem; }
 }
