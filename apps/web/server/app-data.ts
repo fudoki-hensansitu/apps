@@ -48,17 +48,15 @@ export async function subjectsOf(env: Env, code: string, year: number, kind: Kin
 const short = (id: string) => id.slice(0, 12)
 
 export function yearTabPath(entry: CatalogEntry, year: number, kind: Kind): string | null {
-  if (shownSettlementYears(entry.settlementYears).length === 0) return null
   if (!appYears(entry).some((y) => y.year === year)) return null
   if (!(kind === 'initial' ? entry.initialYears : entry.settlementYears).includes(year)) return null
   return screenPath(entry.path, kind === 'initial' ? 'money' : 'settled', year)
 }
 
 export function appYears(entry: Pick<CatalogEntry, 'initialYears' | 'settlementYears'>): { year: number; kind: Kind }[] {
-  const settled = shownSettlementYears(entry.settlementYears)
-  const last = Math.max(0, ...settled)
-  const years = appPageYears({ settlementYears: settled, budgetYears: entry.initialYears.filter((y) => y > last) })
-  return years.map((year) => ({ year, kind: year > last ? 'initial' : 'settlement' }))
+  const settlementYears = shownSettlementYears(entry.settlementYears)
+  const years = appPageYears({ settlementYears, initialYears: entry.initialYears })
+  return years.map((year) => ({ year, kind: settlementYears.includes(year) ? 'settlement' : 'initial' }))
 }
 
 export function kanTree(subjects: readonly TreeSubject[]): Kan[] {

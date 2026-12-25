@@ -1,6 +1,6 @@
 import { sitemapXml } from '../jurisdiction/html'
 import type { MapEntry } from '../jurisdiction/index-table'
-import { jurisdictionKind, largestFirst, type PageData } from '../jurisdiction/types'
+import { isRecorded, jurisdictionKind, largestFirst, type PageData } from '../jurisdiction/types'
 import { assetPath, EMBLEMS } from '../jurisdiction/emblems'
 import { clientIp, errorResponse, HttpError, rateLimit } from './http'
 import { VIEW_RATE_LIMIT } from './limits'
@@ -28,7 +28,7 @@ export const catalog = (env: Env) => {
 
 export async function homeEntries(env: Env): Promise<MapEntry[]> {
   return (await catalog(env))
-    .filter((e) => e.settlementYears.length > 0)
+    .filter(isRecorded)
     .map(toMapEntry)
 }
 
@@ -86,7 +86,7 @@ const xmlEscape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').
 
 export async function projectSitemapIndexResponse(env: Env): Promise<Response> {
   try {
-    const entries = (await catalog(env)).filter((e) => e.settlementYears.length > 0)
+    const entries = (await catalog(env)).filter(isRecorded)
     const body = entries.map((e) => `<sitemap><loc>https://fudoki.dev/jurisdictions/${e.code}/sitemap.xml</loc></sitemap>`).join('')
     return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</sitemapindex>\n`, { headers: XML_HEADERS })
   } catch {
@@ -97,7 +97,7 @@ export async function projectSitemapIndexResponse(env: Env): Promise<Response> {
 export async function projectSitemapResponse(env: Env, code: string): Promise<Response> {
   try {
     const entry = await loadCatalogEntry(env, code)
-    const latest = entry && entry.settlementYears.length > 0 ? appYears(entry)[0] : undefined
+    const latest = entry ? appYears(entry)[0] : undefined
     if (!entry || !latest) return new Response('Not Found\n', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' } })
     const r = await apiCall(env)('search_project_years', {
       parent: `jurisdictions/${code}/projects/-`,
@@ -136,14 +136,13 @@ export async function jurisdictionSearchResponse(env: Env, request: Request): Pr
     const cursor = params.get('cursor') ?? undefined
     if ((code !== null && !/^\d{6}$/.test(code)) || (code === null && !params.has('name')) || q.length > QUERY_MAX || (cursor !== undefined && (cursor.length > CURSOR_MAX || !/^[A-Za-z0-9_-]+$/.test(cursor)))) throw new HttpError(400, 'INVALID_ARGUMENT', '自治体コード・探す語・続きの印の形が違います')
     const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': BROWSER_CACHE } })
-    const shown = (e: CatalogEntry) => e.settlementYears.length > 0
     if (code !== null) {
       const entry = await loadCatalogEntry(env, code)
-      return json(entry && shown(entry) ? [toMapEntry(entry)] : [])
+      return json(entry && isRecorded(entry) ? [toMapEntry(entry)] : [])
     }
     if (cursor !== undefined && !/^\d+$/.test(cursor)) throw new HttpError(400, 'INVALID_ARGUMENT', '続きの印が古いか、形が違います')
     const start = cursor === undefined ? 0 : Number(cursor)
-    const hits = matchByName((await catalog(env)).filter(shown), q)
+    const hits = matchByName((await catalog(env)).filter(isRecorded), q)
     const end = start + TOWN_PAGE
     return json({ entries: hits.slice(start, end).map(toMapEntry), next: end < hits.length ? String(end) : null })
   } catch (e) {

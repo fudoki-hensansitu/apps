@@ -123,7 +123,6 @@ export interface PageData {
   officialUrl: string | null
   population: Population | null
   settlementYears: number[]
-  budgetYears: number[]
   initialYears: number[]
   headline?: Headline
   vision?: Vision | null
@@ -145,8 +144,10 @@ export interface Headline {
   budget?: { year: number; yen: number }
 }
 
-export const appPageYears = (d: { settlementYears: number[]; budgetYears: number[] }) =>
-  [...new Set([...d.settlementYears, ...d.budgetYears])].sort((a, b) => b - a).slice(0, 3)
+export type DocumentYears = { settlementYears: number[]; initialYears: number[] }
+export const isRecorded = (d: DocumentYears) => d.settlementYears.length > 0 || d.initialYears.length > 0
+export const appPageYears = (d: DocumentYears) =>
+  [...new Set([...d.settlementYears, ...d.initialYears])].sort((a, b) => b - a).slice(0, 3)
 
 export type Screen = 'money' | 'settled' | 'projects' | 'finance'
 export type YearTab = Exclude<Screen, 'finance'>
@@ -159,7 +160,7 @@ export const SCREENS: Record<Screen, { label: string; sub: string; slug: string;
 export const SCREEN_KEYS = Object.keys(SCREENS) as Screen[]
 export const DOC_SCREENS = SCREEN_KEYS.filter((s) => SCREENS[s].doc)
 export const screenPath = (town: string, screen: Screen, year: number | string) => `${town}/${SCREENS[screen].yearly ? `${year}/` : ''}${SCREENS[screen].slug}`
-export const hasDocument = (d: { settlementYears: number[]; initialYears: number[] }, year: number, kind: 'initial' | 'settlement') => (kind === 'initial' ? d.initialYears : d.settlementYears).includes(year)
+export const hasDocument = (d: DocumentYears, year: number, kind: 'initial' | 'settlement') => (kind === 'initial' ? d.initialYears : d.settlementYears).includes(year)
 
 export const currentFiscalYear = (now = new Date()) => (now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1)
 

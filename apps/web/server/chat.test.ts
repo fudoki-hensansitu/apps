@@ -74,7 +74,7 @@ const guideLines = async () => {
 }
 
 test('自治体の入口に出るカードは、パス・名前・一言のどれも、AI に渡す頁の一覧と一致する', async () => {
-  const data = { code: '131091', name: '品川区', prefecture: '東京都', path: '/tokyo/shinagawa', prefecturePath: '/tokyo', emblem: null, neighbors: [], officialUrl: null, population: null, settlementYears: [2024], budgetYears: [2026], initialYears: [2026] }
+  const data = { code: '131091', name: '品川区', prefecture: '東京都', path: '/tokyo/shinagawa', prefecturePath: '/tokyo', emblem: null, neighbors: [], officialUrl: null, population: null, settlementYears: [2024], initialYears: [2026] }
   const nav = renderToStaticMarkup(createElement(HubScreen, { data, sitekey: '' })).match(/<nav aria-label="まちのことを見る".*?<\/nav>/s)![0]
   const cards = [...nav.matchAll(/<a href="([^"]+)".*?<\/a>/gs)].map(([card, href]) => {
     const [label, sub] = [...card.matchAll(/<span[^>]*>([^<]+)<\/span>/g)].map((m) => m[1])

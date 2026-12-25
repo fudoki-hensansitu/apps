@@ -1,4 +1,4 @@
-import { largestFirst, type Drill, type FlowDepth, type Line, type Moku, type PageData, type Population, type RevenueDrill, type RevenueFlow, type Setsu } from '../jurisdiction/types'
+import { isRecorded, largestFirst, type Drill, type FlowDepth, type Line, type Moku, type PageData, type Population, type RevenueDrill, type RevenueFlow, type Setsu } from '../jurisdiction/types'
 import type { Env } from './env'
 import { apiCall, FudokiApiError, pageOf, type ApiCall, type WebOpInput, type WebOpOutput } from './fudoki-api'
 import { namesOf, pathsIn } from './subject-path'
@@ -121,16 +121,16 @@ export async function loadCatalog(env: Env): Promise<CatalogEntry[]> {
   return rows.map((j, i) => toCatalogEntry(j, exp.get(codes[i]!) ?? [], evals.get(codes[i]!) ?? []))
 }
 
-const SETTLED_REUSE_MS = 60_000
-const settledMemo = new WeakMap<Env, { at: number; codes: Set<string> }>()
-export async function loadSettledCodes(env: Env): Promise<Set<string>> {
-  const hit = settledMemo.get(env)
-  if (hit && Date.now() - hit.at < SETTLED_REUSE_MS) return hit.codes
-  const settled = await readAll((token) =>
-    apiCall(env)('list_expenditures', { parent: 'jurisdictions/-', document_kind: 'settlement', account_name: ACCOUNT, page_size: 1000, ...(token ? { page_token: token } : {}) }).then((r) => ({ items: r.expenditures, next_page_token: r.next_page_token }))
+const RECORDED_REUSE_MS = 60_000
+const recordedMemo = new WeakMap<Env, { at: number; codes: Set<string> }>()
+export async function loadRecordedCodes(env: Env): Promise<Set<string>> {
+  const hit = recordedMemo.get(env)
+  if (hit && Date.now() - hit.at < RECORDED_REUSE_MS) return hit.codes
+  const recorded = await readAll((token) =>
+    apiCall(env)('list_expenditures', { parent: 'jurisdictions/-', account_name: ACCOUNT, page_size: 1000, ...(token ? { page_token: token } : {}) }).then((r) => ({ items: r.expenditures, next_page_token: r.next_page_token }))
   )
-  const codes = new Set(settled.map((e) => jurisdictionCodeOf(e.name)))
-  settledMemo.set(env, { at: Date.now(), codes })
+  const codes = new Set(recorded.map((e) => jurisdictionCodeOf(e.name)))
+  recordedMemo.set(env, { at: Date.now(), codes })
   return codes
 }
 
@@ -353,9 +353,7 @@ export const shownSettlementYears = (settlementYears: number[]) => {
 }
 
 export function pageBase(entry: CatalogEntry): Omit<PageData, 'prefectureLogo' | 'emblem' | 'neighbors'> | null {
-  const settlementYears = shownSettlementYears(entry.settlementYears)
-  const latest = settlementYears.at(-1)
-  if (latest === undefined) return null
+  if (!isRecorded(entry)) return null
   return {
     code: entry.code,
     name: entry.name,
@@ -364,8 +362,7 @@ export function pageBase(entry: CatalogEntry): Omit<PageData, 'prefectureLogo' |
     prefecture: entry.prefecture,
     officialUrl: entry.officialUrl,
     population: entry.population,
-    settlementYears,
-    budgetYears: entry.initialYears.filter((y) => y > latest),
+    settlementYears: shownSettlementYears(entry.settlementYears),
     initialYears: entry.initialYears,
   }
 }

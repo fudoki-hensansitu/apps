@@ -8,7 +8,7 @@ import { assetPath, EMBLEMS, emblemOf, prefectureCodeOf } from '../../jurisdicti
 import { VISIONS } from '../../jurisdiction/visions'
 import type { Env } from '../../server/env'
 import type { CatalogEntry } from '../../server/jurisdiction'
-import { ACCOUNT, jurisdictionAt, loadCatalogEntry, loadPrefectureJurisdictions, loadFlowParts, loadMokuBreakdowns, loadRevenue, loadRevenueSetsuByMoku, loadSettlementSummary, pageBase, loadSettledCodes } from '../../server/jurisdiction'
+import { ACCOUNT, jurisdictionAt, loadCatalogEntry, loadPrefectureJurisdictions, loadFlowParts, loadMokuBreakdowns, loadRevenue, loadRevenueSetsuByMoku, loadSettlementSummary, pageBase, loadRecordedCodes } from '../../server/jurisdiction'
 import { loadYearSnapshot } from '../../server/app-data'
 import type { Snapshot } from '../../jurisdiction/app/data'
 import type { FinanceProps } from '../../jurisdiction/finance/page'
@@ -191,7 +191,7 @@ export const financeHeadOf = (p: FinanceProps | EmptyProps): Head => ('kind' in 
 
 export function yearHeadOf(p: { data: PageData; year: number; snapshot?: Snapshot }, tab: YearTab): Head {
   const opened = p.snapshot?.years[String(p.year)]
-  return pageHead(p.data, p.year, { tab }, opened ? { year: p.year, kind: opened.kind, yen: opened.total, originTitle: opened.originTitle, kan: largestFirst(opened.kan) } : undefined)
+  return pageHead(p.data, p.year, { tab }, opened ? { year: p.year, kind: opened.kind, yen: opened.total, originTitle: opened.originTitle } : undefined)
 }
 
 const NEARBY_COUNT = 3
@@ -213,14 +213,14 @@ export async function resolveJurisdiction(env: Env, path: string): Promise<Juris
   if (!place) return null
   const code = jurisdictionCodeOf(place.name)
   const prefectureCode = prefectureCodeOf(code)
-  const [entry, entries, settled, finance] = await Promise.all([loadCatalogEntry(env, code, place), loadPrefectureJurisdictions(env, code.slice(0, 2)), loadSettledCodes(env), loadLocalFinance(env, code)])
+  const [entry, entries, recorded, finance] = await Promise.all([loadCatalogEntry(env, code, place), loadPrefectureJurisdictions(env, code.slice(0, 2)), loadRecordedCodes(env), loadLocalFinance(env, code)])
   if (!entry) return null
-  const samePrefecture = entries.filter((e) => e.code !== entry.code && e.code !== prefectureCode && settled.has(e.code))
+  const samePrefecture = entries.filter((e) => e.code !== entry.code && e.code !== prefectureCode && recorded.has(e.code))
   const neighbors = nearby(entry, samePrefecture)
     .map((e) => ({ code: e.code, name: e.name, path: e.path, ...(EMBLEMS[e.code] ? { logo: assetPath(e.code, 'emblem.svg') } : {}) }))
   const data = pageBase(entry)
   if (!data) return { kind: 'empty', entry, neighbors }
-  const prefecturePath = settled.has(prefectureCode) ? data.prefecturePath : null
+  const prefecturePath = recorded.has(prefectureCode) ? data.prefecturePath : null
   const page: PageData = { ...data, prefecturePath, ...(prefecturePath && EMBLEMS[prefectureCode] ? { prefectureLogo: assetPath(prefectureCode, 'emblem.svg') } : {}), emblem: emblemOf(entry.code), neighbors, vision: VISIONS[entry.code] ?? null, finance }
   ENTRY_OF.set(page, entry)
   return { kind: 'page', data: page }
