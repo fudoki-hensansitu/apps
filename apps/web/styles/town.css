@@ -51,7 +51,7 @@
 .town-sum { font-size: 1.25rem; line-height: 1.4; }
 .town-note { font-size: .875rem; line-height: 1.45; }
 .town-read { font-size: 1rem; line-height: var(--tw-leading, 1.5); }
-.town-line { font-family: var(--font-mono); font-size: clamp(11px, calc((100vw - 126px) / 20.2), 1rem); line-height: 1.5; }
+.town-line { font-family: var(--font-mono); font-size: min(calc((100vw - 138px) / 14.5), 1rem); line-height: 1.5; }
 .town-lead { font-size: 1rem; line-height: 1.7; }
 .town-quote { font-size: 1.25rem; line-height: 1.8; }
 .town-faq { font-size: 1.25rem; line-height: 1.4; }

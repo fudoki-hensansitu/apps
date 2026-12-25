@@ -1,7 +1,7 @@
 import { CheckIcon, CopyIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 
-const START = 'fudoki.dev/start.md'
+const START = 'docs.fudoki.dev/start.md'
 const ASK = 'を読んで設定して'
 
 export function useCopy(text: string) {
@@ -28,9 +28,9 @@ export function PromptBar() {
   const [copied, copy] = useCopy(`https://${START} ${ASK}`)
   return (
     <div>
-      <p className="town-faq font-semibold">この1行を、いつもの AI に渡す</p>
-      <button type="button" onClick={copy} className="group mt-3 flex h-15 w-full cursor-pointer items-center gap-2 rounded-lg bg-(--town-deep) pr-2 pl-4 text-left outline-none focus-visible:ring-4 focus-visible:ring-(--town-gold) md:mt-4 md:h-20 md:w-fit md:gap-12 md:pr-4 md:pl-6">
-        <span className="min-w-0 flex-1 truncate town-line"><span className="max-md:hidden">https://</span>{START} {ASK}</span>
+      <p className="town-lead font-semibold break-keep">お使いの AI で<wbr />今から使うことができます</p>
+      <button type="button" onClick={copy} className="group mt-3 flex h-20 w-full cursor-pointer items-center gap-3 rounded-lg bg-(--town-deep) px-4 text-left outline-none focus-visible:ring-4 focus-visible:ring-(--town-gold) md:mt-4 md:w-fit md:gap-12 md:pl-6">
+        <span className="town-line min-w-0 flex-1 whitespace-nowrap"><span className="max-md:hidden">https://</span>{START} <span className="max-md:block">{ASK}</span></span>
         <span className="relative grid size-11 md:size-12 shrink-0 place-items-center rounded-lg bg-(--town-gold) text-(--town-ink) transition-transform duration-150 group-active:scale-95"><CopyMark copied={copied} className="size-6" /><span className="sr-only">コピー</span></span>
       </button>
     </div>
