@@ -31,10 +31,13 @@ export function CopyMark({ copied, className }: { copied: boolean; className?: s
   )
 }
 
-const Step = ({ n, children }: { n: number; children: React.ReactNode }) => (
-  <li className="flex items-start gap-3 has-[button]:items-center">
-    <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-(--town-sky) text-sm font-semibold text-(--town-paper)">{n}</span>
-    <div className="min-w-0 flex-1">{children}</div>
+const Step = ({ n, note, children }: { n: number; note?: React.ReactNode; children: React.ReactNode }) => (
+  <li>
+    <div className="flex items-center gap-3 lg:min-h-12">
+      <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-(--town-sky) text-sm font-semibold text-(--town-paper)">{n}</span>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+    {note && <p className="mt-1 pl-9 text-sm whitespace-nowrap md:text-base lg:-mt-1">{note}</p>}
   </li>
 )
 
@@ -49,13 +52,11 @@ export function PromptBar() {
             <CopyMark copied={copied} className="size-6" />設定用の文をコピー
           </button>
         </Step>
-        <Step n={2}>
+        <Step n={2} note={<AiNames />}>
           <p className="town-read font-semibold whitespace-nowrap">AI に貼る</p>
-          <div className="mt-1 text-sm md:text-base"><AiNames /></div>
         </Step>
-        <Step n={3}>
+        <Step n={3} note="終われば、まちのことを聞ける">
           <p className="town-read font-semibold whitespace-nowrap">AI の案内で設定する</p>
-          <p className="mt-1 text-sm whitespace-nowrap md:text-base">終われば、まちのことを聞ける</p>
         </Step>
       </ol>
     </div>
