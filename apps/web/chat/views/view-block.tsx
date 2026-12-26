@@ -7,6 +7,7 @@ import { Link } from '../../nav/link'
 import { FinanceSections } from '../../jurisdiction/app/finance'
 import { IncomeFlowBody } from '../../jurisdiction/app/income-flow'
 import { Amt } from '../../jurisdiction/app/amount'
+import { SourceIcon, SourceLink } from '../../jurisdiction/source-link'
 import { reiwa } from '../../jurisdiction/types'
 import { readView, type ViewData } from './schema'
 
@@ -77,9 +78,10 @@ function ExpenditureTableView({ data }: { data: ViewData<'expenditure_table'> })
                   <TableCell className="whitespace-nowrap text-right tabular-nums">{r.yen == null ? <span className="text-muted-foreground">金額なし</span> : <Amt yen={r.yen} />}</TableCell>
                   <TableCell className="whitespace-nowrap">
                     {r.url ? (
-                      <a href={r.url} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">
+                      <SourceLink src={{ href: r.url, ...(r.gone ? { gone: r.gone } : {}) }} label={`${r.name}の資料`} className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline">
                         資料
-                      </a>
+                        {r.gone ? <SourceIcon src={{ href: r.url, gone: r.gone }} className="size-3" /> : null}
+                      </SourceLink>
                     ) : null}
                   </TableCell>
                 </TableRow>

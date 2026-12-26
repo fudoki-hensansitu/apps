@@ -1,7 +1,7 @@
 import { dynamicTool, jsonSchema } from 'ai'
 import type { ViewData } from '../../chat/views/schema'
 import { exactYen } from '../../fiscal/units'
-import { reiwa } from '../../jurisdiction/types'
+import { reiwa, sourceOf } from '../../jurisdiction/types'
 import { yearTabPath } from '../app-data'
 import type { Breakdown, SubjectLevel } from '../api-types'
 import type { Env } from '../env'
@@ -35,10 +35,11 @@ const DOC_LABEL = { settlement: '決算', initial: '当初予算' } as const
 
 const yenText = (yen: number | null) => (yen == null ? '金額なし' : exactYen(yen))
 
-function urlOf(origins: Origins, n: { origin_id: string; location: Parameters<typeof pageOf>[0] }) {
-  const url = origins.find((o) => o.origin_id === n.origin_id)?.url
-  const page = pageOf(n.location)
-  return url ? (page ? `${url}#page=${page}` : url) : null
+function linkOf(origins: Origins, n: { origin_id: string; location: Parameters<typeof pageOf>[0] }) {
+  const origin = origins.find((o) => o.origin_id === n.origin_id)
+  if (!origin) return { url: null }
+  const src = sourceOf(origin, pageOf(n.location))
+  return { url: src.href, ...(src.gone ? { gone: src.gone } : {}) }
 }
 
 type Kind = 'settlement' | 'initial'
@@ -79,7 +80,7 @@ function subjectRows(rows: Subject[], origins: Origins, paths: Resolved['paths']
       under: r.level === 'kan' ? null : r.level === 'kou' ? (p?.kan.name ?? null) : [p?.kan.name, p?.kou?.name].filter(Boolean).join(' › ') || null,
       department: null,
       yen: r.amount_yen,
-      url: urlOf(origins, r),
+      ...linkOf(origins, r),
       where: where(r),
     }
   })
@@ -98,7 +99,7 @@ function detailGroups(rows: Detail[], origins: Origins, paths: Resolved['paths']
       under: (r.parent_detail ? names.get(r.parent_detail) : undefined) ?? p?.moku?.name ?? p?.kou?.name ?? p?.kan.name ?? null,
       department: r.department && !r.display_name.includes(r.department) ? r.department : null,
       yen: r.amount_yen,
-      url: urlOf(origins, r),
+      ...linkOf(origins, r),
       where: where(r),
     })
   }
