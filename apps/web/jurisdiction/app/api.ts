@@ -3,7 +3,7 @@ import type { DirectionCode } from '../../server/api-types'
 import { fetchPaths, namesOf, type SubjectPath } from '../../server/subject-path'
 import { idOf, jurisdictionCodeOf, parentOf } from '../../resource-name'
 import type { Sheet } from './data'
-import type { Setsu } from '../types'
+import { sourceOf, type Setsu, type Source } from '../types'
 
 const ACCOUNT = '一般会計'
 export const FIRST_PAGE = 10
@@ -173,24 +173,28 @@ const DIRECTION_LABELS: Record<DirectionCode, string> = {
   consider_end: 'やめるか検討中',
 }
 
-export const toSheet = (s: SheetResult['sheets'][number], origins: SheetResult['origins'], fy: number): Sheet => ({
-  id: idOf(s.name),
-  resource: s.name,
-  fy,
-  name: s.display_name,
-  grade: s.outlook?.grade ?? null,
-  dir: s.direction,
-  dc: s.outlook?.code ?? null,
-  dl: s.outlook ? DIRECTION_LABELS[s.outlook.code] : null,
-  div: s.department,
-  acct: s.budget_subject.account_name ?? '',
-  b: s.budget_yen,
-  s: s.settled_yen,
-  projects: s.projects.map(idOf),
-  url: origins.find((o) => o.origin_id === s.origin_id)?.url ?? '',
-  origin: s.origin_id,
-  page: s.page,
-})
+export const toSheet = (s: SheetResult['sheets'][number], origins: SheetResult['origins'], fy: number): Sheet => {
+  const origin = origins.find((o) => o.origin_id === s.origin_id)
+  return {
+    id: idOf(s.name),
+    resource: s.name,
+    fy,
+    name: s.display_name,
+    grade: s.outlook?.grade ?? null,
+    dir: s.direction,
+    dc: s.outlook?.code ?? null,
+    dl: s.outlook ? DIRECTION_LABELS[s.outlook.code] : null,
+    div: s.department,
+    acct: s.budget_subject.account_name ?? '',
+    b: s.budget_yen,
+    s: s.settled_yen,
+    projects: s.projects.map(idOf),
+    url: origin?.url ?? '',
+    ...(origin?.url_unavailable_since ? { gone: origin.url_unavailable_since } : {}),
+    origin: s.origin_id,
+    page: s.page,
+  }
+}
 
 const searchSheets = async (call: ApiCall, code: string, year: number | { min: number; max: number }, where: Record<string, unknown>, pageSize: number, token?: string, projectIds?: string[]) => {
   const r = await call('search_evaluation_sheets', { parent: `jurisdictions/${code}/evaluations/-`, fiscal_year: typeof year === 'number' ? { min: year, max: year } : year, where: projectIds ? { ...where, project_id: { eq: projectIds } } : where, order_by: [{ column: 'settled_yen', desc: true }], page_size: pageSize, ...(token ? { page_token: token } : {}) } as SheetBody)
@@ -231,8 +235,8 @@ export type ProjectFull = {
   kind?: Kind
   ancestors?: { id: string; name: string }[]
   grades?: Record<string, NonNullable<Sheet['grade']>>
-  gradeSrc?: Record<string, string>
-  src?: Record<string, { b?: string; s?: string }>
+  gradeSrc?: Record<string, Source>
+  src?: Record<string, { b?: Source; s?: Source }>
 }
 
 async function yearsOf(call: ApiCall, name: string): Promise<YearRow[]> {
@@ -288,7 +292,7 @@ async function gradesOf(call: ApiCall, code: string, spans: YearSpan[], id: stri
     const fy = String(s.fy)
     if (!s.grade || !s.projects.includes(id) || grades[fy]) continue
     grades[fy] = s.grade
-    if (s.url) gradeSrc[fy] = `${s.url}#page=${s.page}`
+    if (s.url) gradeSrc[fy] = { href: `${s.url}#page=${s.page}`, ...(s.gone ? { gone: s.gone } : {}) }
   }
   return { grades, gradeSrc }
 }
@@ -313,8 +317,7 @@ async function sourcesOf(call: ApiCall, years: YearRow[]): Promise<NonNullable<P
       try {
         const [d, root] = await Promise.all([call('get_expenditure_detail', { name: line.detail }), rootOf(parentOf(line.detail))])
         const origin = root.origins.find((o) => o.origin_id === d.origin_id)
-        const page = pageOf(d.location)
-        return origin ? ([k, fy, page != null ? `${origin.url}#page=${page}` : origin.url] as const) : null
+        return origin ? ([k, fy, sourceOf(origin, pageOf(d.location))] as const) : null
       } catch {
         return null
       }

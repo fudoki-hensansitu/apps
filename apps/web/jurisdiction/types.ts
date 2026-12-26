@@ -1,19 +1,29 @@
 import type { RevenueCategory } from '../server/api-types'
 import type { Vision } from './visions'
 
+export interface Source {
+  href: string
+  gone?: string
+}
+
+export const sourceOf = (origin: { url: string; url_unavailable_since: string | null }, page?: number | null): Source => ({
+  href: page ? `${origin.url}#page=${page}` : origin.url,
+  ...(origin.url_unavailable_since ? { gone: origin.url_unavailable_since } : {}),
+})
+
 export interface Line {
   id: string
   name: string
   yen: number
   amountMissing?: true
-  src?: string
+  src?: Source
 }
 
 export interface Setsu {
   name: string
   yen: number
   legalSetsu?: string
-  src?: string
+  src?: Source
   detailId?: string
   amountMissing?: true
 }
