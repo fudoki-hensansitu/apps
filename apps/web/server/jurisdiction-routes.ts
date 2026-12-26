@@ -1,4 +1,3 @@
-import { sitemapXml } from '../jurisdiction/html'
 import type { MapEntry } from '../jurisdiction/index-table'
 import { isRecorded, jurisdictionKind, largestFirst, type PageData } from '../jurisdiction/types'
 import { assetPath, EMBLEMS } from '../jurisdiction/emblems'
@@ -28,8 +27,6 @@ export const catalog = (env: Env) => {
   p.catch(() => catalogMemo.get(env)?.p === p && catalogMemo.delete(env))
   return p
 }
-
-export const pageYearsOf = (e: CatalogEntry): number[] => appYears(e).map((y) => y.year)
 
 export async function ogInput(env: Env, code: string, assets: Fetcher): Promise<OgInput | null> {
   const emblem = EMBLEMS[code]
@@ -67,14 +64,6 @@ export async function receiptOgInput(env: Env, code: string, year?: number): Pro
   const kan = largestFirst(d.years[String(y)]!.kan)
   const { sum, parts } = perHeadParts(kan, v.total, d.pop)
   return { name: entry.name, year: y, settled: v.word === '決算', total: v.total, perHead: sum, rows: kan.map((k, i) => ({ name: k.name, yen: parts[i]! })) }
-}
-
-export async function sitemapResponse(env: Env): Promise<Response> {
-  try {
-    return new Response(sitemapXml(await catalog(env), pageYearsOf), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' } })
-  } catch {
-    return new Response(sitemapXml([]), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-store' } })
-  }
 }
 
 export async function coverageResponse(env: Env): Promise<Response> {
