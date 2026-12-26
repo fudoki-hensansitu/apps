@@ -1,4 +1,4 @@
-import { isRecorded, largestFirst, type Drill, type FlowDepth, type Line, type Moku, type PageData, type Population, type RevenueDrill, type RevenueFlow, type Setsu } from '../jurisdiction/types'
+import { isRecorded, largestFirst, type DocumentYears, type Drill, type FlowDepth, type Line, type Moku, type PageData, type Population, type RevenueDrill, type RevenueFlow, type Setsu } from '../jurisdiction/types'
 import type { Env } from './env'
 import { apiCall, FudokiApiError, pageOf, type ApiCall, type WebOpInput, type WebOpOutput } from './fudoki-api'
 import { namesOf, pathsIn } from './subject-path'
@@ -75,13 +75,18 @@ const readRevenues = (env: Env) =>
     apiCall(env)('list_revenues', { parent: 'jurisdictions/-', page_size: 1000, ...(token ? { page_token: token } : {}) }).then((r) => ({ items: r.revenues, next_page_token: r.next_page_token }))
   )
 
-export type Coverage = { towns: { code: string; name: string; prefecture: string; path: string }[]; documents: number }
+export type Coverage = { towns: ({ code: string; name: string; prefecture: string; path: string } & DocumentYears)[]; documents: number }
 
 export async function loadCoverage(env: Env): Promise<Coverage> {
   const [jurisdictions, expenditures, revenues, evaluations] = await Promise.all([readJurisdictions(env), readExpenditures(env), readRevenues(env), readEvaluations(env)])
-  const recorded = new Set(expenditures.filter((e) => e.account_name === ACCOUNT).map((e) => jurisdictionCodeOf(e.name)))
+  const byTown = groupBy(expenditures)
   return {
-    towns: jurisdictions.map((j) => ({ code: jurisdictionCodeOf(j.name), name: j.display_name, prefecture: j.prefecture_name, path: jurisdictionPath(j) })).filter((t) => recorded.has(t.code)),
+    towns: jurisdictions
+      .map((j) => {
+        const code = jurisdictionCodeOf(j.name)
+        return { code, name: j.display_name, prefecture: j.prefecture_name, path: jurisdictionPath(j), ...documentYearsOf(byTown.get(code) ?? []) }
+      })
+      .filter(isRecorded),
     documents: new Set([...expenditures, ...revenues, ...evaluations].flatMap((c) => c.origins.map((o) => o.origin_id))).size,
   }
 }
@@ -95,9 +100,13 @@ const groupBy = <T extends { name: string }>(rows: T[]) => {
   return out
 }
 
+function documentYearsOf(expenditures: ApiExpenditure[]): DocumentYears {
+  const general = (kind: DocumentKind) => [...new Set(expenditures.filter((e) => e.document_kind === kind && e.account_name === ACCOUNT).map((e) => e.fiscal_year))].sort((a, b) => a - b)
+  return { initialYears: general('initial'), settlementYears: general('settlement') }
+}
+
 function toCatalogEntry(j: ApiJurisdiction, expenditures: ApiExpenditure[], evaluations: ApiEvaluation[]): CatalogEntry {
   const populations = populationsOf(jurisdictionCodeOf(j.name))
-  const general = (kind: DocumentKind) => [...new Set(expenditures.filter((e) => e.document_kind === kind && e.account_name === ACCOUNT).map((e) => e.fiscal_year))].sort((a, b) => a - b)
   const accountsOf = (kind: DocumentKind) => {
     const out: Record<string, string[]> = {}
     for (const e of expenditures) if (e.document_kind === kind && !(out[String(e.fiscal_year)] ??= []).includes(e.account_name)) out[String(e.fiscal_year)]!.push(e.account_name)
@@ -109,8 +118,7 @@ function toCatalogEntry(j: ApiJurisdiction, expenditures: ApiExpenditure[], eval
     path: jurisdictionPath(j),
     prefecture: j.prefecture_name,
     prefecturePath: prefecturePathOf(j),
-    settlementYears: general('settlement'),
-    initialYears: general('initial'),
+    ...documentYearsOf(expenditures),
     accounts: { initial: accountsOf('initial'), settlement: accountsOf('settlement') },
     evaluationYears: [...new Set(evaluations.map((e) => e.fiscal_year))].sort((a, b) => a - b),
     officialUrl: j.official_url,

@@ -6,7 +6,7 @@ const MODULE = 'virtual:coverage'
 const RETRY_MS = [5_000, 20_000]
 
 const Coverage = z.strictObject({
-  towns: z.array(z.strictObject({ code: z.string().regex(/^\d{6}$/), name: z.string().min(1), prefecture: z.string().min(1), path: z.string().startsWith('/') })).min(1),
+  towns: z.array(z.object({ code: z.string().regex(/^\d{6}$/), name: z.string().min(1), prefecture: z.string().min(1), path: z.string().startsWith('/') })).min(1),
   documents: z.int().positive(),
 })
 export type Coverage = z.infer<typeof Coverage>
