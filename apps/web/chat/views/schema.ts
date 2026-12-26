@@ -58,6 +58,7 @@ const tableRow = z.object({
   department: z.string().nullable(),
   yen: z.number().nullable(),
   url: z.string().nullable(),
+  gone: z.string().optional(),
   where: z.string().nullable(),
 })
 
