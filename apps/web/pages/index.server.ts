@@ -10,9 +10,11 @@ const OG_IMAGE = 'https://fudoki.dev/og-home.png'
 const ORGANIZATION = { '@context': 'https://schema.org', '@type': 'Organization', name: '風土記（fudoki）', url: CANONICAL, logo: 'https://fudoki.dev/icon.png', sameAs: ['https://github.com/fudoki-hensansitu', 'https://docs.fudoki.dev/'] }
 const TITLE = '風土記 — 自治体のデータを AI に繋ぐ'
 
+const LANDING: Props = { towns: coverage.towns.map(({ code, name, prefecture, path }) => ({ code, name, prefecture, path })), documents: coverage.documents }
+
 export const loader = defineHandler<Props>((c) => {
   c.header('Cache-Control', 'public, max-age=300')
-  return coverage
+  return LANDING
 })
 
 export const head = defineHead<Props>(() => ({

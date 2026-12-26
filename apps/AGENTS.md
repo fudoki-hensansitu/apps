@@ -6,7 +6,7 @@
 
 - 風土記の記録は、fudoki の apps/api の内部の RPC（entrypoint `Web`）を Service Binding で呼んで読む。公開の REST・MCP は、ブラウザからも呼ばない
 - データを持つ binding（D1・KV・R2）は足さない。外部から引く人口と財政の統計は `sync-data:*` で JSON にして repo に入れ、web と一緒に配る
-- トップページの自治体の一覧と資料の数は、build のときに公開中の `/data/coverage.json` を1度読んで頁に入れる。読めなければ build が止まる。収録が増えた分は、次の deploy で出る。読み先を壊して出すと次の build が通らないので、先に前の版へ戻す
+- トップページの自治体の一覧と資料の数、`/sitemap.xml` の自治体の頁は、build のときに公開中の `/data/coverage.json` を1度読んで入れる。読めなければ build が止まる。収録が増えた分は、次の deploy で出る。読み先を壊して出すと次の build が通らないので、先に前の版へ戻す
 - 操作の型は、`bun run --cwd apps/web api-types` で公開の OpenAPI を取り直して写しを上書きし、そこから作る。ずれは検査で分からないので、API に足す → web を写しごと直して出す → API から消す、の順で変える
 - 事業評価の資料の文字（`get_evaluation_sheet_text`）は AI にだけ渡し、画面には出さない
 - AI との会話は、サーバーのどこにも保存しない。画面の履歴は、利用者のブラウザの sessionStorage だけに置く

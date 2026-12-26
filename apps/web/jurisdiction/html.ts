@@ -1,7 +1,7 @@
 import { FISCAL } from '../nav/links'
 import type { CatalogEntry } from '../server/jurisdiction'
 import { assetPath } from './assets'
-import { appPageYears, formatYen, hasDocument, isRecorded, SCREENS, type PageData, type YearTab } from './types'
+import { appPageYears, formatYen, hasDocument, SCREENS, type DocumentYears, type PageData, type YearTab } from './types'
 import { QUESTIONS } from '@fudoki/compare'
 import type { ProjectFull } from './app/api'
 import type { Town } from './project/page'
@@ -142,15 +142,13 @@ export function financeHead(d: PageData): Head {
 export const townHead = (d: PageData): Head =>
   head(`${d.name}のいま｜風土記`, `借金は多い？貯金はなぜ使わない？${d.name}のお金について気になる問いに、AI が${docsOf(d)}の数字で答えます。`, `${ORIGIN}${d.path}`)
 
-export const sitemapXml = (entries: CatalogEntry[], yearsOf: (e: CatalogEntry) => number[] = appPageYears) =>
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${ORIGIN}/</loc></url><url><loc>${ORIGIN}${FISCAL.path}</loc></url><url><loc>${ORIGIN}/compare</loc></url>${QUESTIONS.map((q) => `<url><loc>${ORIGIN}/compare/${q.slug}</loc></url>`).join('')}${entries
-    .filter(isRecorded)
-    .flatMap((e) => {
-      const base = e.path
-      const years = yearsOf(e)
-      return [base, `${base}/${SCREENS.finance.slug}`, ...years.flatMap((y) => {
+export const sitemapXml = (towns: ({ path: string; years: number[] } & DocumentYears)[]) =>
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${ORIGIN}/</loc></url><url><loc>${ORIGIN}${FISCAL.path}</loc></url><url><loc>${ORIGIN}/compare</loc></url>${QUESTIONS.map((q) => `<url><loc>${ORIGIN}/compare/${q.slug}</loc></url>`).join('')}${towns
+    .flatMap((t) => {
+      const base = t.path
+      return [base, `${base}/${SCREENS.finance.slug}`, ...t.years.flatMap((y) => {
         const page = `${base}/${y}`
-        return [`${page}/${SCREENS.projects.slug}`, ...(e.initialYears.includes(y) ? [`${page}/${SCREENS.money.slug}`] : []), ...(e.settlementYears.includes(y) ? [`${page}/${SCREENS.settled.slug}`] : [])]
+        return [`${page}/${SCREENS.projects.slug}`, ...(t.initialYears.includes(y) ? [`${page}/${SCREENS.money.slug}`] : []), ...(t.settlementYears.includes(y) ? [`${page}/${SCREENS.settled.slug}`] : [])]
       })]
     })
     .map((path) => `<url><loc>${ORIGIN}${path}</loc></url>`)

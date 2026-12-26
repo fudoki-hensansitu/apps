@@ -125,15 +125,17 @@ test('formatYen は1万円未満を円、1億円未満を万円、それ以上�
 })
 
 describe('自治体の個別ページ', () => {
-  test('API に繋がらないときは投げて（頁は 502）、sitemap は入口・紹介・まち比べだけで答える', async () => {
+  test('API に繋がらないときは投げて（頁は 502）、sitemap は build で読んだ自治体の頁を全部載せる', async () => {
     await expect(resolveJurisdiction(DOWN, '/tokyo/nakano')).rejects.toThrow()
     const sitemap = await get('/sitemap.xml', DOWN)
     expect(sitemap.status).toBe(200)
     const xml = await sitemap.text()
-    expect(xml).not.toContain('https://fudoki.dev/jurisdictions')
-    expect(xml).not.toContain('https://fudoki.dev/assistant')
     expect(xml).toContain('<loc>https://fudoki.dev/compare</loc>')
     expect(xml).toContain('<loc>https://fudoki.dev/compare/debt-per-person</loc>')
+    expect([...xml.matchAll(/<loc>https:\/\/fudoki\.dev(\/tokyo[^<]*)<\/loc>/g)].map((m) => m[1])).toEqual([
+      '/tokyo/nakano', '/tokyo/nakano/finance', '/tokyo/nakano/2025/projects', '/tokyo/nakano/2025/budget', '/tokyo/nakano/2024/projects', '/tokyo/nakano/2024/settlement',
+      '/tokyo/chiyoda', '/tokyo/chiyoda/finance', '/tokyo/chiyoda/2025/projects', '/tokyo/chiyoda/2025/budget',
+    ])
   })
   test('収録の数は、予算か決算のある自治体とその年度、重ねて数えない出典で答え、読めなければ数を出さない', async () => {
     const res = await get('/data/coverage.json')
@@ -254,12 +256,9 @@ describe('自治体の検索（/api/jurisdictions）', () => {
     const entries = towns.map(([code, name, path]) => ({ code, name, path, prefecture: '東京都' }) as CatalogEntry)
     expect(searchTowns(entries, q).map((e) => e.name).sort().join('・')).toBe(names.split('・').sort().join('・'))
   })
-  test('予算だけの自治体も、検索と sitemap に出る', async () => {
+  test('予算だけの自治体も、検索に出る', async () => {
     const budgetOnly: Env = { ...env, ...fixtureApi({ documents: ['initial'] }) }
     expect(((await (await get('/api/jurisdictions?name=中野', budgetOnly)).json()) as { entries: { name: string }[] }).entries.map((h) => h.name)).toEqual(['中野区'])
-    const xml = await (await get('/sitemap.xml', budgetOnly)).text()
-    expect(xml).toContain('<loc>https://fudoki.dev/tokyo/nakano/2025/budget</loc>')
-    expect(xml).not.toContain('/tokyo/nakano/2025/settlement')
   })
 })
 
