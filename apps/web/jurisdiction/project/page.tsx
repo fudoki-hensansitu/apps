@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useRouter } from '@void/react'
-import { ArrowSquareOutIcon, CalendarBlankIcon, CaretLeftIcon, ListDashesIcon, type Icon } from '@phosphor-icons/react'
+import { CalendarBlankIcon, CaretLeftIcon, ListDashesIcon, type Icon } from '@phosphor-icons/react'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Separator } from '@/components/ui/separator'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -11,7 +11,8 @@ import { projectLatest, type ProjectFull, type ProjectKid } from '../app/api'
 import { Amt } from '../app/amount'
 import { Infinite, LoadFailed, Mark, ProjectLink, RowsSkeleton, projectHref, yenText } from '../app/parts'
 import { ClientSuspense, FAILED, resourcesOf, type Loaded, type Resources } from '../app/resource'
-import { reiwa, SCREENS } from '../types'
+import { SourceIcon, SourceLink } from '../source-link'
+import { reiwa, SCREENS, type Source } from '../types'
 import { YearPicker } from '../year-picker'
 import { backToList, listHref, stepInto } from './trail'
 import '../jurisdiction.css'
@@ -123,24 +124,26 @@ function ProjectCrumbs({ base, close, open, year, ancestors = [] }: { base: stri
   )
 }
 
-function GradeLink({ grade, href, label }: { grade?: string; href?: string; label: string }) {
+const SOURCE_LINK = 'inline-flex items-center gap-1 text-foreground no-underline hover:text-primary hover:underline'
+
+function GradeLink({ grade, src, label }: { grade?: string; src?: Source; label: string }) {
   if (!grade) return null
-  if (!href) return <>{grade}</>
+  if (!src) return <>{grade}</>
   return (
-    <a href={href} target="_blank" rel="noopener" aria-label={`${label}（評価 ${grade}）`} className="inline-flex items-center gap-1 text-foreground no-underline hover:text-primary hover:underline">
+    <SourceLink src={src} label={`${label}（評価 ${grade}）`} className={SOURCE_LINK}>
       {grade}
-      <ArrowSquareOutIcon className="size-3 text-muted-foreground" aria-hidden="true" />
-    </a>
+      <SourceIcon src={src} className="size-3 text-muted-foreground" />
+    </SourceLink>
   )
 }
 
-function SourceAmt({ yen, href, label }: { yen: number | null | undefined; href?: string; label: string }) {
-  if (yen == null || !href) return <Amt yen={yen} />
+function SourceAmt({ yen, src, label }: { yen: number | null | undefined; src?: Source; label: string }) {
+  if (yen == null || !src) return <Amt yen={yen} />
   return (
-    <a href={href} target="_blank" rel="noopener" aria-label={`${label}（${yenText(yen)}）`} className="inline-flex items-center gap-1 text-foreground no-underline hover:text-primary hover:underline">
+    <SourceLink src={src} label={`${label}（${yenText(yen)}）`} className={SOURCE_LINK}>
       <Amt yen={yen} />
-      <ArrowSquareOutIcon className="size-3 text-muted-foreground" aria-hidden="true" />
-    </a>
+      <SourceIcon src={src} className="size-3 text-muted-foreground" />
+    </SourceLink>
   )
 }
 
@@ -162,9 +165,9 @@ function ProjectPageBody({ res, code, id, wanted, pick, base, open }: { res: Res
             <div key={y} className={cn('col-span-full grid grid-cols-subgrid', y === year && 'bg-card')}>
               <Separator className="col-span-full" />
               <span className={cn('px-1 py-2', y === year && 'font-semibold text-primary')}>{reiwa(y)}</span>
-              <span className="py-2 text-right"><SourceAmt yen={p.y[String(y)]?.b} href={p.src?.[String(y)]?.b} label={`${reiwa(y)}の当初予算の出典`} /></span>
-              <span className="px-1 py-2 text-right"><SourceAmt yen={p.y[String(y)]?.s} href={p.src?.[String(y)]?.s} label={`${reiwa(y)}の決算の出典`} /></span>
-              {graded ? <span className="px-2 py-2 text-center"><GradeLink grade={p.grades?.[String(y)]} href={p.gradeSrc?.[String(y)]} label={`${reiwa(y)}の事業評価の評価シート`} /></span> : null}
+              <span className="py-2 text-right"><SourceAmt yen={p.y[String(y)]?.b} src={p.src?.[String(y)]?.b} label={`${reiwa(y)}の当初予算の出典`} /></span>
+              <span className="px-1 py-2 text-right"><SourceAmt yen={p.y[String(y)]?.s} src={p.src?.[String(y)]?.s} label={`${reiwa(y)}の決算の出典`} /></span>
+              {graded ? <span className="px-2 py-2 text-center"><GradeLink grade={p.grades?.[String(y)]} src={p.gradeSrc?.[String(y)]} label={`${reiwa(y)}の事業評価の評価シート`} /></span> : null}
             </div>
           ))}
         </div>

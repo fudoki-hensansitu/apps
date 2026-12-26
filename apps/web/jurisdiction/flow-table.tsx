@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { ArrowDownIcon, ArrowSquareOutIcon, ArrowUpIcon, ArrowsDownUpIcon, CaretRightIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
+import { ArrowDownIcon, ArrowUpIcon, ArrowsDownUpIcon, CaretRightIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
 import {
   createColumnHelper,
   createExpandedRowModel,
@@ -16,7 +16,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { cn } from '@/lib/utils'
 import { pageScrollY, scrollPageTo } from '../nav/page-scroll'
 import { searchTree } from './flow-search'
-import { formatShare, formatYen, type Drill } from './types'
+import { SourceIcon, SourceLink } from './source-link'
+import { formatShare, formatYen, type Drill, type Source } from './types'
 
 const LEVELS = ['款', '項', '目', '節'] as const
 const childLabelOf = (n: Node) => (n.group ? '事業' : LEVELS[n.depth + 1])
@@ -29,7 +30,7 @@ interface Node {
   depth: number
   project?: true
   group?: true
-  src?: string
+  src?: Source
   legalSetsu?: string
   detailId?: string
   subRows?: Node[]
@@ -166,9 +167,9 @@ export function FlowTable({ title, drills, total, query, onQuery, selected, expa
       id: 'src',
       header: () => <span className="sr-only">出典</span>,
       cell: (c) => c.row.original.src ? (
-        <a href={c.row.original.src} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} aria-label={`${c.row.original.name}の出典を開く`} className="-m-2 inline-flex rounded-sm p-2 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-          <ArrowSquareOutIcon aria-hidden="true" className="size-4" />
-        </a>
+        <SourceLink src={c.row.original.src} label={`${c.row.original.name}の出典を開く`} onClick={(e) => e.stopPropagation()} className="-m-2 inline-flex rounded-sm p-2 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+          <SourceIcon src={c.row.original.src} className="size-4" />
+        </SourceLink>
       ) : null,
       meta: { className: 'w-0 pr-2 pl-1' },
     })] : []),

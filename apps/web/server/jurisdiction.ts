@@ -1,4 +1,4 @@
-import { isRecorded, largestFirst, type DocumentYears, type Drill, type FlowDepth, type Line, type Moku, type PageData, type Population, type RevenueDrill, type RevenueFlow, type Setsu } from '../jurisdiction/types'
+import { isRecorded, largestFirst, type DocumentYears, type Drill, type FlowDepth, type Line, type Moku, type PageData, type Population, type RevenueDrill, type RevenueFlow, type Setsu, sourceOf } from '../jurisdiction/types'
 import type { Env } from './env'
 import { apiCall, FudokiApiError, pageOf, type ApiCall, type WebOpInput, type WebOpOutput } from './fudoki-api'
 import { namesOf, pathsIn } from './subject-path'
@@ -34,11 +34,11 @@ export interface CatalogEntry {
 }
 
 const amount = (n: { amount_yen: number | null }) => ({ yen: n.amount_yen ?? 0, ...(n.amount_yen === null ? { amountMissing: true as const } : {}) })
-type OriginUrls = Map<string, string>
+type OriginUrls = Map<string, { url: string; url_unavailable_since: string | null }>
 const srcOf = (n: { origin_id: string; location: Parameters<typeof pageOf>[0] }, origins?: OriginUrls) => {
-  const url = origins?.get(n.origin_id)
+  const origin = origins?.get(n.origin_id)
   const page = pageOf(n.location)
-  return url ? { src: page ? `${url}#page=${page}` : url } : {}
+  return origin ? { src: sourceOf(origin, page) } : {}
 }
 const line = (n: ApiSubject, origins?: OriginUrls): Line => ({ id: idOf(n.name), name: n.display_name, ...amount(n), ...srcOf(n, origins) })
 
@@ -189,7 +189,7 @@ async function searchAll<K extends 'subjects' | 'details'>(env: Env, table: K, c
     } satisfies SearchBody & DetailBody
     const r = table === 'subjects' ? await searchSubjects(env, body) : await searchDetails(env, body)
     out.push(...('subjects' in r ? r.subjects : r.details))
-    for (const o of r.origins) origins?.set(o.origin_id, o.url)
+    for (const o of r.origins) origins?.set(o.origin_id, o)
     token = r.next_page_token ?? undefined
   } while (token)
   return out as (K extends 'subjects' ? ApiSubject : ApiDetail)[]
@@ -291,7 +291,7 @@ export async function loadRevenueSetsuByMoku(env: Env, code: string, year: numbe
         ...(token ? { page_token: token } : {}),
       })
       rows.push(...r.details)
-      for (const o of r.origins) origins.set(o.origin_id, o.url)
+      for (const o of r.origins) origins.set(o.origin_id, o)
       token = r.next_page_token ?? undefined
     } while (token)
     return rows
@@ -325,7 +325,7 @@ export async function loadRevenueFlow(env: Env, code: string, year: number, kind
       ...(token ? { page_token: token } : {}),
     })
     subjects.push(...r.subjects)
-    for (const o of r.origins) origins.set(o.origin_id, o.url)
+    for (const o of r.origins) origins.set(o.origin_id, o)
     token = r.next_page_token ?? undefined
   } while (token)
   const byParent = new Map<string, RevenueSubject[]>()
