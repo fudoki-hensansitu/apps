@@ -135,10 +135,10 @@ describe('自治体の個別ページ', () => {
     expect(xml).toContain('<loc>https://fudoki.dev/compare</loc>')
     expect(xml).toContain('<loc>https://fudoki.dev/compare/debt-per-person</loc>')
   })
-  test('収録の数は、予算か決算のある自治体と、重ねて数えない出典で答え、読めなければ数を出さない', async () => {
+  test('収録の数は、予算か決算のある自治体とその年度、重ねて数えない出典で答え、読めなければ数を出さない', async () => {
     const res = await get('/data/coverage.json')
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ towns: [{ code: '131148', name: '中野区', prefecture: '東京都', path: '/tokyo/nakano' }], documents: 3 })
+    expect(await res.json()).toEqual({ towns: [{ code: '131148', name: '中野区', prefecture: '東京都', path: '/tokyo/nakano', initialYears: [], settlementYears: [2024, 2025] }], documents: 3 })
     const down = await get('/data/coverage.json', DOWN)
     expect(down.status).toBe(502)
     expect(down.headers.get('Cache-Control')).toBe('no-store')
