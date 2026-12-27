@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { Link } from './link'
 import { Logo } from './brand'
 import { FEEDBACK } from './feedback'
-import { FISCAL, GITHUB, PLATFORM, X } from './links'
+import { FISCAL, GITHUB, ONBOARDING, PLATFORM, X } from './links'
 import { ThemeChoices, ThemeMenu } from './theme-menu'
 import { TownPalette } from './town-palette'
 import { onPageScroll, pageScroller, pageScrollY } from './page-scroll'
@@ -171,7 +171,7 @@ export function SiteHeader() {
             <SiteActions />
           </div>
           {entrance ? (
-            <Button size="lg" nativeButton={false} render={<a href={PLATFORM} />} className="h-11 rounded-full px-4 md:ms-2 md:me-2 md:h-9">
+            <Button size="lg" nativeButton={false} render={<a href={ONBOARDING} />} className="h-11 rounded-full px-4 md:ms-2 md:me-2 md:h-9">
               はじめる
             </Button>
           ) : null}

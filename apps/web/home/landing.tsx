@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { Link } from '../nav/link'
 import { Logo } from '../nav/brand'
 import { FEEDBACK } from '../nav/feedback'
-import { DOCS, FISCAL, PLATFORM } from '../nav/links'
+import { API_KEYS, DOCS, FISCAL, ONBOARDING } from '../nav/links'
 import { Ask } from './ask'
 import { ConnectBar } from './connect-bar'
 import { PromptBar } from './prompt-bar'
@@ -52,7 +52,7 @@ function Develop() {
             <h2 className={HEAD}>API でも使える。</h2>
             <p className={LEAD}>アプリや集計に、同じデータを使えます。コードは AI に書いてもらえます。</p>
             <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
-              <Button nativeButton={false} render={<a href={PLATFORM} />} className={cn(BIG, 'hover:bg-primary')}>API キーを発行<ArrowRightIcon aria-hidden="true" className="size-6" /></Button>
+              <Button nativeButton={false} render={<a href={API_KEYS} />} className={cn(BIG, 'hover:bg-primary')}>API キーを発行<ArrowRightIcon aria-hidden="true" className="size-6" /></Button>
               <a href={`${DOCS}/rest`} className="inline-flex min-h-11 items-center text-base underline underline-offset-4">呼び方を見る</a>
             </div>
             <p className="mt-12 mb-2 town-read font-semibold">コードを書く AI に繋ぐ</p>
@@ -102,7 +102,7 @@ function Price() {
             </div>
           ))}
         </dl>
-        <Button nativeButton={false} render={<a href={PLATFORM} />} className={cn(BIG, 'mt-12 bg-(--town-gold) text-(--town-ink) hover:bg-(--town-gold) max-md:w-full')}>無料ではじめる<ArrowRightIcon aria-hidden="true" className="size-6" /></Button>
+        <Button nativeButton={false} render={<a href={ONBOARDING} />} className={cn(BIG, 'mt-12 bg-(--town-gold) text-(--town-ink) hover:bg-(--town-gold) max-md:w-full')}>無料ではじめる<ArrowRightIcon aria-hidden="true" className="size-6" /></Button>
       </div>
     </section>
   )
