@@ -59,7 +59,7 @@ const toNodes = (drills: Drill[]): Node[] =>
 function LevelMark({ level, nested, open }: { level: Level; nested: boolean; open?: boolean }) {
   const swaps = open !== undefined
   return (
-    <span aria-hidden="true" className={cn('relative flex size-5 shrink-0 items-center justify-end text-muted-foreground', nested && '[@media(hover:none)]:w-9')}>
+    <span aria-hidden="true" className={cn('relative flex size-5 shrink-0 items-center justify-end text-muted-foreground', nested && '[@media(hover:none)]:w-11')}>
       <span className={cn('flex size-5 items-center justify-center rounded-sm border border-border text-xs leading-none', swaps && 'group-focus-visible/toggle:[@media(hover:hover)]:invisible group-hover/row:invisible')}>{level.slice(0, 1)}</span>
       {swaps ? (
         <span className="absolute left-0 flex size-5 items-center justify-center [@media(hover:hover)]:invisible group-focus-visible/toggle:visible group-hover/row:visible [@media(hover:none)]:w-4">
