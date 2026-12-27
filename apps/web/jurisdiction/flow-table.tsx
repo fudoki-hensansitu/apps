@@ -6,7 +6,6 @@ import {
   createSortedRowModel,
   rowExpandingFeature,
   rowSortingFeature,
-  sortFn_basic,
   tableFeatures,
   useTable,
   type SortingState,
@@ -31,7 +30,6 @@ interface Node {
   missing?: true
   depth: number
   level: Level
-  group?: true
   src?: Source
   legalSetsu?: string
   detailId?: string
@@ -47,10 +45,7 @@ const toNodes = (drills: Drill[]): Node[] =>
         id: m.id, name: m.name, yen: m.yen, missing: m.amountMissing, depth: 2, level: '目', src: m.src,
         subRows: m.setsu.length || m.projects?.length ? [
           ...m.setsu.map((s, k): Node => ({ id: `${m.id}:setsu:${k}`, name: s.name, yen: s.yen, missing: s.amountMissing, depth: 3, level: s.detailId ? '事業' : '節', src: s.src, legalSetsu: s.legalSetsu, detailId: s.detailId })),
-          ...(m.projects?.length ? [{
-            id: `${m.id}:projects`, name: '事業', yen: 0, depth: 3, level: '事業' as const, group: true as const,
-            subRows: m.projects.map((s, j): Node => ({ id: `${m.id}:project:${j}`, name: s.name, yen: s.yen, missing: s.amountMissing, depth: 4, level: '事業', src: s.src, detailId: s.detailId })),
-          }] : []),
+          ...(m.projects ?? []).map((s, j): Node => ({ id: `${m.id}:project:${j}`, name: s.name, yen: s.yen, missing: s.amountMissing, depth: 3, level: '事業', src: s.src, detailId: s.detailId })),
         ] : undefined,
       })) : undefined,
     })) : undefined,
@@ -70,18 +65,87 @@ function LevelMark({ level, nested, open }: { level: Level; nested: boolean; ope
   )
 }
 
+interface TableMeta {
+  nested: boolean
+  total: number
+  selected?: string
+  onSetsu?: (legalSetsu: string) => void
+  project?: ProjectLink
+  projectIdOf: (n: Node) => string | undefined
+}
+
 const features = tableFeatures({
   rowExpandingFeature,
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
   expandedRowModel: createExpandedRowModel(),
-  sortFns: { basic: sortFn_basic },
+  tableMeta: {} as TableMeta,
 })
 const column = createColumnHelper<typeof features, Node>()
 const cls = (meta: unknown) => (meta as { className?: string } | undefined)?.className
 
 export type ProjectLink = { href: (id: string) => string; open: (id: string) => void; load: (detailIds: string[]) => Promise<Record<string, string>> }
 const BY_YEN: SortingState = [{ id: 'yen', desc: true }]
+
+const columnsOf = (hasSrc: boolean) => column.columns([
+  column.accessor('name', {
+    header: () => <span className="text-sm">項目</span>,
+    cell: (c) => {
+      const row = c.row
+      const { nested, selected, onSetsu, project, projectIdOf } = c.table.options.meta!
+      const open = row.getIsExpanded()
+      const projectId = projectIdOf(row.original)
+      const level = row.original.level
+      return (
+        <div className="flex items-center gap-2 pl-[calc(var(--depth)*--spacing(3))] @4xl:pl-[calc(var(--depth)*--spacing(6))]" style={{ '--depth': row.original.depth } as React.CSSProperties}>
+          {row.getCanExpand() ? (
+            <button type="button" onClick={(e) => { e.stopPropagation(); row.toggleExpanded() }} aria-expanded={open} aria-label={`${level} ${row.original.name}の${levelsOf(row.original.subRows ?? []).join('・')}を${open ? '閉じる' : '開く'}`} className="group/toggle -m-1 shrink-0 rounded-sm p-1 text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">
+              <LevelMark level={level} nested={nested} open={open} />
+            </button>
+          ) : (
+            <LevelMark level={level} nested={nested} />
+          )}
+          <span className={cn('min-w-0 leading-snug [overflow-wrap:anywhere]', row.original.id === selected && 'font-semibold')}>
+            <span className="sr-only">{level} </span>
+            {project && projectId ? (
+              <a href={project.href(projectId)} onClick={(e) => { e.stopPropagation(); if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); project.open(projectId) }} className="rounded-sm text-foreground underline decoration-dotted underline-offset-4 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">{row.original.name}</a>
+            ) : onSetsu && row.original.legalSetsu && !row.getCanExpand() ? (
+              <button type="button" onClick={(e) => { e.stopPropagation(); onSetsu(row.original.legalSetsu!) }} className="rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">{row.original.name}</button>
+            ) : row.original.name}
+          </span>
+        </div>
+      )
+    },
+    enableSorting: false,
+    meta: { className: 'w-full pr-1 whitespace-normal' },
+  }),
+  column.accessor('yen', {
+    header: (h) => {
+      const sorted = h.column.getIsSorted()
+      const Icon = sorted === 'desc' ? ArrowDownIcon : sorted === 'asc' ? ArrowUpIcon : ArrowsDownUpIcon
+      return (
+        <button type="button" onClick={h.column.getToggleSortingHandler()} className="-mx-1 inline-flex items-center gap-1 rounded-sm px-1 text-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring">
+          金額<Icon aria-hidden="true" className="size-3.5" />
+        </button>
+      )
+    },
+    cell: (c) => (c.row.original.missing ? '金額未記載' : formatYen(c.row.original.yen)),
+    sortFn: (a, b, id) => (a.table.getColumn(id)?.getIsSorted() === 'desc' ? -1 : 1) * (LEVELS.indexOf(a.original.level) - LEVELS.indexOf(b.original.level) || Number(a.original.missing ?? 0) - Number(b.original.missing ?? 0)) || a.original.yen - b.original.yen,
+    sortDescFirst: true,
+    meta: { className: 'min-w-23 px-1 text-right tabular-nums @4xl:min-w-26' },
+  }),
+  column.display({ id: 'share', header: () => <span className="text-sm">割合</span>, cell: (c) => formatShare(c.row.original.yen, c.table.options.meta!.total, c.row.original.missing) ?? '', meta: { className: cn('hidden min-w-16 text-right tabular-nums text-muted-foreground @4xl:table-cell', hasSrc ? 'px-1' : 'pl-1') } }),
+  ...(hasSrc ? [column.display({
+    id: 'src',
+    header: () => <span className="sr-only">出典</span>,
+    cell: (c) => c.row.original.src ? (
+      <SourceLink src={c.row.original.src} label={`${c.row.original.name}の出典を開く`} onClick={(e) => e.stopPropagation()} className="-m-2 inline-flex rounded-sm p-2 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+        <SourceIcon src={c.row.original.src} className="size-4" />
+      </SourceLink>
+    ) : null,
+    meta: { className: 'w-0 pr-2 pl-1' },
+  })] : []),
+])
 
 export type Expanded = Record<string, boolean>
 export type Jump = { id: string }
@@ -130,67 +194,8 @@ export function FlowTable({ title, drills, total, query, onQuery, selected, expa
   const [sorting, setSorting] = React.useState<SortingState>(BY_YEN)
   const [links, setLinks] = React.useState<Record<string, string>>({})
   const asked = React.useRef(new Set<string>())
-  const projectIdOf = React.useCallback((n: Node) => (n.detailId ? links[n.detailId] : undefined), [links])
-  const columns = React.useMemo(() => column.columns([
-    column.accessor('name', {
-      header: () => <span className="text-sm">項目</span>,
-      cell: (c) => {
-        const row = c.row
-        const open = row.getIsExpanded()
-        const projectId = projectIdOf(row.original)
-        const level = row.original.level
-        return (
-          <div className="flex items-center gap-2 pl-[calc(var(--depth)*--spacing(3))] @4xl:pl-[calc(var(--depth)*--spacing(6))]" style={{ '--depth': row.original.depth } as React.CSSProperties}>
-            {row.getCanExpand() ? (
-              <button type="button" onClick={(e) => { e.stopPropagation(); row.toggleExpanded() }} aria-expanded={open} aria-label={`${row.original.group ? '' : `${level} ${row.original.name}の`}${levelsOf(row.original.subRows ?? []).join('・')}を${open ? '閉じる' : '開く'}`} className="group/toggle -m-1 shrink-0 rounded-sm p-1 text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">
-                <LevelMark level={level} nested={nested} open={open} />
-              </button>
-            ) : (
-              <LevelMark level={level} nested={nested} />
-            )}
-            <span className={cn('min-w-0 leading-snug [overflow-wrap:anywhere]', row.original.group && 'text-muted-foreground', row.original.id === selected && 'font-semibold')}>
-              {row.original.group ? null : <span className="sr-only">{level} </span>}
-              {project && projectId ? (
-                <a href={project.href(projectId)} onClick={(e) => { e.stopPropagation(); if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); project.open(projectId) }} className="rounded-sm text-foreground underline decoration-dotted underline-offset-4 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">{row.original.name}</a>
-              ) : onSetsu && row.original.legalSetsu && !row.getCanExpand() ? (
-                <button type="button" onClick={(e) => { e.stopPropagation(); onSetsu(row.original.legalSetsu!) }} className="rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">{row.original.name}</button>
-              ) : row.original.name}
-            </span>
-          </div>
-        )
-      },
-      enableSorting: false,
-      meta: { className: 'w-full pr-1 whitespace-normal' },
-    }),
-    column.accessor((n) => (n.missing || n.group ? undefined : n.yen), {
-      id: 'yen',
-      header: (h) => {
-        const sorted = h.column.getIsSorted()
-        const Icon = sorted === 'desc' ? ArrowDownIcon : sorted === 'asc' ? ArrowUpIcon : ArrowsDownUpIcon
-        return (
-          <button type="button" onClick={h.column.getToggleSortingHandler()} className="-mx-1 inline-flex items-center gap-1 rounded-sm px-1 text-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring">
-            金額<Icon aria-hidden="true" className="size-3.5" />
-          </button>
-        )
-      },
-      cell: (c) => (c.row.original.group ? '' : c.row.original.missing ? '金額未記載' : formatYen(c.row.original.yen)),
-      sortFn: 'basic',
-      sortDescFirst: true,
-      sortUndefined: 'last',
-      meta: { className: 'min-w-23 px-1 text-right tabular-nums @4xl:min-w-26' },
-    }),
-    column.display({ id: 'share', header: () => <span className="text-sm">割合</span>, cell: (c) => (c.row.original.group ? '' : formatShare(c.row.original.yen, total, c.row.original.missing) ?? ''), meta: { className: cn('hidden min-w-16 text-right tabular-nums text-muted-foreground @4xl:table-cell', hasSrc ? 'px-1' : 'pl-1') } }),
-    ...(hasSrc ? [column.display({
-      id: 'src',
-      header: () => <span className="sr-only">出典</span>,
-      cell: (c) => c.row.original.src ? (
-        <SourceLink src={c.row.original.src} label={`${c.row.original.name}の出典を開く`} onClick={(e) => e.stopPropagation()} className="-m-2 inline-flex rounded-sm p-2 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-          <SourceIcon src={c.row.original.src} className="size-4" />
-        </SourceLink>
-      ) : null,
-      meta: { className: 'w-0 pr-2 pl-1' },
-    })] : []),
-  ]), [nested, total, hasSrc, selected, onSetsu, project, projectIdOf])
+  const projectIdOf = (n: Node) => (n.detailId ? links[n.detailId] : undefined)
+  const columns = React.useMemo(() => columnsOf(hasSrc), [hasSrc])
   const table = useTable({
     features,
     columns,
@@ -198,6 +203,7 @@ export function FlowTable({ title, drills, total, query, onQuery, selected, expa
     getRowId: (n) => n.id,
     getSubRows: (n) => n.subRows,
     autoResetExpanded: false,
+    meta: { nested, total, selected, onSetsu, project, projectIdOf },
     state: { expanded: open, sorting },
     onExpandedChange: (u) => {
       const next = typeof u === 'function' ? u(open) : u
