@@ -8,7 +8,6 @@ const node = z.object({
   tone: z.enum(['in', 'out', 'rest']),
   base: z.number().optional(),
 })
-const per = z.object({ label: z.string(), yen: z.number() }).nullable()
 
 const documentKind = z.enum(['initial', 'settlement'])
 
@@ -25,8 +24,7 @@ const moneyFlow = z.object({
       expenditure: z.number(),
       incoming: z.array(node),
       outgoing: z.array(node),
-      perIn: per,
-      perOut: per,
+      perOut: z.object({ label: z.string(), yen: z.number() }).nullable(),
     }),
     path: z.string().nullable(),
   }),

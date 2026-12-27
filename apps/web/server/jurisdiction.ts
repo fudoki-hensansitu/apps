@@ -1,4 +1,4 @@
-import { isRecorded, largestFirst, type DocumentYears, type Drill, type FlowDepth, type Line, type Moku, type PageData, type Population, type RevenueDrill, type RevenueFlow, type Setsu, sourceOf } from '../jurisdiction/types'
+import { isRecorded, largestFirst, type DocumentYears, type Drill, type FlowDepth, type Line, type Moku, type PageData, type Population, type RevenueFlow, type Setsu, sourceOf } from '../jurisdiction/types'
 import type { Env } from './env'
 import { apiCall, FudokiApiError, pageOf, type ApiCall, type WebOpInput, type WebOpOutput } from './fudoki-api'
 import { namesOf, pathsIn } from './subject-path'
@@ -310,7 +310,7 @@ export async function loadRevenue(env: Env, code: string, year: number, kind: Do
   return total > 0 ? { total, drills: await loadRevenueFlow(env, code, year, kind, account) } : null
 }
 
-export async function loadRevenueFlow(env: Env, code: string, year: number, kind: DocumentKind, account: string = ACCOUNT): Promise<RevenueDrill[]> {
+async function loadRevenueFlow(env: Env, code: string, year: number, kind: DocumentKind, account: string): Promise<Drill[]> {
   const subjects: RevenueSubject[] = []
   const origins: OriginUrls = new Map()
   let token: string | undefined
@@ -332,7 +332,7 @@ export async function loadRevenueFlow(env: Env, code: string, year: number, kind
   for (const n of subjects) if (n.parent_subject) (byParent.get(n.parent_subject) ?? byParent.set(n.parent_subject, []).get(n.parent_subject)!).push(n)
   const lineOf = (n: RevenueSubject): Line => ({ id: idOf(n.name), name: n.display_name, ...amount(n), ...srcOf(n, origins) })
   return subjects.filter((n) => n.level === 'kan').sort(byAmount).map((kan) => ({
-    kan: { ...lineOf(kan), category: kan.category },
+    kan: lineOf(kan),
     kou: (byParent.get(kan.name) ?? []).filter((n) => n.level === 'kou').sort(byAmount).map((kou) => ({
       ...lineOf(kou),
       moku: (byParent.get(kou.name) ?? []).filter((n) => n.level === 'moku').sort(byAmount).map((m) => ({ ...lineOf(m), setsu: [] })),

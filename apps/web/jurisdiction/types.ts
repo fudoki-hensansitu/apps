@@ -1,4 +1,3 @@
-import type { RevenueCategory } from '../server/api-types'
 import type { Vision } from './visions'
 
 export interface Source {
@@ -50,13 +49,9 @@ export interface Drill {
 
 export type FlowDepth = 'kou' | 'moku' | 'setsu'
 
-export interface RevenueDrill extends Drill {
-  kan: Line & { category: RevenueCategory | null }
-}
-
 export interface RevenueFlow {
   total: number
-  drills: RevenueDrill[]
+  drills: Drill[]
 }
 
 export interface PageFlow {
@@ -139,13 +134,11 @@ export interface PageData {
   finance?: LocalFinance[]
 }
 
-export type { RevenueCategory }
-
 export interface RevenueDoc {
   year: number
   kind: 'initial' | 'settlement'
   total: number
-  kan: { name: string; yen: number | null; category: RevenueCategory | null; page: number | null }[]
+  kan: { name: string; yen: number | null; page: number | null }[]
   origin: { title: string; url: string } | null
 }
 

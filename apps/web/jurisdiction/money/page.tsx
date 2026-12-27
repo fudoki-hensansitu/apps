@@ -13,7 +13,6 @@ import { useDock } from '../dock'
 import { appPageYears, DOC_SCREENS, hasDocument, reiwa, SCREENS, screenPath, type Drill, type Moku, type MokuBreakdowns, type PageData, type PageFlow, type Screen } from '../types'
 import { projectLinks } from '../app/api'
 import type { AccountTotal, Snapshot } from '../app/data'
-import { taxPerResident } from '../app/income-flow-data'
 import { MoneyDetail } from '../app/money-detail'
 import { projectHref } from '../app/parts'
 import { FAILED, type Resources } from '../app/resource'
@@ -190,10 +189,9 @@ function Breakdown({ flow, total, pop, page }: { flow: PageFlow; total: number; 
     setQuery((q) => ({ ...q, [to]: '' }))
     setJump({ id })
   }
-  const localTax = (revenue?.drills ?? []).reduce((s, d) => s + (d.kan.category === 'local_tax' ? d.kan.yen : 0), 0)
   const totals: { revenue: Total | null; expenditure: Total } = {
-    revenue: revenue && { yen: revenue.total, per: taxPerResident(revenue.drills, localTax, pop) },
-    expenditure: { yen: total, per: pop ? { label: '1人あたり', yen: total / pop } : null },
+    revenue: revenue && { yen: revenue.total },
+    expenditure: { yen: total, ...(pop ? { perHead: total / pop } : {}) },
   }
   const allMoku = React.useMemo(() => [...flow.drills.flatMap((k) => k.kou.flatMap((o) => o.moku)), ...flow.loose], [flow])
   const openProject = (id: string) => {
