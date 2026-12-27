@@ -19,8 +19,10 @@ import { searchTree } from './flow-search'
 import { SourceIcon, SourceLink } from './source-link'
 import { formatShare, formatYen, type Drill, type Source } from './types'
 
-const LEVELS = ['款', '項', '目', '節'] as const
-const childLabelOf = (n: Node) => (n.group ? '事業' : LEVELS[n.depth + 1])
+const LEVELS = ['款', '項', '目', '節', '事業'] as const
+type Level = (typeof LEVELS)[number]
+const levelsOf = (nodes: Node[]): Level[] => LEVELS.filter((l) => nodes.some((n) => n.level === l))
+const everyNode = (nodes: Node[]): Node[] => nodes.flatMap((n) => [n, ...everyNode(n.subRows ?? [])])
 
 interface Node {
   id: string
@@ -28,7 +30,7 @@ interface Node {
   yen: number
   missing?: true
   depth: number
-  project?: true
+  level: Level
   group?: true
   src?: Source
   legalSetsu?: string
@@ -38,21 +40,35 @@ interface Node {
 
 const toNodes = (drills: Drill[]): Node[] =>
   drills.map((d) => ({
-    id: d.kan.id, name: d.kan.name, yen: d.kan.yen, missing: d.kan.amountMissing, depth: 0, src: d.kan.src,
+    id: d.kan.id, name: d.kan.name, yen: d.kan.yen, missing: d.kan.amountMissing, depth: 0, level: '款', src: d.kan.src,
     subRows: d.kou.length ? d.kou.map((k) => ({
-      id: k.id, name: k.name, yen: k.yen, missing: k.amountMissing, depth: 1, src: k.src,
+      id: k.id, name: k.name, yen: k.yen, missing: k.amountMissing, depth: 1, level: '項', src: k.src,
       subRows: k.moku.length ? k.moku.map((m) => ({
-        id: m.id, name: m.name, yen: m.yen, missing: m.amountMissing, depth: 2, src: m.src,
+        id: m.id, name: m.name, yen: m.yen, missing: m.amountMissing, depth: 2, level: '目', src: m.src,
         subRows: m.setsu.length || m.projects?.length ? [
-          ...m.setsu.map((s, k): Node => ({ id: `${m.id}:setsu:${k}`, name: s.name, yen: s.yen, missing: s.amountMissing, depth: 3, src: s.src, legalSetsu: s.legalSetsu, ...(s.detailId ? { project: true as const, detailId: s.detailId } : {}) })),
+          ...m.setsu.map((s, k): Node => ({ id: `${m.id}:setsu:${k}`, name: s.name, yen: s.yen, missing: s.amountMissing, depth: 3, level: s.detailId ? '事業' : '節', src: s.src, legalSetsu: s.legalSetsu, detailId: s.detailId })),
           ...(m.projects?.length ? [{
-            id: `${m.id}:projects`, name: '事業', yen: 0, depth: 3, group: true as const,
-            subRows: m.projects.map((s, j): Node => ({ id: `${m.id}:project:${j}`, name: s.name, yen: s.yen, missing: s.amountMissing, depth: 4, project: true as const, src: s.src, detailId: s.detailId })),
+            id: `${m.id}:projects`, name: '事業', yen: 0, depth: 3, level: '事業' as const, group: true as const,
+            subRows: m.projects.map((s, j): Node => ({ id: `${m.id}:project:${j}`, name: s.name, yen: s.yen, missing: s.amountMissing, depth: 4, level: '事業', src: s.src, detailId: s.detailId })),
           }] : []),
         ] : undefined,
       })) : undefined,
     })) : undefined,
   }))
+
+function LevelMark({ level, nested, open }: { level: Level; nested: boolean; open?: boolean }) {
+  const swaps = open !== undefined
+  return (
+    <span aria-hidden="true" className={cn('relative flex size-5 shrink-0 items-center justify-end text-muted-foreground', nested && '[@media(hover:none)]:w-9')}>
+      <span className={cn('flex size-5 items-center justify-center rounded-sm border border-border text-xs leading-none', swaps && 'group-focus-visible/toggle:[@media(hover:hover)]:invisible group-hover/row:invisible')}>{level.slice(0, 1)}</span>
+      {swaps ? (
+        <span className="absolute left-0 flex size-5 items-center justify-center [@media(hover:hover)]:invisible group-focus-visible/toggle:visible group-hover/row:visible [@media(hover:none)]:w-4">
+          <CaretRightIcon className={cn('size-4 transition-transform duration-200', open && 'rotate-90')} />
+        </span>
+      ) : null}
+    </span>
+  )
+}
 
 const features = tableFeatures({
   rowExpandingFeature,
@@ -89,9 +105,8 @@ export function FlowTable({ title, drills, total, query, onQuery, selected, expa
 }) {
   const nodes = React.useMemo(() => toNodes(drills), [drills])
   const hasSrc = React.useMemo(() => drills.some((d) => d.kan.src || d.kou.some((k) => k.src || k.moku.some((m) => m.src))), [drills])
-  const depth = Math.max(0, ...drills.map((d) => (d.kou.some((k) => k.moku.some((m) => m.setsu.length > 0 || !!m.projects?.length)) ? 3 : d.kou.some((k) => k.moku.length > 0) ? 2 : d.kou.length > 0 ? 1 : 0)))
-  const hasProjects = drills.some((d) => d.kou.some((k) => k.moku.some((m) => m.projects?.length)))
-  const levels = [...LEVELS.slice(0, depth + 1), ...(hasProjects ? ['事業'] : [])].join('・')
+  const levels = React.useMemo(() => levelsOf(everyNode(nodes)), [nodes])
+  const nested = nodes.some((n) => n.subRows)
   const [term, setTerm] = React.useState(() => query.trim())
   const found = React.useMemo(() => (term ? searchTree(nodes, term) : undefined), [nodes, term])
   const [toggled, setToggled] = React.useState<{ term: string; open: Expanded }>()
@@ -123,16 +138,18 @@ export function FlowTable({ title, drills, total, query, onQuery, selected, expa
         const row = c.row
         const open = row.getIsExpanded()
         const projectId = projectIdOf(row.original)
+        const level = row.original.level
         return (
-          <div className="flex items-center gap-2 pl-[calc(var(--depth)*--spacing(4))] @4xl:pl-[calc(var(--depth)*--spacing(6))]" style={{ '--depth': row.original.depth } as React.CSSProperties}>
+          <div className="flex items-center gap-2 pl-[calc(var(--depth)*--spacing(3))] @4xl:pl-[calc(var(--depth)*--spacing(6))]" style={{ '--depth': row.original.depth } as React.CSSProperties}>
             {row.getCanExpand() ? (
-              <button type="button" onClick={(e) => { e.stopPropagation(); row.toggleExpanded() }} aria-expanded={open} aria-label={`${row.original.name}の${childLabelOf(row.original)}を${open ? '閉じる' : '開く'}`} className="-m-1 inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">
-                <CaretRightIcon aria-hidden="true" className={cn('size-4 transition-transform duration-200', open && 'rotate-90')} />
+              <button type="button" onClick={(e) => { e.stopPropagation(); row.toggleExpanded() }} aria-expanded={open} aria-label={`${row.original.group ? '' : `${level} ${row.original.name}の`}${levelsOf(row.original.subRows ?? []).join('・')}を${open ? '閉じる' : '開く'}`} className="group/toggle -m-1 shrink-0 rounded-sm p-1 text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">
+                <LevelMark level={level} nested={nested} open={open} />
               </button>
-            ) : depth > 0 ? (
-              <span className="w-4 shrink-0" aria-hidden="true" />
-            ) : null}
+            ) : (
+              <LevelMark level={level} nested={nested} />
+            )}
             <span className={cn('min-w-0 leading-snug [overflow-wrap:anywhere]', row.original.group && 'text-muted-foreground', row.original.id === selected && 'font-semibold')}>
+              {row.original.group ? null : <span className="sr-only">{level} </span>}
               {project && projectId ? (
                 <a href={project.href(projectId)} onClick={(e) => { e.stopPropagation(); if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); project.open(projectId) }} className="rounded-sm text-foreground underline decoration-dotted underline-offset-4 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">{row.original.name}</a>
               ) : onSetsu && row.original.legalSetsu && !row.getCanExpand() ? (
@@ -173,7 +190,7 @@ export function FlowTable({ title, drills, total, query, onQuery, selected, expa
       ) : null,
       meta: { className: 'w-0 pr-2 pl-1' },
     })] : []),
-  ]), [depth, total, hasSrc, selected, onSetsu, project, projectIdOf])
+  ]), [nested, total, hasSrc, selected, onSetsu, project, projectIdOf])
   const table = useTable({
     features,
     columns,
@@ -217,7 +234,7 @@ export function FlowTable({ title, drills, total, query, onQuery, selected, expa
         <Input type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="名前で探す" className="h-10 pl-9 md:text-base" aria-label={`${title}を名前で探す`} />
       </div>
       <div ref={wrap} style={term ? { minHeight } : undefined}>
-        <Table aria-label={`${title}（${levels}）`}>
+        <Table aria-label={`${title}（${levels.join('・')}）`}>
           <TableHeader>
             {table.getHeaderGroups().map((g) => (
               <TableRow key={g.id} className="hover:bg-transparent">
@@ -236,7 +253,7 @@ export function FlowTable({ title, drills, total, query, onQuery, selected, expa
             {rows.map((row) => {
               const projectId = projectIdOf(row.original)
               return (
-                <TableRow key={row.id} data-row={row.id} onClick={row.getCanExpand() ? () => row.toggleExpanded() : project && projectId ? () => project.open(projectId) : onSetsu && row.original.legalSetsu ? () => onSetsu(row.original.legalSetsu!) : undefined} className={cn('h-12 text-foreground', row.id === selected ? 'bg-accent hover:bg-accent has-aria-expanded:bg-accent' : 'has-aria-expanded:bg-transparent', (row.getCanExpand() || (project && projectId) || (onSetsu && row.original.legalSetsu)) && 'cursor-pointer')}>
+                <TableRow key={row.id} data-row={row.id} onClick={row.getCanExpand() ? () => row.toggleExpanded() : project && projectId ? () => project.open(projectId) : onSetsu && row.original.legalSetsu ? () => onSetsu(row.original.legalSetsu!) : undefined} className={cn('group/row h-12 text-foreground', row.id === selected ? 'bg-accent hover:bg-accent has-aria-expanded:bg-accent' : 'has-aria-expanded:bg-transparent', (row.getCanExpand() || (project && projectId) || (onSetsu && row.original.legalSetsu)) && 'cursor-pointer')}>
                   {row.getAllCells().map((cell) => (
                     <TableCell key={cell.id} className={cn('py-2', cls(cell.column.columnDef.meta))}>
                       <table.FlexRender cell={cell} />

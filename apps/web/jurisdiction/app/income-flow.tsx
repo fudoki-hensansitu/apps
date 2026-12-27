@@ -127,7 +127,7 @@ function MoneyFlow({ incoming, outgoing, heads, name }: { incoming: Node[]; outg
   )
 }
 
-function Stat({ tone, word, sub, yen, per }: { tone: 'in' | 'out'; word: string; sub: string; yen: number; per: { label: string; yen: number } | null }) {
+function Stat({ tone, word, sub, yen, per }: { tone: 'in' | 'out'; word: string; sub: string; yen: number; per?: { label: string; yen: number } | null }) {
   const big = cn(titleVariants({ size: 'h1' }), 'block leading-tight', tone === 'in' ? 'text-(--kincha-ink)' : 'text-primary')
   return (
     <Card className="min-w-0">
@@ -154,7 +154,7 @@ export function IncomeFlowBody({ data }: { data: IncomeFlowData }) {
   return (
     <>
       <div className="mb-5 grid grid-cols-2 gap-3">
-        <Stat tone="in" word={data.words[0]} sub="歳入" yen={data.revenue} per={data.perIn} />
+        <Stat tone="in" word={data.words[0]} sub="歳入" yen={data.revenue} />
         <Stat tone="out" word={data.words[1]} sub="歳出" yen={data.expenditure} per={data.perOut} />
       </div>
       <div className="-mx-2 sm:mx-0">

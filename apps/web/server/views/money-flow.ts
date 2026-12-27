@@ -1,10 +1,10 @@
 import { dynamicTool, jsonSchema } from 'ai'
 import { exactYen } from '../../fiscal/units'
 import { incomeFlowOf } from '../../jurisdiction/app/income-flow-data'
-import { largestFirst, reiwa, type Drill } from '../../jurisdiction/types'
+import { largestFirst, reiwa } from '../../jurisdiction/types'
 import { kanTree, subjectsOf, yearTabPath } from '../app-data'
 import type { Env } from '../env'
-import { loadCatalogEntry, loadRevenueFlow, loadRevenueSetsuByMoku } from '../jurisdiction'
+import { loadCatalogEntry } from '../jurisdiction'
 import { logError } from '../log'
 import { loadRevenueDocs } from '../revenue'
 import { SHOWN, toModelOutput, viewError, viewResult } from './result'
@@ -12,18 +12,11 @@ import { SHOWN, toModelOutput, viewError, viewResult } from './result'
 export const SHOW_MONEY_FLOW_TOOL = 'show_money_flow'
 
 const DESCRIPTION =
-  '自治体の一般会計の1年度の「入る→使う」（歳入の款から一般会計を通って歳出の款へ流れる図と、総額・1人あたり）を、利用者の画面に描く。' +
+  '自治体の一般会計の1年度の「入る→使う」（歳入の款から一般会計を通って歳出の款へ流れる図と、総額・歳出の1人あたり）を、利用者の画面に描く。' +
   'まち全体のお金の出入り・何にいくら使っているかの全体像を聞かれ、図で見せる方が文より分かりやすいときに使う。' +
   'document_kind は initial（当初予算）か settlement（決算）。歳入を収録していない年度・資料は描けない。'
 
 const yenText = (yen: number) => (yen >= 1e8 ? `${Math.round(yen / 1e8).toLocaleString('ja-JP')}億円` : exactYen(Math.round(yen)))
-
-async function withResidentSetsu(env: Env, code: string, year: number, kind: 'initial' | 'settlement', revenue: Drill[]): Promise<Drill[]> {
-  const kou = revenue.flatMap((k) => k.kou).find((o) => /(区|市町村|市|町|村)民税$/.test(o.name))
-  if (!kou || kou.moku.some((m) => m.name.includes('個人'))) return revenue
-  const setsu = await loadRevenueSetsuByMoku(env, code, year, kou.moku.map((m) => m.id), kind)
-  return revenue.map((k) => ({ ...k, kou: k.kou.map((o) => (o === kou ? { ...o, moku: o.moku.map((m) => ({ ...m, setsu: setsu.get(m.id) ?? [] })) } : o)) }))
-}
 
 export function showMoneyFlowTool(env: Env) {
   return dynamicTool({
@@ -45,12 +38,12 @@ export function showMoneyFlowTool(env: Env) {
         const entry = await loadCatalogEntry(env, code)
         if (!entry) return viewError('収録していない自治体です')
         if (!(kind === 'initial' ? entry.initialYears : entry.settlementYears).includes(year)) return viewError(`${reiwa(year)}の${label}は収録していません`)
-        const [subjects, docs, revenue] = await Promise.all([subjectsOf(env, code, year, kind), loadRevenueDocs(env, code), loadRevenueFlow(env, code, year, kind)])
+        const [subjects, docs] = await Promise.all([subjectsOf(env, code, year, kind), loadRevenueDocs(env, code)])
         const doc = docs.find((d) => d.year === year && d.kind === kind && d.total > 0)
         if (!doc) return viewError(`${reiwa(year)}の${label}の歳入を収録していないので、入る→使うは描けません。使い道だけなら search_expenditure_subjects などで答えてください`)
         const spending = kanTree(subjects.rows)
         const expTotal = spending.reduce((s, k) => s + k.yen, 0)
-        const flow = incomeFlowOf({ doc, revenue: await withResidentSetsu(env, code, year, kind, revenue), phase: kind, expTotal, spending: largestFirst(spending), pop: entry.population?.people ?? 0 })
+        const flow = incomeFlowOf({ doc, phase: kind, expTotal, spending: largestFirst(spending), pop: entry.population?.people ?? 0 })
         const message = [
           SHOWN,
           `${entry.name}の${reiwa(year)}${label}（一般会計）: ${flow.words[0]}お金 ${yenText(flow.revenue)}、${flow.words[1]}お金 ${yenText(flow.expenditure)}。`,

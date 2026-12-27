@@ -17,7 +17,7 @@ export async function loadRevenueDocs(env: Env, code: string): Promise<RevenueDo
           year: r.fiscal_year,
           kind: r.document_kind,
           total: r.total_yen,
-          kan: kan.map((k) => ({ name: k.display_name, yen: k.amount_yen, category: k.category, page: pageOf(k.location) })),
+          kan: kan.map((k) => ({ name: k.display_name, yen: k.amount_yen, page: pageOf(k.location) })),
           origin: origin ? { title: origin.title, url: page && origin.origin_id === at?.origin_id ? `${origin.url}#page=${page}` : origin.url } : null,
         }
       }),
