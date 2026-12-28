@@ -27,7 +27,6 @@ export interface CatalogEntry {
   settlementYears: number[]
   initialYears: number[]
   accounts?: Record<DocumentKind, Record<string, string[]>>
-  evaluationYears: number[]
   officialUrl: string | null
   population: Population | null
   populations: Population[]
@@ -44,7 +43,6 @@ const line = (n: ApiSubject, origins?: OriginUrls): Line => ({ id: idOf(n.name),
 
 type ApiJurisdiction = WebOpOutput<'list_jurisdictions'>['jurisdictions'][number]
 type ApiExpenditure = WebOpOutput<'list_expenditures'>['expenditures'][number]
-type ApiEvaluation = WebOpOutput<'list_evaluations'>['evaluations'][number]
 
 export async function readAll<T>(page: (token?: string) => Promise<{ next_page_token: string | null; items: T[] }>): Promise<T[]> {
   const out: T[] = []
@@ -65,9 +63,9 @@ const readExpenditures = (env: Env, code?: string) =>
   readAll((token) =>
     apiCall(env)('list_expenditures', { parent: `jurisdictions/${code ?? '-'}`, page_size: 1000, ...(token ? { page_token: token } : {}) }).then((r) => ({ items: r.expenditures, next_page_token: r.next_page_token }))
   )
-const readEvaluations = (env: Env, code?: string) =>
+const readEvaluations = (env: Env) =>
   readAll((token) =>
-    apiCall(env)('list_evaluations', { parent: `jurisdictions/${code ?? '-'}`, page_size: 1000, ...(token ? { page_token: token } : {}) }).then((r) => ({ items: r.evaluations, next_page_token: r.next_page_token }))
+    apiCall(env)('list_evaluations', { parent: 'jurisdictions/-', page_size: 1000, ...(token ? { page_token: token } : {}) }).then((r) => ({ items: r.evaluations, next_page_token: r.next_page_token }))
   )
 
 const readRevenues = (env: Env) =>
@@ -105,7 +103,7 @@ function documentYearsOf(expenditures: ApiExpenditure[]): DocumentYears {
   return { initialYears: general('initial'), settlementYears: general('settlement') }
 }
 
-function toCatalogEntry(j: ApiJurisdiction, expenditures: ApiExpenditure[], evaluations: ApiEvaluation[]): CatalogEntry {
+function toCatalogEntry(j: ApiJurisdiction, expenditures: ApiExpenditure[]): CatalogEntry {
   const populations = populationsOf(jurisdictionCodeOf(j.name))
   const accountsOf = (kind: DocumentKind) => {
     const out: Record<string, string[]> = {}
@@ -120,7 +118,6 @@ function toCatalogEntry(j: ApiJurisdiction, expenditures: ApiExpenditure[], eval
     prefecturePath: prefecturePathOf(j),
     ...documentYearsOf(expenditures),
     accounts: { initial: accountsOf('initial'), settlement: accountsOf('settlement') },
-    evaluationYears: [...new Set(evaluations.map((e) => e.fiscal_year))].sort((a, b) => a - b),
     officialUrl: j.official_url,
     population: populations.at(-1) ?? null,
     populations,
@@ -128,24 +125,26 @@ function toCatalogEntry(j: ApiJurisdiction, expenditures: ApiExpenditure[], eval
 }
 
 export async function loadCatalog(env: Env): Promise<CatalogEntry[]> {
-  const [rows, expenditures, evaluations] = await Promise.all([readJurisdictions(env), readExpenditures(env), readEvaluations(env)])
-  const codes = rows.map((j) => jurisdictionCodeOf(j.name))
+  const [rows, expenditures] = await Promise.all([readJurisdictions(env), readExpenditures(env)])
   const exp = groupBy(expenditures)
-  const evals = groupBy(evaluations)
-  return rows.map((j, i) => toCatalogEntry(j, exp.get(codes[i]!) ?? [], evals.get(codes[i]!) ?? []))
+  return rows.map((j) => toCatalogEntry(j, exp.get(jurisdictionCodeOf(j.name)) ?? []))
 }
 
-const RECORDED_REUSE_MS = 60_000
-const recordedMemo = new WeakMap<Env, { at: number; codes: Set<string> }>()
 export async function loadRecordedCodes(env: Env): Promise<Set<string>> {
-  const hit = recordedMemo.get(env)
-  if (hit && Date.now() - hit.at < RECORDED_REUSE_MS) return hit.codes
   const recorded = await readAll((token) =>
     apiCall(env)('list_expenditures', { parent: 'jurisdictions/-', account_name: ACCOUNT, page_size: 1000, ...(token ? { page_token: token } : {}) }).then((r) => ({ items: r.expenditures, next_page_token: r.next_page_token }))
   )
-  const codes = new Set(recorded.map((e) => jurisdictionCodeOf(e.name)))
-  recordedMemo.set(env, { at: Date.now(), codes })
-  return codes
+  return new Set(recorded.map((e) => jurisdictionCodeOf(e.name)))
+}
+
+const nullIfMissing = (e: unknown) => {
+  if (e instanceof FudokiApiError && e.status === 404) return null
+  throw e
+}
+
+export async function isRecordedCode(env: Env, code: string): Promise<boolean> {
+  const r = await apiCall(env)('list_expenditures', { parent: `jurisdictions/${code}`, account_name: ACCOUNT, page_size: 1 }).catch(nullIfMissing)
+  return !!r?.expenditures.length
 }
 
 export async function loadPrefectureJurisdictions(env: Env, prefectureCode: string): Promise<{ code: string; name: string; path: string }[]> {
@@ -162,14 +161,9 @@ export async function loadCatalogEntry(env: Env, code: string, known?: ApiJurisd
   const read = await Promise.all([
     known ?? apiCall(env)('get_jurisdiction', { name: `jurisdictions/${code}` }),
     readExpenditures(env, code),
-    readEvaluations(env, code),
-  ]).catch((e) => {
-    if (e instanceof FudokiApiError && e.status === 404) return null
-    throw e
-  })
+  ]).catch(nullIfMissing)
   if (!read) return null
-  const [j, expenditures, evaluations] = read
-  return toCatalogEntry(j, expenditures, evaluations)
+  return toCatalogEntry(...read)
 }
 
 export type DocumentKind = 'settlement' | 'initial'
@@ -366,7 +360,7 @@ export const shownSettlementYears = (settlementYears: number[]) => {
   return latest === undefined ? [] : settlementYears.filter((year) => year >= latest - MAX_YEARS + 1)
 }
 
-export function pageBase(entry: CatalogEntry): Omit<PageData, 'prefectureLogo' | 'emblem' | 'neighbors'> | null {
+export function pageBase(entry: CatalogEntry): Omit<PageData, 'prefectureLogo' | 'emblem'> | null {
   if (!isRecorded(entry)) return null
   return {
     code: entry.code,

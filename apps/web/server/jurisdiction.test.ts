@@ -4,7 +4,7 @@ import { fetchRoute } from './routes.testing'
 import { emptyHead, pageHead, type Head } from '../jurisdiction/html'
 import type { ApiCall } from './fudoki-api'
 import { jurisdictionAt, loadFlow, loadSettlementSummary, type CatalogEntry } from './jurisdiction'
-import { financeProps, hubProps, placeOf, projectsProps, resolveJurisdiction, toLatest, toProjects, toYear, townPlace } from '../pages/[prefecture]/_loader'
+import { financeProps, hubProps, loadNeighbors, placeOf, projectsProps, resolveJurisdiction, toLatest, toProjects, toYear, townPlace } from '../pages/[prefecture]/_loader'
 import { Hono } from 'hono'
 import type { Context } from 'hono'
 import { searchBody } from './api-schema.testing'
@@ -149,10 +149,14 @@ describe('自治体の個別ページ', () => {
     const recorded: Env = { ...env, ...fixtureApi({ documents }) }
     const empty = await resolveJurisdiction(recorded, '/tokyo/chiyoda')
     expect(empty?.kind).toBe('empty')
-    expect((empty as { neighbors: { name: string }[] }).neighbors.map((n) => n.name)).toEqual(['中野区'])
+    expect((await loadNeighbors(recorded, '131016')).map((n) => n.name)).toEqual(['中野区'])
     const nakano = await view('/tokyo/nakano', recorded)
-    expect(nakano.neighbors).toEqual([])
+    expect(await loadNeighbors(recorded, '131148')).toEqual([])
     expect(nakano.prefecturePath).toBeNull()
+  })
+  test('都道府県が自治体の一覧に無くても、市区町村の頁は出る', async () => {
+    const WEB: Env['WEB'] = { ...env.WEB!, call: async (name, input) => ((input as { parent?: string }).parent === 'jurisdictions/130001' ? (fail(404, 'NOT_FOUND', '') as never) : env.WEB!.call(name, input)) }
+    expect((await view('/tokyo/nakano', { ...env, WEB })).prefecturePath).toBeNull()
   })
   test('頁に出す年度は、予算と決算のどちらかがある新しい3年度で、決算があれば決算の年度とする', () => {
     expect(appYears({ initialYears: [2024, 2025, 2026], settlementYears: [2025] })).toEqual([
