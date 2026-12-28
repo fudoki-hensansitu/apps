@@ -9,6 +9,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-table'
 import { cn } from '@/lib/utils'
 import { useDock } from '../dock'
+import type { Opened } from '../html'
 import { appPageYears, reiwa, SCREENS, screenPath, type PageData } from '../types'
 import { listKey, listPage, type ListQuery } from '../app/api'
 import { yearView, type Proj, type Snapshot, type YearView } from '../app/data'
@@ -17,7 +18,7 @@ import { ClientSuspense, FAILED, type Resources } from '../app/resource'
 import { Reload, TownFrame, useTown } from '../app/town'
 import { leaveList } from '../project/trail'
 
-export type ProjectsProps = { data: PageData; year: number; snapshot?: Snapshot; sitekey: string }
+export type ProjectsProps = { data: PageData; year: number; snapshot?: Snapshot; opened?: Opened; sitekey: string }
 
 type ListCtx = { v: YearView; res: Resources; base: string; openProject: (id: string, at: number) => void }
 const List = React.createContext<ListCtx>(null!)

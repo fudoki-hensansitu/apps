@@ -39,9 +39,9 @@ export type Opened = { year: number; kind: 'settlement' | 'initial'; yen: number
 
 export type Section = { tab: YearTab }
 
-const amountsOf = (d: PageData, year: number, opened?: Opened) => ({
-  budget: opened?.year === year && opened.kind === 'initial' && opened.yen > 0 ? opened.yen : d.headline?.budget?.year === year ? d.headline.budget.yen : null,
-  settlement: opened?.year === year && opened.kind === 'settlement' ? opened.yen : d.headline?.settlement?.year === year ? d.headline.settlement.yen : null,
+const amountsOf = (year: number, opened?: Opened) => ({
+  budget: opened?.year === year && opened.kind === 'initial' && opened.yen > 0 ? opened.yen : null,
+  settlement: opened?.year === year && opened.kind === 'settlement' ? opened.yen : null,
 })
 
 function pageTitle(d: PageData, year: number, { tab }: Section): string {
@@ -52,7 +52,7 @@ function pageTitle(d: PageData, year: number, { tab }: Section): string {
 
 function pageDescription(d: PageData, year: number, { tab }: Section, opened?: Opened): string {
   const y = reiwaFull(year)
-  const { budget, settlement } = amountsOf(d, year, opened)
+  const { budget, settlement } = amountsOf(year, opened)
   if (tab === 'projects')
     return `${d.name}の${y}の事業を、金額の大きい順に並べています。新規の事業・終了した事業や事業評価も、出典の資料と並べて見られます。`
   if (tab === 'money')
@@ -67,7 +67,7 @@ function datasetName(d: PageData, year: number, latest: boolean, opened?: Opened
     const docs = [...(budget === undefined ? [] : [`${reiwaFull(budget)}当初予算`]), ...(settled === undefined ? [] : [`${reiwaFull(settled)}決算`])]
     return `${d.name}の歳出（${[...docs, '一般会計'].join('・')}）`
   }
-  const { budget, settlement } = amountsOf(d, year, opened)
+  const { budget, settlement } = amountsOf(year, opened)
   return settlement || budget ? `${d.name}の歳出（${reiwaFull(year)}${settlement ? '決算' : '当初予算'}・一般会計）` : `${d.name}の事業（${reiwaFull(year)}）`
 }
 
@@ -103,7 +103,7 @@ export function pageHead(d: PageData, year: number, section: Section, opened?: O
     '@type': 'BreadcrumbList',
     itemListElement: [{ name: '風土記', path: '/' }, { name: FISCAL.name, path: FISCAL.path }, ...parent, { name: d.name, path: d.path }].map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: `${ORIGIN}${c.path}` })),
   }
-  const own = latest && d.emblem && (d.headline?.settlement?.kan.length ?? 0) > 0
+  const own = latest && d.emblem && d.settlementYears.length > 0
   const meta = own ? [{ property: 'og:image', content: `${ORIGIN}${assetPath(d.code, 'og.png')}` }] : []
   return head(title, description, canonical, { meta, script: [{ type: 'application/ld+json', innerHTML: inlineJson([ld, breadcrumb]) }] })
 }

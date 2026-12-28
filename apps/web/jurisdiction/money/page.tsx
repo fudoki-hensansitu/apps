@@ -10,34 +10,33 @@ import { cn } from '@/lib/utils'
 import { RequestTown } from '../../nav/request-town'
 import { FlowTable, openedAt, type Expanded, type Jump } from '../flow-table'
 import { useDock } from '../dock'
-import { appPageYears, DOC_SCREENS, hasDocument, reiwa, SCREENS, screenPath, type Drill, type Moku, type MokuBreakdowns, type PageData, type PageFlow, type Screen } from '../types'
+import type { Opened } from '../html'
+import { appPageYears, DOC_SCREENS, hasDocument, reiwa, SCREENS, screenPath, type AccountTotal, type Drill, type Moku, type MokuBreakdowns, type PageData, type PageFlow, type Screen } from '../types'
 import { projectLinks } from '../app/api'
-import type { AccountTotal, Snapshot } from '../app/data'
 import { MoneyDetail } from '../app/money-detail'
 import { projectHref } from '../app/parts'
 import { FAILED, type Resources } from '../app/resource'
-import { Reload, TownFrame, useMove, useMedia, useTown, YearMenu } from '../app/town'
+import { TownFrame, useMove, useMedia, useTown, YearMenu } from '../app/town'
 import { forgetList } from '../project/trail'
 import { NarrowFlow, WideFlow } from './flow-chart'
 import { expenditureNodes, revenueNodes, type FlowNode, type FlowSide } from './flow-layout'
 import { TotalSwitch, WideTotals, type Total } from './totals'
 
 type Phase = 'initial' | 'settlement'
-export type MoneyProps = { data: PageData; year: number; phase: Phase; snapshot?: Snapshot; flow?: PageFlow; setsu?: Promise<MokuBreakdowns>; sitekey: string }
+export type MoneyProps = { data: PageData; year: number; phase: Phase; accounts: AccountTotal[]; opened?: Opened; flow?: PageFlow; setsu?: Promise<MokuBreakdowns>; sitekey: string }
 
 const TAB_OF = { initial: 'money', settlement: 'settled' } as const
 const GENERAL = '一般会計'
 const SEGMENT = 'h-10 rounded-full bg-secondary p-1'
 const SEGMENT_ITEM = 'h-8 rounded-full! text-secondary-foreground'
 
-export function MoneyScreen({ data, year, phase, snapshot, flow, setsu, sitekey }: MoneyProps) {
+export function MoneyScreen({ data, year, phase, accounts, flow, setsu, sitekey }: MoneyProps) {
   const label = SCREENS[TAB_OF[phase]].label
   useDock({ name: data.name, code: data.code, sitekey, year, section: label, askLabel: `${label}について質問` })
-  const res = useTown(data, snapshot)
+  const res = useTown(data)
   const navigation = useNavigation()
   const move = useMove()
   const years = React.useMemo(() => appPageYears(data), [data])
-  if (!snapshot) return <Reload />
   const hrefOf = (y: number, screen: Screen = TAB_OF[phase]) => screenPath(data.path, screen, y)
   const recorded = hasDocument(data, year, phase)
   const nearby = recorded ? undefined : (phase === 'initial' ? data.initialYears : data.settlementYears).filter((y) => years.includes(y)).toSorted((a, b) => Math.abs(a - year) - Math.abs(b - year) || b - a)[0]
@@ -63,7 +62,7 @@ export function MoneyScreen({ data, year, phase, snapshot, flow, setsu, sitekey 
     >
       <div className="pt-6">
         {recorded ? (
-          <MoneyBody key={`${year}-${phase}`} phase={phase} year={year} snapshot={snapshot} res={res} page={data} flow={flow} flowFailed={!flow && navigation.state === 'idle'} pickAccount={pickAccount} setsu={setsu} />
+          <MoneyBody key={`${year}-${phase}`} phase={phase} year={year} accounts={accounts} res={res} page={data} flow={flow} flowFailed={!flow && navigation.state === 'idle'} pickAccount={pickAccount} setsu={setsu} />
         ) : (
           <Empty className="flex-none rounded-2xl border border-solid border-border px-4 py-12">
             <p className="text-base font-semibold">{reiwa(year)}の{label}はまだ収録していません</p>
@@ -98,9 +97,9 @@ const withSetsu = (flow: PageFlow, byMoku: MokuBreakdowns): PageFlow => {
   return { ...flow, drills: flow.drills.map(drill), loose: flow.loose.map(moku), revenue: flow.revenue && { ...flow.revenue, drills: flow.revenue.drills.map(drill) } }
 }
 
-type BodyProps = { phase: Phase; year: number; snapshot: Snapshot; res: Resources; page: PageData; flow?: PageFlow; flowFailed: boolean; pickAccount: (account: string) => void; setsu?: Promise<MokuBreakdowns> }
+type BodyProps = { phase: Phase; year: number; accounts: AccountTotal[]; res: Resources; page: PageData; flow?: PageFlow; flowFailed: boolean; pickAccount: (account: string) => void; setsu?: Promise<MokuBreakdowns> }
 
-function MoneyBody({ phase, year, snapshot, res, page, flow, flowFailed, pickAccount, setsu: setsuProp }: BodyProps) {
+function MoneyBody({ phase, year, accounts, res, page, flow, flowFailed, pickAccount, setsu: setsuProp }: BodyProps) {
   const router = useRouter()
   const [account, setAccountState] = React.useState(flow?.account ?? GENERAL)
   React.useEffect(() => setAccountState(flow?.account ?? GENERAL), [flow?.account])
@@ -109,7 +108,7 @@ function MoneyBody({ phase, year, snapshot, res, page, flow, flowFailed, pickAcc
     pickAccount(a)
   }
   const shown = flow && flow.year === year && flow.phase === phase && flow.account === account ? flow : undefined
-  const setsuKey = shown ? `setsu:${snapshot.code}:${shown.year}:${shown.phase}:${shown.account}` : ''
+  const setsuKey = shown ? `setsu:${page.code}:${shown.year}:${shown.phase}:${shown.account}` : ''
   const [setsu, setSetsu] = React.useState<{ key: string; byMoku: MokuBreakdowns | typeof FAILED }>()
   React.useEffect(() => {
     if (!shown) return
@@ -123,14 +122,12 @@ function MoneyBody({ phase, year, snapshot, res, page, flow, flowFailed, pickAcc
   }, [setsuKey, setsuProp])
   const byMoku = setsu?.key === setsuKey ? setsu.byMoku : undefined
   const current = React.useMemo(() => (shown && byMoku && byMoku !== FAILED ? withSetsu(shown, byMoku) : shown), [shown, byMoku])
-  const accounts = snapshot.accounts ?? []
-  const generalTotal = snapshot.years[String(year)]?.total ?? 0
-  const total = account === GENERAL ? generalTotal : (accounts.find((x) => x.name === account)?.yen ?? 0)
+  const total = accounts.find((x) => x.name === account)?.yen ?? 0
   return (
     <div className="flex flex-col gap-6">
       <AccountChips accounts={accounts} account={account} setAccount={setAccount} />
       {current ? (
-        <Breakdown key={account} flow={current} total={total} pop={account === GENERAL ? snapshot.pop : 0} page={page} />
+        <Breakdown key={account} flow={current} total={total} pop={account === GENERAL ? (page.population?.people ?? 0) : 0} page={page} />
       ) : flowFailed ? (
         <div role="alert" className="flex flex-wrap items-center gap-2 py-6 text-sm text-destructive">
           <p>歳入と歳出を読み込めませんでした。</p>

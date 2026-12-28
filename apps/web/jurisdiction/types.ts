@@ -128,7 +128,6 @@ export interface PageData {
   population: Population | null
   settlementYears: number[]
   initialYears: number[]
-  headline?: Headline
   vision?: Vision | null
 }
 
@@ -147,9 +146,10 @@ export interface RevenueDoc {
   origin: { title: string; url: string } | null
 }
 
-export interface Headline {
-  settlement?: { year: number; yen: number; kan: { name: string; yen: number }[] }
-  budget?: { year: number; yen: number }
+export interface AccountTotal {
+  name: string
+  yen: number
+  originTitle: string | null
 }
 
 export type DocumentYears = { settlementYears: number[]; initialYears: number[] }

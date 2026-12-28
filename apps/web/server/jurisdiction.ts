@@ -1,4 +1,4 @@
-import { isRecorded, largestFirst, type DocumentYears, type Drill, type FlowDepth, type Line, type Moku, type PageData, type Population, type RevenueFlow, type Setsu, sourceOf } from '../jurisdiction/types'
+import { isRecorded, largestFirst, type AccountTotal, type DocumentYears, type Drill, type FlowDepth, type Line, type Moku, type PageData, type Population, type RevenueFlow, type Setsu, sourceOf } from '../jurisdiction/types'
 import type { Env } from './env'
 import { apiCall, FudokiApiError, pageOf, type ApiCall, type WebOpInput, type WebOpOutput } from './fudoki-api'
 import { namesOf, pathsIn } from './subject-path'
@@ -26,7 +26,7 @@ export interface CatalogEntry {
   prefecturePath: string | null
   settlementYears: number[]
   initialYears: number[]
-  accounts?: Record<DocumentKind, Record<string, string[]>>
+  accounts?: Record<DocumentKind, Record<string, AccountTotal[]>>
   officialUrl: string | null
   population: Population | null
   populations: Population[]
@@ -106,8 +106,8 @@ function documentYearsOf(expenditures: ApiExpenditure[]): DocumentYears {
 function toCatalogEntry(j: ApiJurisdiction, expenditures: ApiExpenditure[]): CatalogEntry {
   const populations = populationsOf(jurisdictionCodeOf(j.name))
   const accountsOf = (kind: DocumentKind) => {
-    const out: Record<string, string[]> = {}
-    for (const e of expenditures) if (e.document_kind === kind && !(out[String(e.fiscal_year)] ??= []).includes(e.account_name)) out[String(e.fiscal_year)]!.push(e.account_name)
+    const out: Record<string, AccountTotal[]> = {}
+    for (const e of expenditures) if (e.document_kind === kind) (out[String(e.fiscal_year)] ??= []).push({ name: e.account_name, yen: e.total_yen, originTitle: e.origins[0]?.title ?? null })
     return out
   }
   return {
@@ -299,9 +299,9 @@ export async function loadRevenueSetsuByMoku(env: Env, code: string, year: numbe
 type RevenueDetail = WebOpOutput<'search_revenue_details'>['details'][number]
 
 export async function loadRevenue(env: Env, code: string, year: number, kind: DocumentKind, account: string): Promise<RevenueFlow | null> {
-  const { revenues } = await apiCall(env)('list_revenues', { parent: `jurisdictions/${code}`, fiscal_year: year, document_kind: kind, account_name: account, page_size: 1 })
-  const total = revenues[0]?.total_yen ?? 0
-  return total > 0 ? { total, drills: await loadRevenueFlow(env, code, year, kind, account) } : null
+  const drills = await loadRevenueFlow(env, code, year, kind, account)
+  const total = drills.reduce((sum, d) => sum + d.kan.yen, 0)
+  return total > 0 ? { total, drills } : null
 }
 
 async function loadRevenueFlow(env: Env, code: string, year: number, kind: DocumentKind, account: string): Promise<Drill[]> {
@@ -338,11 +338,8 @@ type RevenueSubject = WebOpOutput<'search_revenue_subjects'>['subjects'][number]
 const sumYen = (lines: { yen: number; amountMissing?: true }[]) => lines.reduce((s, l) => s + (l.amountMissing ? 0 : l.yen), 0)
 const partial = (lines: { amountMissing?: true }[]) => (lines.some((l) => l.amountMissing) ? { amountMissing: true as const } : {})
 
-export async function loadAccountTotals(env: Env, code: string, year: number, kind: DocumentKind, accounts: string[]): Promise<{ name: string; yen: number; amountMissing?: true }[]> {
-  const expenditures = (await apiCall(env)('list_expenditures', { parent: `jurisdictions/${code}`, fiscal_year: year, document_kind: kind, page_size: 1000 })).expenditures
-  const totals = accounts.map((account) => ({ name: account, yen: expenditures.filter((e) => e.account_name === account).reduce((sum, e) => sum + e.total_yen, 0) }))
-  return totals.filter((t) => t.yen > 0).sort((a, b) => Number(b.name === ACCOUNT) - Number(a.name === ACCOUNT) || b.yen - a.yen)
-}
+export const accountTotals = (entry: CatalogEntry, year: number, kind: DocumentKind): AccountTotal[] =>
+  (entry.accounts?.[kind][String(year)] ?? []).filter((t) => t.yen > 0).sort((a, b) => Number(b.name === ACCOUNT) - Number(a.name === ACCOUNT) || b.yen - a.yen)
 
 export async function loadBudgetTotal(env: Env, code: string, year: number): Promise<{ year: number; yen: number; amountMissing?: true }> {
   const kan = await searchAll(env, 'subjects', code, year, { level: { eq: ['kan'] } }, 'initial')
