@@ -4,8 +4,8 @@ import type { Env } from './env'
 import { apiCall, type WebOpInput, type WebOpOutput } from './fudoki-api'
 import { pathsIn, type SubjectPath } from './subject-path'
 import { idOf } from '../resource-name'
-import { loadAccountTotals, shownSettlementYears, type CatalogEntry } from './jurisdiction'
-import { appPageYears, screenPath, type YearTab } from '../jurisdiction/types'
+import { shownSettlementYears, type CatalogEntry } from './jurisdiction'
+import { appPageYears, screenPath } from '../jurisdiction/types'
 
 const ACCOUNT = '一般会計'
 
@@ -87,14 +87,14 @@ function yearDataOf(rows0: { rows: SubjectRows; kind: Kind; origin: string | nul
 }
 type SubjectRows = Awaited<ReturnType<typeof subjectsOf>>['rows']
 
-export async function loadYearSnapshot(env: Env, entry: CatalogEntry, year: number, opt: { tab?: YearTab } = {}): Promise<Snapshot> {
+export async function loadYearSnapshot(env: Env, entry: CatalogEntry, year: number, opt: { tab?: 'projects' } = {}): Promise<Snapshot> {
   const { tab } = opt
   const years = appYears(entry)
   const me = years.find((y) => y.year === year)
   if (!me) throw new Error(`頁に無い年度: ${year}`)
   const prev = years.find((y) => y.year === year - 1)
   const has = (k: Kind) => (k === 'initial' ? entry.initialYears : entry.settlementYears).includes(year)
-  const docKind: Kind = tab === 'money' && has('initial') ? 'initial' : tab === 'settled' && has('settlement') ? 'settlement' : me.kind
+  const docKind = me.kind
   const queryOf = (k: Kind) => listQuery({ code: entry.code, year, years: { [year]: { kind: k } as YearData }, prev: undefined }, 'all')
   const subjectsAs = (k: Kind) =>
     subjectsOf(env, entry.code, year, k).then((r) => {
@@ -109,12 +109,7 @@ export async function loadYearSnapshot(env: Env, entry: CatalogEntry, year: numb
     : Promise.resolve(undefined)
   const ownSubjects = subjectsAs(docKind)
   ownSubjects.catch(() => undefined)
-  const accounts = entry.accounts?.[docKind]?.[String(year)] ?? []
-  const wantAccounts = tab !== undefined && accounts.length > 1
-  const [projects, accountTotals] = await Promise.all([
-    projectPage,
-    wantAccounts ? loadAccountTotals(env, entry.code, year, docKind, accounts) : Promise.resolve(undefined),
-  ])
+  const projects = await projectPage
   const subjects = await (projects && projects.kind !== docKind ? subjectsAs(projects.kind) : ownSubjects)
   const allPage = projects?.page
   const allQuery = queryOf(subjects.kind)
@@ -126,7 +121,6 @@ export async function loadYearSnapshot(env: Env, entry: CatalogEntry, year: numb
     kinds: { ...Object.fromEntries(years.map((y) => [String(y.year), y.kind])), [String(year)]: subjects.kind },
     years: { [year]: yearDataOf(subjects) },
     ...(prev ? { prev: { year: prev.year, kind: prev.kind } } : {}),
-    ...(accountTotals && subjects.kind === docKind ? { accounts: accountTotals } : {}),
     ...(allPage ? { hasProjects: allPage.rows.length > 0, lists: { [listKey(allQuery)]: allPage } } : { lists: {} }),
   }
   return snapshot

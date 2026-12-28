@@ -1,16 +1,15 @@
 import { HTTPException } from 'hono/http-exception'
 import { defer } from 'void'
 import type { Context } from 'hono'
-import { emptyHead, financeHead, pageHead, townHead, type Head } from '../../jurisdiction/html'
-import { appPageYears, hasDocument, largestFirst, screenPath, SCREENS, type Headline, type Neighbor, type PageData, type PageFlow, type YearTab } from '../../jurisdiction/types'
+import { emptyHead, financeHead, pageHead, townHead, type Head, type Opened } from '../../jurisdiction/html'
+import { appPageYears, hasDocument, screenPath, SCREENS, type Neighbor, type PageData, type PageFlow, type YearTab } from '../../jurisdiction/types'
 import { PREFECTURE_MAPS } from '../../jurisdiction/map.generated'
 import { assetPath, EMBLEMS, emblemOf, prefectureCodeOf } from '../../jurisdiction/emblems'
 import { VISIONS } from '../../jurisdiction/visions'
 import type { Env } from '../../server/env'
 import type { CatalogEntry } from '../../server/jurisdiction'
-import { ACCOUNT, isRecordedCode, jurisdictionAt, loadCatalogEntry, loadPrefectureJurisdictions, loadFlowParts, loadMokuBreakdowns, loadRevenue, loadRevenueSetsuByMoku, loadSettlementSummary, pageBase, loadRecordedCodes } from '../../server/jurisdiction'
+import { ACCOUNT, accountTotals, isRecordedCode, jurisdictionAt, loadCatalogEntry, loadPrefectureJurisdictions, loadFlowParts, loadMokuBreakdowns, loadRevenue, loadRevenueSetsuByMoku, pageBase, loadRecordedCodes } from '../../server/jurisdiction'
 import { loadYearSnapshot } from '../../server/app-data'
-import type { Snapshot } from '../../jurisdiction/app/data'
 import type { FinanceProps } from '../../jurisdiction/finance/page'
 import type { HubProps } from '../../jurisdiction/hub/page'
 import type { MoneyProps } from '../../jurisdiction/money/page'
@@ -136,22 +135,6 @@ const within = <T,>(p: Promise<T>, ms: number): Promise<T> => {
   return Promise.race([p, deadline]).finally(() => clearTimeout(timer))
 }
 
-const settledSummaryOf = (env: Env, data: PageData, year: number, initial: boolean) => {
-  const latest = data.settlementYears.at(-1)
-  return year === appPageYears(data)[0] && latest !== undefined && (latest !== year || initial) ? within(loadSettlementSummary(env, data.code, latest), SNAPSHOT_WAIT_MS).catch(() => undefined) : undefined
-}
-
-function headlineOf(data: PageData, year: number, summary: Headline['settlement'] | undefined, snapshot: Snapshot | undefined): Headline | undefined {
-  if (year !== appPageYears(data)[0]) return undefined
-  const opened = snapshot?.years[String(year)]
-  return {
-    ...(summary ? { settlement: summary } : opened && opened.kind === 'settlement' ? { settlement: { year, yen: opened.total, kan: largestFirst(opened.kan) } } : {}),
-    ...(opened && opened.kind === 'initial' && opened.total > 0 ? { budget: { year, yen: opened.total } } : {}),
-  }
-}
-
-const withExtras = (data: PageData, headline: Headline | undefined): PageData => (headline ? { ...data, headline } : data)
-
 export async function moneyProps(c: Context, place: Place, phase: 'initial' | 'settlement'): Promise<MoneyProps> {
   const data = await pageOf(c, place.path)
   const year = yearIn(data, place.year)
@@ -159,16 +142,16 @@ export async function moneyProps(c: Context, place: Place, phase: 'initial' | 's
   const entry = ENTRY_OF.get(data)
   const shown = hasDocument(data, year, phase) ? phase : undefined
   const account = accountOf(c)
-  if (account !== ACCOUNT && (!shown || (entry && !entry.accounts?.[shown]?.[String(year)]?.includes(account)))) throw fail(404)
-  const [snapshot, expenditure, revenue, summary] = await Promise.all([
-    entry ? within(loadYearSnapshot(env, entry, year, { tab: phase === 'initial' ? 'money' : 'settled' }), SNAPSHOT_WAIT_MS).catch(() => undefined) : undefined,
+  const accounts = entry && shown ? accountTotals(entry, year, shown) : []
+  if (account !== ACCOUNT && !accounts.some((a) => a.name === account)) throw fail(404)
+  const [expenditure, revenue] = await Promise.all([
     entry && shown ? within(loadFlowParts(env, entry.code, year, 'moku', shown, account), FLOW_WAIT_MS)
       .catch(() => undefined) : undefined,
     entry && shown ? within(loadRevenue(env, entry.code, year, shown, account), FLOW_WAIT_MS).catch(() => undefined) : undefined,
-    settledSummaryOf(env, data, year, shown === 'initial'),
   ])
   const flow: PageFlow | undefined = shown && expenditure?.drills.length && revenue !== undefined ? { year, phase: shown, account, ...expenditure, revenue } : undefined
-  if (!snapshot || (shown && !flow)) c.header('Cache-Control', 'no-store')
+  if (shown && !flow) c.header('Cache-Control', 'no-store')
+  const general = accounts.find((a) => a.name === ACCOUNT)
   const mokuIdsOf = (drills: PageFlow['drills']) => drills.flatMap((k) => k.kou.flatMap((o) => o.moku.map((m) => m.id)))
   const mokuIds = flow ? [...mokuIdsOf(flow.drills), ...flow.loose.map((m) => m.id)] : []
   const revenueMokuIds = flow?.revenue ? mokuIdsOf(flow.revenue.drills) : []
@@ -181,7 +164,7 @@ export async function moneyProps(c: Context, place: Place, phase: 'initial' | 's
         return { setsu: Object.fromEntries([...expenditure.setsu, ...revenue]), projects: Object.fromEntries(expenditure.projects) }
       })
     : undefined
-  return { data: withExtras(data, headlineOf(data, year, summary, snapshot)), year, phase, ...(snapshot ? { snapshot } : {}), ...(flow ? { flow } : {}), ...(setsu ? { setsu } : {}), sitekey: siteKey(c) }
+  return { data, year, phase, accounts, ...(shown && general ? { opened: { year, kind: shown, yen: general.yen, originTitle: general.originTitle } } : {}), ...(flow ? { flow } : {}), ...(setsu ? { setsu } : {}), sitekey: siteKey(c) }
 }
 
 export async function projectsProps(c: Context, place: Place): Promise<ProjectsProps> {
@@ -190,21 +173,16 @@ export async function projectsProps(c: Context, place: Place): Promise<ProjectsP
   generalOnly(c)
   const env = c.env as unknown as Env
   const entry = ENTRY_OF.get(data)
-  const [snapshot, summary] = await Promise.all([
-    entry ? within(loadYearSnapshot(env, entry, year, { tab: 'projects' }), SNAPSHOT_WAIT_MS).catch(() => undefined) : undefined,
-    settledSummaryOf(env, data, year, false),
-  ])
+  const snapshot = entry ? await within(loadYearSnapshot(env, entry, year, { tab: 'projects' }), SNAPSHOT_WAIT_MS).catch(() => undefined) : undefined
   if (!snapshot) c.header('Cache-Control', 'no-store')
-  return { data: withExtras(data, headlineOf(data, year, summary, snapshot)), year, ...(snapshot ? { snapshot } : {}), sitekey: siteKey(c) }
+  const read = snapshot?.years[String(year)]
+  return { data, year, ...(snapshot ? { snapshot } : {}), ...(read ? { opened: { year, kind: read.kind, yen: read.total, originTitle: read.originTitle } } : {}), sitekey: siteKey(c) }
 }
 
 export const hubHead = (p: HubProps | EmptyProps): Head => ('kind' in p ? emptyHead(p.entry) : townHead(p.data))
 export const financeHeadOf = (p: FinanceProps | EmptyProps): Head => ('kind' in p ? emptyHead(p.entry) : financeHead(p.data))
 
-export function yearHeadOf(p: { data: PageData; year: number; snapshot?: Snapshot }, tab: YearTab): Head {
-  const opened = p.snapshot?.years[String(p.year)]
-  return pageHead(p.data, p.year, { tab }, opened ? { year: p.year, kind: opened.kind, yen: opened.total, originTitle: opened.originTitle } : undefined)
-}
+export const yearHeadOf = (p: { data: PageData; year: number; opened?: Opened }, tab: YearTab): Head => pageHead(p.data, p.year, { tab }, p.opened)
 
 const NEARBY_COUNT = 3
 

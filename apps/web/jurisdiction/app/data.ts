@@ -11,7 +11,6 @@ export type YearData = {
   origin: string | null
   originTitle: string | null
 }
-export type AccountTotal = { name: string; yen: number; amountMissing?: true }
 export type Snapshot = {
   code: string
   name: string
@@ -20,7 +19,6 @@ export type Snapshot = {
   kinds: Record<string, YearData['kind']>
   years: Record<string, YearData>
   prev?: { year: number; kind: YearData['kind'] }
-  accounts?: AccountTotal[]
   hasProjects?: boolean
   lists: Record<string, ListPage>
 }
