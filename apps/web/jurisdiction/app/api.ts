@@ -31,6 +31,7 @@ const projectNameOf = (y: YearRow) => parentOf(y.name)
 const projectIdOf = (y: YearRow) => idOf(projectNameOf(y))
 const projectName = (code: string, id: string) => `jurisdictions/${code}/projects/${id}`
 const projectsUnder = (code: string) => `jurisdictions/${code}/projects/-`
+type Life = { started: number | null; ended: number | null }
 const startedOf = (p: Project | undefined) => (p?.first_year.kind === 'confirmed' ? p.first_year.fiscal_year : null)
 const endedOf = (p: Project | undefined) => (p?.last_year.kind === 'confirmed' ? p.last_year.fiscal_year : null)
 
@@ -42,11 +43,9 @@ export type ProjRow = {
   path: (string | null)[]
   subject: string | null
   yen: number | null
-  started: number | null
-  ended: number | null
   details: string[]
   grade?: Sheet['grade']
-}
+} & Life
 
 export type ListQuery = {
   code: string
@@ -96,7 +95,7 @@ async function yearPaths(call: ApiCall, years: YearRow[]): Promise<Map<string, S
 
 const pathOf = (paths: Map<string, SubjectPath>, y: YearRow) => namesOf(paths.get(pathLineOf(y).subject))
 
-function toRow(y: YearRow, kind: Kind, p: Project | undefined, paths: Map<string, SubjectPath>): ProjRow {
+function toRow(y: YearRow, kind: Kind, life: Life | undefined, paths: Map<string, SubjectPath>): ProjRow {
   return {
     id: projectIdOf(y),
     fy: fyOf(y),
@@ -105,19 +104,29 @@ function toRow(y: YearRow, kind: Kind, p: Project | undefined, paths: Map<string
     path: pathOf(paths, y),
     subject: subjectOf(y, kind),
     yen: amountOf(y, kind),
-    started: startedOf(p),
-    ended: endedOf(p),
+    started: life?.started ?? null,
+    ended: life?.ended ?? null,
     details: [initialOf(y)?.detail, settlementOf(y)?.detail].filter((x): x is string => !!x).map(idOf),
   }
 }
 
 const searchYears = (call: ApiCall, json: SearchBody) => call('search_project_years', json)
 
-const rowsOf = async (call: ApiCall, r: SearchResult, kind: Kind) => {
-  const names = [...new Set(r.project_years.map(projectNameOf))]
-  const [found, paths] = await Promise.all([Promise.all(names.map((name) => call('get_project', { name }).catch(() => undefined))), yearPaths(call, r.project_years)])
-  const projects = new Map(names.map((name, i) => [name, found[i]]))
-  return r.project_years.map((y) => toRow(y, kind, projects.get(projectNameOf(y)), paths))
+const startsIn = (year: number) => ({ first_year: { eq: [year] }, first_year_kind: { eq: ['confirmed'] } })
+
+async function livesOf(call: ApiCall, q: ListQuery, years: YearRow[]): Promise<Map<string, Life>> {
+  if (!years.length) return new Map()
+  const all = (rows: YearRow[], life: Life) => new Map(rows.map((y) => [projectNameOf(y), life]))
+  if (q.filter === 'ended') return all(years, { started: null, ended: q.year - 1 })
+  const started: Life = { started: q.year, ended: null }
+  if (q.filter === 'new') return all(years, started)
+  const ids = [...new Set(years.map(projectIdOf))]
+  return searchYears(call, { parent: projectsUnder(q.code), fiscal_year: { min: q.year, max: q.year }, where: { project_id: { eq: ids }, ...startsIn(q.year) }, page_size: ids.length } as SearchBody).then((r) => all(r.project_years, started), () => new Map())
+}
+
+const rowsOf = async (call: ApiCall, years: YearRow[], kind: Kind, lives: Promise<Map<string, Life>>) => {
+  const [life, paths] = await Promise.all([lives, yearPaths(call, years)])
+  return years.map((y) => toRow(y, kind, life.get(projectNameOf(y)), paths))
 }
 
 function bodyOf(q: ListQuery, pageSize: number, token?: string): { body: SearchBody; kind: Kind } {
@@ -129,7 +138,7 @@ function bodyOf(q: ListQuery, pageSize: number, token?: string): { body: SearchB
     account_name: { eq: [ACCOUNT] },
     parent_project_id: { is_null: true },
     ...(ended ? { last_year: { eq: [fy] }, last_year_kind: { eq: ['confirmed'] } } : { [amount]: { is_null: false } }),
-    ...(q.filter === 'new' ? { first_year: { eq: [q.year] }, first_year_kind: { eq: ['confirmed'] } } : {}),
+    ...(q.filter === 'new' ? startsIn(q.year) : {}),
     ...(q.subjects ? { [`${kind}_expenditure_subject_id`]: { eq: q.subjects } } : {}),
     ...(q.q?.trim() ? { display_name: { contains: fitSearch(q.q.trim()) } } : {}),
   }
@@ -143,7 +152,7 @@ export async function readListPage(call: ApiCall, q: ListQuery, token?: string):
   if (q.subjects && !q.subjects.length) return { rows: [], next: null }
   const { body, kind } = bodyOf(q, token ? NEXT_PAGE : FIRST_PAGE, token)
   const r = await searchYears(call, body)
-  const rows = await withGrades(call, q.code, await rowsOf(call, r, kind))
+  const rows = await withGrades(call, q.code, await rowsOf(call, r.project_years, kind, livesOf(call, q, r.project_years)))
   return { rows, next: r.next_page_token ?? null }
 }
 
@@ -338,7 +347,8 @@ function kidsOf(rows: SearchResult['project_years']): ProjectFull['kids'] {
 
 export async function readProjectOfId(call: ApiCall, code: string, id: string, year: number, kind: Kind): Promise<ProjRow | null> {
   const r = await searchYears(call, { parent: projectsUnder(code), fiscal_year: { min: year, max: year }, where: { project_id: { eq: [id] } }, page_size: 1 } as SearchBody)
-  return (await rowsOf(call, r, kind))[0] ?? null
+  const life = call('get_project', { name: projectName(code, id) }).then((p) => new Map([[p.name, { started: startedOf(p), ended: endedOf(p) }]]), () => new Map<string, Life>())
+  return (await rowsOf(call, r.project_years, kind, life))[0] ?? null
 }
 
 async function webApi<T>(path: string, init?: RequestInit): Promise<T> {
