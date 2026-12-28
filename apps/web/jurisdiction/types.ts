@@ -125,7 +125,6 @@ export interface PageData {
   prefecture: string
   path: string
   prefecturePath: string | null
-  prefectureLogo?: string
   emblem: { src: string } | null
   officialUrl: string | null
   population: Population | null
@@ -138,7 +137,6 @@ export interface Neighbor {
   code: string
   name: string
   path: string
-  logo?: string
 }
 
 export interface RevenueDoc {

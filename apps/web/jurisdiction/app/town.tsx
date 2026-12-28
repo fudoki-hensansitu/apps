@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useRouter } from '@void/react'
-import { CaretDownIcon, CaretLeftIcon, MapPinAreaIcon, MapTrifoldIcon } from '@phosphor-icons/react'
+import { CaretDownIcon, CaretLeftIcon } from '@phosphor-icons/react'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList } from '@/components/ui/breadcrumb'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Separator } from '@/components/ui/separator'
@@ -89,31 +89,6 @@ export function YearMenu({ years, current, onChange }: { years: number[]; curren
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
-}
-
-const IconBox = ({ children }: { children: React.ReactNode }) => <span className="grid size-[30px] shrink-0 place-items-center rounded-lg bg-card text-muted-foreground [&_svg]:size-4">{children}</span>
-
-export function Elsewhere({ data, neighbors }: { data: Pick<PageData, 'prefecture' | 'prefecturePath' | 'prefectureLogo'>; neighbors: Neighbor[] }) {
-  const places = [
-    ...(data.prefecturePath ? [{ href: data.prefecturePath, name: data.prefecture, icon: data.prefectureLogo ? <img src={data.prefectureLogo} alt="" className="size-full object-contain p-1" /> : <MapTrifoldIcon /> }] : []),
-    ...neighbors.map((n) => ({ href: n.path, name: n.name, icon: n.logo ? <img src={n.logo} alt="" className="size-full object-contain p-1" /> : <MapPinAreaIcon /> })),
-  ]
-  if (!places.length) return null
-  return (
-    <section>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <Title size="h3" as="h2">ほかの自治体を見る</Title>
-      </div>
-      <div className="grid gap-x-6 sm:grid-cols-2">
-        {places.map((x) => (
-          <Link key={x.href} href={x.href} className="flex items-center gap-3 px-3 py-3 text-base text-foreground no-underline transition-colors hover:bg-card">
-            <IconBox>{x.icon}</IconBox>
-            <span className="min-w-0 flex-1 truncate">{x.name}</span>
-          </Link>
-        ))}
-      </div>
-    </section>
   )
 }
 

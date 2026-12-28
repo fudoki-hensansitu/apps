@@ -331,7 +331,7 @@ export const shownSettlementYears = (settlementYears: number[]) => {
   return latest === undefined ? [] : settlementYears.filter((year) => year >= latest - MAX_YEARS + 1)
 }
 
-export function pageBase(entry: CatalogEntry): Omit<PageData, 'prefectureLogo' | 'emblem'> | null {
+export function pageBase(entry: CatalogEntry): Omit<PageData, 'emblem'> | null {
   if (!isRecorded(entry)) return null
   return {
     code: entry.code,

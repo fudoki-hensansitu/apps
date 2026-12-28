@@ -3,7 +3,7 @@ import type { Context } from 'hono'
 import { emptyHead, financeHead, pageHead, townHead, type Head, type Opened } from '../../jurisdiction/html'
 import { appPageYears, hasDocument, screenPath, SCREENS, type Neighbor, type PageData, type PageFlow, type YearTab } from '../../jurisdiction/types'
 import { PREFECTURE_MAPS } from '../../jurisdiction/map.generated'
-import { assetPath, EMBLEMS, emblemOf, prefectureCodeOf } from '../../jurisdiction/emblems'
+import { emblemOf, prefectureCodeOf } from '../../jurisdiction/emblems'
 import { VISIONS } from '../../jurisdiction/visions'
 import type { Env } from '../../server/env'
 import type { CatalogEntry } from '../../server/jurisdiction'
@@ -99,8 +99,7 @@ export async function financeProps(c: Context, path: string): Promise<FinancePro
   const { data } = view
   const year = appPageYears(data)[0]
   if (year === undefined) throw fail(404)
-  const [finance, neighbors] = await Promise.all([loadLocalFinance(c.env as unknown as Env, data.code), neighborsIn(c, data.code)])
-  return { data, year, finance, neighbors, sitekey: siteKey(c) }
+  return { data, year, finance: await loadLocalFinance(c.env as unknown as Env, data.code), sitekey: siteKey(c) }
 }
 
 export async function toLatest(c: Context, path: string, tab: YearTab): Promise<never> {
@@ -186,7 +185,7 @@ function nearby<T extends { code: string }>(code: string, candidates: T[]): T[] 
 export async function loadNeighbors(env: Env, code: string): Promise<Neighbor[]> {
   const [entries, recorded] = await Promise.all([loadPrefectureJurisdictions(env, code.slice(0, 2)), loadRecordedCodes(env)])
   const samePrefecture = entries.filter((e) => e.code !== code && e.code !== prefectureCodeOf(code) && recorded.has(e.code))
-  return nearby(code, samePrefecture).map((e) => ({ code: e.code, name: e.name, path: e.path, ...(EMBLEMS[e.code] ? { logo: assetPath(e.code, 'emblem.svg') } : {}) }))
+  return nearby(code, samePrefecture)
 }
 
 export type JurisdictionView = { kind: 'page'; data: PageData } | { kind: 'empty'; entry: CatalogEntry }
@@ -200,8 +199,7 @@ export async function resolveJurisdiction(env: Env, path: string): Promise<Juris
   if (!entry) return null
   const data = pageBase(entry)
   if (!data) return { kind: 'empty', entry }
-  const prefecturePath = prefectureRecorded ? data.prefecturePath : null
-  const page: PageData = { ...data, prefecturePath, ...(prefecturePath && EMBLEMS[prefectureCode] ? { prefectureLogo: assetPath(prefectureCode, 'emblem.svg') } : {}), emblem: emblemOf(entry.code), vision: VISIONS[entry.code] ?? null }
+  const page: PageData = { ...data, prefecturePath: prefectureRecorded ? data.prefecturePath : null, emblem: emblemOf(entry.code), vision: VISIONS[entry.code] ?? null }
   ENTRY_OF.set(page, entry)
   return { kind: 'page', data: page }
 }
