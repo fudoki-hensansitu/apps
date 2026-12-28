@@ -362,7 +362,7 @@ describe('町の頁の URL の振り分け', () => {
   ] as const)('%s', async (path, e, want) => {
     expect(await open(path, e)).toBe(want)
   })
-  test.each([['/tokyo/nakano', ['list_jurisdictions']], ['/tokyo/nakano/finance', ['list_jurisdictions']], ['/tokyo/nakano/budget', []]] as [string, string[]][])('%s が API を呼ぶのは %p だけ', async (path, want) => {
+  test.each([['/tokyo/nakano', ['list_jurisdictions']], ['/tokyo/nakano/finance', ['list_jurisdictions']], ['/tokyo/nakano/budget', []], ['/tokyo/budget', []]] as [string, string[]][])('%s が API を呼ぶのは %p だけ', async (path, want) => {
     const asked: string[] = []
     const WEB: Env['WEB'] = { ...env.WEB!, call: async (name, input) => (asked.push(name), env.WEB!.call(name, input)) }
     await open(path, { ...env, WEB })

@@ -18,7 +18,7 @@ export type HubProps = { data: TownData; sitekey: string }
 
 export function HubScreen({ data, sitekey }: HubProps) {
   const ask = React.useRef<AskHandle>(null)
-  useDock({ name: data.name, code: data.code, sitekey, year: LATEST.initial, handle: ask, startOpen: false, launcher: false })
+  useDock({ name: data.name, code: data.code, sitekey, handle: ask, startOpen: false, launcher: false })
   const idle = useNavigation().state === 'idle'
   const [opening, setOpening] = React.useState<string | null>(null)
   React.useEffect(() => void (idle && setOpening(null)), [idle])

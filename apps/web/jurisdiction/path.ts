@@ -1,5 +1,6 @@
 import { jurisdictionCodeOf } from '../resource-name'
 import type { Jurisdiction } from '../server/api-types'
+import { SCREENS } from './types'
 
 export const PREFECTURE_SLUGS: Record<string, string> = {
   '01': 'hokkaido',
@@ -62,12 +63,13 @@ export const prefecturePathOf = (j: Named) => (isPrefecture(j) ? null : `/${j.pr
 export const isPathOf = (path: string, j: Named) => path === jurisdictionPath(j) || (!isPrefecture(j) && path === `/${j.prefecture_slug}/${jurisdictionCodeOf(j.name)}`)
 
 const PREFECTURE_CODES = new Map(Object.entries(PREFECTURE_SLUGS).map(([code, slug]) => [slug, code]))
+const SCREEN_SLUGS = new Set(Object.values(SCREENS).map((s) => s.slug))
 const SLUG = /^(?=.{1,50}$)[a-z]+(-[a-z]+)*$/
 
 export function lookupOf(path: string): { prefecture_code: string; slug: string } | { prefecture_code: string; code: string } | undefined {
   const [, prefecture = '', name = prefecture, ...rest] = path.split('/')
   const prefecture_code = PREFECTURE_CODES.get(prefecture)
-  if (!prefecture_code || rest.length > 0) return undefined
+  if (!prefecture_code || rest.length > 0 || SCREEN_SLUGS.has(name)) return undefined
   if (/^\d{6}$/.test(name)) return { prefecture_code, code: name }
   return SLUG.test(name) ? { prefecture_code, slug: name } : undefined
 }
