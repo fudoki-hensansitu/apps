@@ -27,15 +27,18 @@ export interface Setsu {
   amountMissing?: true
 }
 
-export interface Moku extends Line {
+export interface MokuBreakdown {
   setsu: Setsu[]
   projects?: Setsu[]
-  path?: [string | null, string | null]
 }
 
-export interface MokuBreakdowns {
-  setsu: Record<string, Setsu[]>
-  projects: Record<string, Setsu[]>
+export type MokuBreakdowns = Record<string, MokuBreakdown>
+
+export type BreakdownState = MokuBreakdown | 'loading' | 'failed'
+
+export interface Moku extends Line {
+  breakdown?: BreakdownState
+  path?: [string | null, string | null]
 }
 
 export interface Kou extends Line {
@@ -47,7 +50,7 @@ export interface Drill {
   kou: Kou[]
 }
 
-export type FlowDepth = 'kou' | 'moku' | 'setsu'
+export type FlowDepth = 'kou' | 'moku'
 
 export interface RevenueFlow {
   total: number

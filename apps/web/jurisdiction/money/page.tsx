@@ -11,8 +11,8 @@ import { RequestTown } from '../../nav/request-town'
 import { FlowTable, openedAt, type Expanded, type Jump } from '../flow-table'
 import { useDock } from '../dock'
 import type { Opened } from '../html'
-import { appPageYears, DOC_SCREENS, hasDocument, reiwa, SCREENS, screenPath, type AccountTotal, type Drill, type Moku, type MokuBreakdowns, type PageData, type PageFlow, type Screen } from '../types'
-import { projectLinks } from '../app/api'
+import { appPageYears, DOC_SCREENS, hasDocument, reiwa, SCREENS, screenPath, type AccountTotal, type Drill, type Moku, type BreakdownState, type MokuBreakdowns, type PageData, type PageFlow, type Screen } from '../types'
+import { breakdowns, projectLinks } from '../app/api'
 import { MoneyDetail } from '../app/money-detail'
 import { projectHref } from '../app/parts'
 import { FAILED, type Resources } from '../app/resource'
@@ -23,14 +23,14 @@ import { expenditureNodes, revenueNodes, type FlowNode, type FlowSide } from './
 import { TotalSwitch, WideTotals, type Total } from './totals'
 
 type Phase = 'initial' | 'settlement'
-export type MoneyProps = { data: PageData; year: number; phase: Phase; accounts: AccountTotal[]; opened?: Opened; flow?: PageFlow; setsu?: Promise<MokuBreakdowns>; sitekey: string }
+export type MoneyProps = { data: PageData; year: number; phase: Phase; accounts: AccountTotal[]; opened?: Opened; flow?: PageFlow; sitekey: string }
 
 const TAB_OF = { initial: 'money', settlement: 'settled' } as const
 const GENERAL = '一般会計'
 const SEGMENT = 'h-10 rounded-full bg-secondary p-1'
 const SEGMENT_ITEM = 'h-8 rounded-full! text-secondary-foreground'
 
-export function MoneyScreen({ data, year, phase, accounts, flow, setsu, sitekey }: MoneyProps) {
+export function MoneyScreen({ data, year, phase, accounts, flow, sitekey }: MoneyProps) {
   const label = SCREENS[TAB_OF[phase]].label
   useDock({ name: data.name, code: data.code, sitekey, year, section: label, askLabel: `${label}について質問` })
   const res = useTown(data)
@@ -62,7 +62,7 @@ export function MoneyScreen({ data, year, phase, accounts, flow, setsu, sitekey 
     >
       <div className="pt-6">
         {recorded ? (
-          <MoneyBody key={`${year}-${phase}`} phase={phase} year={year} accounts={accounts} res={res} page={data} flow={flow} flowFailed={!flow && navigation.state === 'idle'} pickAccount={pickAccount} setsu={setsu} />
+          <MoneyBody key={`${year}-${phase}`} phase={phase} year={year} accounts={accounts} res={res} page={data} flow={flow} flowFailed={!flow && navigation.state === 'idle'} pickAccount={pickAccount} />
         ) : (
           <Empty className="flex-none rounded-2xl border border-solid border-border px-4 py-12">
             <p className="text-base font-semibold">{reiwa(year)}の{label}はまだ収録していません</p>
@@ -91,15 +91,37 @@ function AccountChips({ accounts, account, setAccount }: { accounts: AccountTota
   )
 }
 
-const withSetsu = (flow: PageFlow, byMoku: MokuBreakdowns): PageFlow => {
-  const moku = (m: Moku): Moku => ({ ...m, setsu: byMoku.setsu[m.id] ?? m.setsu, ...(byMoku.projects[m.id] ? { projects: byMoku.projects[m.id] } : {}) })
-  const drill = <D extends Drill>(k: D): D => ({ ...k, kou: k.kou.map((o) => ({ ...o, moku: o.moku.map(moku) })) })
-  return { ...flow, drills: flow.drills.map(drill), loose: flow.loose.map(moku), revenue: flow.revenue && { ...flow.revenue, drills: flow.revenue.drills.map(drill) } }
+type SideRead = { byMoku: Record<string, BreakdownState>; all?: MokuBreakdowns | 'loading' | 'failed' }
+
+const breakdownOf = ({ byMoku, all }: SideRead, moku: string): BreakdownState | undefined => (typeof all === 'object' ? (all[moku] ?? { setsu: [] }) : byMoku[moku])
+
+const withBreakdowns = (drills: Drill[], read: SideRead): Drill[] =>
+  drills.map((k) => ({ ...k, kou: k.kou.map((o) => ({ ...o, moku: o.moku.map((m) => ({ ...m, breakdown: breakdownOf(read, m.id) })) })) }))
+
+function readBreakdowns(res: Resources, code: string, { year, phase, account }: PageFlow, part: { side: FlowSide; subject?: string; setsu?: string }) {
+  const query = { ...part, kind: phase, account }
+  return res.get(`breakdowns:${code}:${year}:${JSON.stringify(query)}`, () => breakdowns(code, year, query))
 }
 
-type BodyProps = { phase: Phase; year: number; accounts: AccountTotal[]; res: Resources; page: PageData; flow?: PageFlow; flowFailed: boolean; pickAccount: (account: string) => void; setsu?: Promise<MokuBreakdowns> }
+function useBreakdowns(res: Resources, code: string, flow: PageFlow) {
+  const [read, setRead] = React.useState<Record<FlowSide, SideRead>>({ revenue: { byMoku: {} }, expenditure: { byMoku: {} } })
+  const change = (side: FlowSide, next: (s: SideRead) => SideRead) => setRead((r) => ({ ...r, [side]: next(r[side]) }))
+  const load = (side: FlowSide, moku: string) => {
+    const put = (state: BreakdownState) => change(side, (s) => ({ ...s, byMoku: { ...s.byMoku, [moku]: state } }))
+    put('loading')
+    void readBreakdowns(res, code, flow, { side, subject: moku }).then((x) => put(x === FAILED ? 'failed' : (x[moku] ?? { setsu: [] })))
+  }
+  const loadAll = (side: FlowSide) => {
+    const put = (all: SideRead['all']) => change(side, (s) => ({ ...s, all }))
+    put('loading')
+    void readBreakdowns(res, code, flow, { side }).then((x) => put(x === FAILED ? 'failed' : x))
+  }
+  return { read, load, loadAll }
+}
 
-function MoneyBody({ phase, year, accounts, res, page, flow, flowFailed, pickAccount, setsu: setsuProp }: BodyProps) {
+type BodyProps = { phase: Phase; year: number; accounts: AccountTotal[]; res: Resources; page: PageData; flow?: PageFlow; flowFailed: boolean; pickAccount: (account: string) => void }
+
+function MoneyBody({ phase, year, accounts, res, page, flow, flowFailed, pickAccount }: BodyProps) {
   const router = useRouter()
   const [account, setAccountState] = React.useState(flow?.account ?? GENERAL)
   React.useEffect(() => setAccountState(flow?.account ?? GENERAL), [flow?.account])
@@ -108,26 +130,12 @@ function MoneyBody({ phase, year, accounts, res, page, flow, flowFailed, pickAcc
     pickAccount(a)
   }
   const shown = flow && flow.year === year && flow.phase === phase && flow.account === account ? flow : undefined
-  const setsuKey = shown ? `setsu:${page.code}:${shown.year}:${shown.phase}:${shown.account}` : ''
-  const [setsu, setSetsu] = React.useState<{ key: string; byMoku: MokuBreakdowns | typeof FAILED }>()
-  React.useEffect(() => {
-    if (!shown) return
-    let live = true
-    void res.get(setsuKey, () => setsuProp ?? Promise.reject(new Error('節が渡されていない'))).then((x) => {
-      if (live) setSetsu({ key: setsuKey, byMoku: x })
-    })
-    return () => {
-      live = false
-    }
-  }, [setsuKey, setsuProp])
-  const byMoku = setsu?.key === setsuKey ? setsu.byMoku : undefined
-  const current = React.useMemo(() => (shown && byMoku && byMoku !== FAILED ? withSetsu(shown, byMoku) : shown), [shown, byMoku])
   const total = accounts.find((x) => x.name === account)?.yen ?? 0
   return (
     <div className="flex flex-col gap-6">
       <AccountChips accounts={accounts} account={account} setAccount={setAccount} />
-      {current ? (
-        <Breakdown key={account} flow={current} total={total} pop={account === GENERAL ? (page.population?.people ?? 0) : 0} page={page} />
+      {shown ? (
+        <Breakdown key={account} res={res} flow={shown} total={total} pop={account === GENERAL ? (page.population?.people ?? 0) : 0} page={page} />
       ) : flowFailed ? (
         <div role="alert" className="flex flex-wrap items-center gap-2 py-6 text-sm text-destructive">
           <p>歳入と歳出を読み込めませんでした。</p>
@@ -136,7 +144,6 @@ function MoneyBody({ phase, year, accounts, res, page, flow, flowFailed, pickAcc
       ) : (
         <FlowSkeleton />
       )}
-      {byMoku === FAILED ? <p className="text-xs text-muted-foreground">目の内訳（節）を読み込めませんでした。少し待ってから開き直してください。</p> : null}
     </div>
   )
 }
@@ -144,10 +151,11 @@ function MoneyBody({ phase, year, accounts, res, page, flow, flowFailed, pickAcc
 const QUERY_KEY: Record<FlowSide, string> = { revenue: 'rev_q', expenditure: 'exp_q' }
 const TITLE: Record<FlowSide, string> = { revenue: '歳入', expenditure: '歳出' }
 
-function Breakdown({ flow, total, pop, page }: { flow: PageFlow; total: number; pop: number; page: PageData }) {
+function Breakdown({ res, flow, total, pop, page }: { res: Resources; flow: PageFlow; total: number; pop: number; page: PageData }) {
   const router = useRouter()
   const { revenue } = flow
   const drills: Record<FlowSide, Drill[]> = { revenue: revenue?.drills ?? [], expenditure: flow.drills }
+  const { read, load, loadAll } = useBreakdowns(res, page.code, flow)
   const [side, setSide] = React.useState<FlowSide>('expenditure')
   const [selected, setSelected] = React.useState<Record<FlowSide, string | undefined>>({ revenue: drills.revenue[0]?.kan.id, expenditure: drills.expenditure[0]?.kan.id })
   const [expanded, setExpanded] = React.useState<Record<FlowSide, Expanded>>({ revenue: openedAt(drills.revenue[0]), expenditure: openedAt(drills.expenditure[0]) })
@@ -176,6 +184,11 @@ function Breakdown({ flow, total, pop, page }: { flow: PageFlow; total: number; 
     if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', next)
   }, [urlRead, query])
 
+  const searching = !!query[side].trim()
+  React.useEffect(() => {
+    if (searching && !read[side].all) loadAll(side)
+  }, [searching, side])
+
   const revenueSide = React.useMemo(() => revenueNodes(revenue?.drills ?? []), [revenue])
   const expenditureSide = React.useMemo(() => expenditureNodes(flow.drills, revenue ? revenue.total - total : 0), [flow.drills, revenue, total])
   const pick = (to: FlowSide, node: FlowNode) => {
@@ -191,11 +204,13 @@ function Breakdown({ flow, total, pop, page }: { flow: PageFlow; total: number; 
     expenditure: { yen: total, ...(pop ? { perHead: total / pop } : {}) },
   }
   const allMoku = React.useMemo(() => [...flow.drills.flatMap((k) => k.kou.flatMap((o) => o.moku)), ...flow.loose], [flow])
+  const tableDrills = React.useMemo(() => withBreakdowns(drills[side], read[side]), [drills[side], read[side]])
   const openProject = (id: string) => {
     forgetList()
     void router.visit(projectHref(page.path, id, flow.year))
   }
   const project = React.useMemo(() => ({ href: (id: string) => projectHref(page.path, id), open: openProject, load: (detailIds: string[]) => projectLinks(page.code, flow.year, flow.phase, detailIds) }), [page.path, page.code, flow.year, flow.phase])
+  const loadSetsu = React.useCallback((setsu: string) => readBreakdowns(res, page.code, flow, { side: 'expenditure', setsu }), [res, page.code, flow])
   const active = selected[side]
   const chart = { revenue: revenueSide, expenditure: expenditureSide, selected: active ? { side, id: active } : undefined, onPick: pick }
   return (
@@ -219,7 +234,7 @@ function Breakdown({ flow, total, pop, page }: { flow: PageFlow; total: number; 
       <FlowTable
         key={side}
         title={TITLE[side]}
-        drills={drills[side]}
+        drills={tableDrills}
         total={side === 'revenue' ? (revenue?.total ?? 0) : total}
         query={query[side]}
         onQuery={(x) => setQuery((q) => ({ ...q, [side]: x }))}
@@ -229,8 +244,11 @@ function Breakdown({ flow, total, pop, page }: { flow: PageFlow; total: number; 
         jump={jump}
         onSetsu={side === 'expenditure' ? setLegalSetsu : undefined}
         project={side === 'expenditure' ? project : undefined}
+        onBreakdown={(moku) => load(side, moku)}
+        searching={typeof read[side].all === 'string' ? read[side].all : undefined}
+        onSearchAgain={() => loadAll(side)}
       />
-      <MoneyDetail legalSetsu={legalSetsu} onClose={() => setLegalSetsu(undefined)} wide={wide} moku={allMoku} />
+      <MoneyDetail legalSetsu={legalSetsu} onClose={() => setLegalSetsu(undefined)} wide={wide} moku={allMoku} load={loadSetsu} />
     </>
   )
 }

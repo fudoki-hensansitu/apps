@@ -3,7 +3,8 @@ import type { DirectionCode } from '../../server/api-types'
 import { fetchPaths, namesOf, type SubjectPath } from '../../server/subject-path'
 import { idOf, jurisdictionCodeOf, parentOf } from '../../resource-name'
 import type { Sheet } from './data'
-import { sourceOf, type Setsu, type Source } from '../types'
+import type { FlowSide } from '../money/flow-layout'
+import { sourceOf, type MokuBreakdowns, type Setsu, type Source } from '../types'
 
 const ACCOUNT = '一般会計'
 export const FIRST_PAGE = 10
@@ -353,3 +354,6 @@ export const projectLatest = (code: string, id: string): Promise<ProjectFull> =>
 
 export const projectLinks = (code: string, year: number, kind: Kind, detailIds: string[]): Promise<Record<string, string>> =>
   webApi(`/api/jurisdictions/${code}/${year}/project-links?${new URLSearchParams([['kind', kind], ...detailIds.map((id) => ['detail', id])])}`)
+
+export type BreakdownsQuery = { side: FlowSide; kind: Kind; account: string; subject?: string; setsu?: string }
+export const breakdowns = (code: string, year: number, q: BreakdownsQuery): Promise<MokuBreakdowns> => webApi(`/api/jurisdictions/${code}/${year}/breakdowns?${new URLSearchParams(q)}`)

@@ -10,17 +10,18 @@ import {
   useTable,
   type SortingState,
 } from '@tanstack/react-table'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { pageScrollY, scrollPageTo } from '../nav/page-scroll'
 import { searchTree } from './flow-search'
 import { SourceIcon, SourceLink } from './source-link'
-import { formatShare, formatYen, type Drill, type Source } from './types'
+import { formatShare, formatYen, type Drill, type Moku, type Setsu, type Source } from './types'
 
 const LEVELS = ['款', '項', '目', '節', '事業'] as const
 type Level = (typeof LEVELS)[number]
-const levelsOf = (nodes: Node[]): Level[] => LEVELS.filter((l) => nodes.some((n) => n.level === l))
+const levelsOf = (nodes: Node[]): Level[] => LEVELS.filter((l) => nodes.some((n) => n.level === l && !n.note))
 const everyNode = (nodes: Node[]): Node[] => nodes.flatMap((n) => [n, ...everyNode(n.subRows ?? [])])
 
 interface Node {
@@ -33,7 +34,18 @@ interface Node {
   src?: Source
   legalSetsu?: string
   detailId?: string
+  note?: { moku: string; state: 'unread' | 'loading' | 'failed' | 'none' }
   subRows?: Node[]
+}
+
+function breakdownNodes({ id, breakdown }: Moku): Node[] {
+  const note = (state: NonNullable<Node['note']>['state']): Node[] => [{ id: `${id}:note`, name: '', yen: 0, depth: 3, level: '節', note: { moku: id, state } }]
+  if (breakdown === undefined) return note('unread')
+  if (typeof breakdown === 'string') return note(breakdown)
+  const nodesOf = (kind: 'setsu' | 'project', lines: Setsu[] = []) =>
+    lines.map((s, i): Node => ({ id: `${id}:${kind}:${i}`, name: s.name, yen: s.yen, missing: s.amountMissing, depth: 3, level: s.detailId ? '事業' : '節', src: s.src, legalSetsu: s.legalSetsu, detailId: s.detailId }))
+  const lines = [...nodesOf('setsu', breakdown.setsu), ...nodesOf('project', breakdown.projects)]
+  return lines.length ? lines : note('none')
 }
 
 const toNodes = (drills: Drill[]): Node[] =>
@@ -43,10 +55,7 @@ const toNodes = (drills: Drill[]): Node[] =>
       id: k.id, name: k.name, yen: k.yen, missing: k.amountMissing, depth: 1, level: '項', src: k.src,
       subRows: k.moku.length ? k.moku.map((m) => ({
         id: m.id, name: m.name, yen: m.yen, missing: m.amountMissing, depth: 2, level: '目', src: m.src,
-        subRows: m.setsu.length || m.projects?.length ? [
-          ...m.setsu.map((s, k): Node => ({ id: `${m.id}:setsu:${k}`, name: s.name, yen: s.yen, missing: s.amountMissing, depth: 3, level: s.detailId ? '事業' : '節', src: s.src, legalSetsu: s.legalSetsu, detailId: s.detailId })),
-          ...(m.projects ?? []).map((s, j): Node => ({ id: `${m.id}:project:${j}`, name: s.name, yen: s.yen, missing: s.amountMissing, depth: 3, level: '事業', src: s.src, detailId: s.detailId })),
-        ] : undefined,
+        subRows: breakdownNodes(m),
       })) : undefined,
     })) : undefined,
   }))
@@ -99,7 +108,7 @@ const columnsOf = (hasSrc: boolean) => column.columns([
       return (
         <div className="flex items-center gap-2 pl-[calc(var(--depth)*--spacing(3))] @4xl:pl-[calc(var(--depth)*--spacing(6))]" style={{ '--depth': row.original.depth } as React.CSSProperties}>
           {row.getCanExpand() ? (
-            <button type="button" onClick={(e) => { e.stopPropagation(); row.toggleExpanded() }} aria-expanded={open} aria-label={`${level} ${row.original.name}の${levelsOf(row.original.subRows ?? []).join('・')}を${open ? '閉じる' : '開く'}`} className="group/toggle -m-1 shrink-0 rounded-sm p-1 text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">
+            <button type="button" onClick={(e) => { e.stopPropagation(); row.toggleExpanded() }} aria-expanded={open} aria-label={`${level} ${row.original.name}の${levelsOf(row.original.subRows ?? []).join('・') || '内訳'}を${open ? '閉じる' : '開く'}`} className="group/toggle -m-1 shrink-0 rounded-sm p-1 text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">
               <LevelMark level={level} nested={nested} open={open} />
             </button>
           ) : (
@@ -147,6 +156,20 @@ const columnsOf = (hasSrc: boolean) => column.columns([
   })] : []),
 ])
 
+function NoteRow({ span, className, children }: { span: number; className?: string; children: React.ReactNode }) {
+  return (
+    <TableRow className="h-12 hover:bg-transparent">
+      <TableCell colSpan={span} className={cn('py-2 whitespace-normal text-muted-foreground', className)}><div className="flex flex-wrap items-center gap-2">{children}</div></TableCell>
+    </TableRow>
+  )
+}
+
+function Note({ state, onAgain }: { state: NonNullable<Node['note']>['state']; onAgain: () => void }) {
+  if (state === 'none') return <span>この目の内訳は収録していません</span>
+  if (state !== 'failed') return <span role="status">内訳を読み込んでいます</span>
+  return <><span role="alert">内訳を読み込めませんでした</span><Button variant="outline" size="sm" onClick={onAgain}>もう一度読み込む</Button></>
+}
+
 export type Expanded = Record<string, boolean>
 export type Jump = { id: string }
 
@@ -154,7 +177,7 @@ const STICKY = 120
 
 export const openedAt = (drill: Drill | undefined): Expanded => (drill ? { [drill.kan.id]: true, ...(drill.kou[0] ? { [drill.kou[0].id]: true } : {}) } : {})
 
-export function FlowTable({ title, drills, total, query, onQuery, selected, expanded, onExpanded, jump, onSetsu, project }: {
+export function FlowTable({ title, drills, total, query, onQuery, selected, expanded, onExpanded, jump, onSetsu, project, onBreakdown, searching, onSearchAgain }: {
   title: string
   drills: Drill[]
   total: number
@@ -166,6 +189,9 @@ export function FlowTable({ title, drills, total, query, onQuery, selected, expa
   jump?: Jump
   onSetsu?: (legalSetsu: string) => void
   project?: ProjectLink
+  onBreakdown: (moku: string) => void
+  searching?: 'loading' | 'failed'
+  onSearchAgain: () => void
 }) {
   const nodes = React.useMemo(() => toNodes(drills), [drills])
   const hasSrc = React.useMemo(() => drills.some((d) => d.kan.src || d.kou.some((k) => k.src || k.moku.some((m) => m.src))), [drills])
@@ -224,6 +250,10 @@ export function FlowTable({ title, drills, total, query, onQuery, selected, expa
       void project.load(ids).then((x) => setLinks((l) => ({ ...l, ...x })), () => { for (const id of ids) asked.current.delete(id) })
     }
   }, [missingKey])
+  const unread = rows.flatMap((r) => (r.original.note?.state === 'unread' ? [r.original.note.moku] : []))
+  React.useEffect(() => {
+    for (const moku of unread) onBreakdown(moku)
+  }, [unread.join(',')])
   const jumped = React.useRef<Jump>(undefined)
   React.useEffect(() => {
     if (!jump || jumped.current === jump || term) return
@@ -253,10 +283,12 @@ export function FlowTable({ title, drills, total, query, onQuery, selected, expa
             ))}
           </TableHeader>
           <TableBody className="[&_tr:last-child]:border-b">
-            {!rows.length ? (
+            {!rows.length && !searching ? (
               <TableRow className="hover:bg-transparent"><TableCell colSpan={columns.length} className="py-6 text-center">「{term}」に当てはまる{title}はありません</TableCell></TableRow>
             ) : null}
             {rows.map((row) => {
+              const { note } = row.original
+              if (note) return <NoteRow key={row.id} span={columns.length} className="pl-18 [@media(hover:none)]:pl-24 @4xl:pl-27"><Note state={note.state} onAgain={() => onBreakdown(note.moku)} /></NoteRow>
               const projectId = projectIdOf(row.original)
               return (
                 <TableRow key={row.id} data-row={row.id} onClick={row.getCanExpand() ? () => row.toggleExpanded() : project && projectId ? () => project.open(projectId) : onSetsu && row.original.legalSetsu ? () => onSetsu(row.original.legalSetsu!) : undefined} className={cn('group/row h-12 text-foreground', row.id === selected ? 'bg-accent hover:bg-accent has-aria-expanded:bg-accent' : 'has-aria-expanded:bg-transparent', (row.getCanExpand() || (project && projectId) || (onSetsu && row.original.legalSetsu)) && 'cursor-pointer')}>
@@ -268,6 +300,11 @@ export function FlowTable({ title, drills, total, query, onQuery, selected, expa
                 </TableRow>
               )
             })}
+            {term && searching ? (
+              <NoteRow span={columns.length}>
+                {searching === 'loading' ? <span role="status">節と事業の名前も探しています</span> : <><span role="alert">節と事業の名前は探せませんでした</span><Button variant="outline" size="sm" onClick={onSearchAgain}>もう一度探す</Button></>}
+              </NoteRow>
+            ) : null}
           </TableBody>
         </Table>
       </div>

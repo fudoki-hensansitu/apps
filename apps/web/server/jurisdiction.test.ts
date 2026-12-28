@@ -193,12 +193,12 @@ describe('頁の path から自治体を引く', () => {
 })
 
 describe('お金の流れ', () => {
-  test('全款を返し、1000件を超える項と目・節を省略しない', async () => {
+  test('全款を返し、1000件を超える項を省略しない', async () => {
     const north: Env = { ...env, ...fixtureApi({ code: '131172', name: '北区', extraNodes: Array.from({ length: 1001 }, (_, i) => node({ node_id: id(1000 + i), parent_node_id: id(2), node_kind: '項', name: `追加項${i}`, amount_yen: 0, fiscal_year: 2025 })) }) }
-    const flows = await loadFlow(north, '131172', 2025, 'setsu')
+    const flows = await loadFlow(north, '131172', 2025, 'moku')
     expect(flows).toHaveLength(2)
     expect(flows.find((flow) => flow.kan.id === id(2))!.kou).toHaveLength(1002)
-    expect(flows.find((flow) => flow.kan.id === id(1))!.kou[0]!.moku[0]!.setsu).toHaveLength(2)
+    expect(flows.find((flow) => flow.kan.id === id(1))!.kou[0]!.moku.map((m) => m.name)).toEqual(['保育園費'])
   })
 
   test('印字のない項金額と印字された0円を区別して返す', async () => {
@@ -299,6 +299,22 @@ describe('事業の読み込み（/api/projects）', () => {
 })
 
 describe('最初の画面に要らない分', () => {
+  test('目の内訳（/api/jurisdictions/:code/:year/breakdowns）は、開いた目の節と事業だけを返し、形が違えば 400、流量の binding が無ければ 503、API に繋がらなければ 502', async () => {
+    const uuid = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`
+    const detail = (n: number, moku: number, axis: string, name: string, amount_yen: number) => node({ node_id: uuid(n), parent_node_id: uuid(moku), axis, is_subject: false, node_kind: axis, name, amount_yen, fiscal_year: 2025 })
+    const open: Env = { ...env, ...fixtureApi({ extraNodes: [detail(1, 90, '備考', '保育園の運営', 300), detail(2, 90, '節', '委託料', 100), detail(3, 90, '節', '扶助費', 200), detail(4, 91, '備考', '予備費', 5)] }) }
+    const at = (q: string, e: Env = open) => get(`/api/jurisdictions/131148/2025/breakdowns?${q}`, e)
+    const read = async (q: string) => (await (await at(q)).json()) as Record<string, { setsu: { name: string; detailId?: string }[]; projects?: { name: string }[] }>
+    const one = await read(`side=expenditure&kind=settlement&subject=${uuid(90)}`)
+    expect(Object.keys(one)).toEqual([uuid(90)])
+    expect(one[uuid(90)]!.setsu.map((s) => s.name)).toEqual(['扶助費', '委託料'])
+    expect(one[uuid(90)]!.projects!.map((s) => s.name)).toEqual(['保育園の運営'])
+    const all = await read('side=expenditure&kind=settlement')
+    expect(all[uuid(91)]!.setsu).toEqual([expect.objectContaining({ name: '予備費', detailId: uuid(4) })])
+    for (const q of ['kind=settlement', 'side=expenditure&kind=other', 'side=expenditure&kind=settlement&subject=x', 'side=expenditure&kind=settlement&account=', 'side=revenue&kind=settlement&setsu=委託料']) expect((await at(q)).status).toBe(400)
+    expect((await at('side=expenditure&kind=settlement', API)).status).toBe(503)
+    expect((await at('side=expenditure&kind=settlement', { ...env, ...DOWN })).status).toBe(502)
+  })
   test('事業の行の事業の ID（/api/jurisdictions/:code/:year/project-links）は形・資料の種類・内訳の ID が違えば 400、流量の binding が無ければ 503', async () => {
     const id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
     expect((await get(`/api/jurisdictions/nakano/2025/project-links?kind=initial&detail=${id}`)).status).toBe(400)
