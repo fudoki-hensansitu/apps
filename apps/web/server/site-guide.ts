@@ -1,5 +1,5 @@
 import { SCREEN_KEYS, SCREENS, screenPath } from '../jurisdiction/types'
-import { FISCAL, PLATFORM } from '../nav/links'
+import { API_KEYS, FISCAL } from '../nav/links'
 
 const TOWN = '/tokyo/shinagawa'
 
@@ -13,5 +13,5 @@ export const siteGuide = (origin = '') =>
     `- ${origin}/<都道府県>/<自治体>: 自治体の入口`,
     `- ${origin}${FISCAL.path}: ${FISCAL.name}の入口。まちを選ぶ`,
     `- ${origin}/: 風土記のトップページ。AI への繋ぎ方と、API・MCP の紹介`,
-    `- ${PLATFORM}: API キーの発行`,
+    `- ${API_KEYS}: API キーの発行`,
   ].join('\n')
