@@ -1,6 +1,7 @@
 import { defineHandler, defineHead } from 'void'
-import { financeHeadOf, financeProps, townPlace, type EmptyProps } from '../_loader'
+import { financeProps, townPlace } from '../_loader'
+import { financeHead } from '../../../jurisdiction/html'
 import type { FinanceProps } from '../../../jurisdiction/finance/page'
 
-export const loader = defineHandler<FinanceProps | EmptyProps>((c) => financeProps(c, townPlace(c)))
-export const head = defineHead<FinanceProps | EmptyProps>((_c, props) => financeHeadOf(props))
+export const loader = defineHandler<FinanceProps>((c) => financeProps(c, townPlace(c)))
+export const head = defineHead<FinanceProps>((_c, props) => financeHead(props.data))

@@ -1,7 +1,6 @@
 import { FISCAL } from '../nav/links'
-import type { CatalogEntry } from '../server/jurisdiction'
 import { assetPath } from './assets'
-import { appPageYears, formatYen, hasDocument, SCREENS, type DocumentYears, type PageData, type YearTab } from './types'
+import { appPageYears, formatYen, hasDocument, SCREENS, type DocumentYears, type PageData, type TownData, type YearTab } from './types'
 import { QUESTIONS } from '@fudoki/compare'
 import type { ProjectFull } from './app/api'
 import type { Town } from './project/page'
@@ -33,7 +32,7 @@ const head = (title: string, description: string, canonical: string, extra: Part
 
 export const reiwaFull = (year: number) => (year < 2019 ? `${year}年度` : year === 2019 ? '令和元年度' : `令和${year - 2018}年度`)
 
-const docsOf = (d: PageData) => [...(d.initialYears.length ? ['予算書'] : []), ...(d.settlementYears.length ? ['決算書'] : [])].join('・')
+const docsOf = (d: PageData) => [...(d.initialYears.length ? ['予算書'] : []), ...(d.settlementYears.length ? ['決算書'] : [])].join('・') || '予算書・決算書'
 
 export type Opened = { year: number; kind: 'settlement' | 'initial'; yen: number; originTitle: string | null }
 
@@ -78,9 +77,9 @@ export function pageHead(d: PageData, year: number, section: Section, opened?: O
   const latest = year === years[0]
   const title = pageTitle(d, year, section)
   const canonical = `${ORIGIN}${d.path}/${year}${sectionPath(section)}`
-  const { doc } = SCREENS[section.tab]
-  if (doc && !hasDocument(d, year, doc))
-    return head(title, `${d.name}の${reiwaFull(year)}${doc === 'initial' ? '当初予算' : '決算'}はまだ収録していません。`, canonical, { meta: [{ name: 'robots', content: 'noindex' }] })
+  const { doc, label } = SCREENS[section.tab]
+  if (doc ? !hasDocument(d, year, doc) : !years.includes(year))
+    return head(title, `${d.name}の${reiwaFull(year)}${doc === 'initial' ? '当初予算' : label}はまだ収録していません。`, canonical, { meta: [{ name: 'robots', content: 'noindex' }] })
   const description = pageDescription(d, year, section, opened)
   const ld = {
     '@context': 'https://schema.org',
@@ -131,16 +130,13 @@ export function projectHead(d: Town, p: ProjectFull): Head {
 export const projectFallbackHead = (d: Town, id: string): Head =>
   head(`${d.name}の事業｜風土記`, `${d.name}の事業の予算・決算を、予算書・決算書の頁と並べて見られます。`, `${ORIGIN}${d.path}/${SCREENS.projects.slug}/${encodeURIComponent(id)}`)
 
-export const emptyHead = (e: CatalogEntry): Head =>
-  head(`${e.name}｜風土記`, `${e.name}の歳出は風土記にまだ収録されていません。`, `${ORIGIN}${e.path}`, { meta: [{ name: 'robots', content: 'noindex' }] })
-
-export function financeHead(d: PageData): Head {
+export function financeHead(d: TownData): Head {
   const source = d.code.slice(2, 5) === '000' ? '地方財政状況調査' : '市町村別決算状況調'
   return head(`${d.name}の財政（借金・貯金）｜風土記`, `${d.name}の借金と貯金、事業に回ったお金を、総務省の${source}から年度を並べて見られます。`, `${ORIGIN}${d.path}/${SCREENS.finance.slug}`)
 }
 
-export const townHead = (d: PageData): Head =>
-  head(`${d.name}のいま｜風土記`, `借金は多い？貯金はなぜ使わない？${d.name}のお金について気になる問いに、AI が${docsOf(d)}の数字で答えます。`, `${ORIGIN}${d.path}`)
+export const townHead = (d: TownData): Head =>
+  head(`${d.name}のいま｜風土記`, `借金は多い？貯金はなぜ使わない？${d.name}のお金について気になる問いに、AI が、収録した予算書・決算書の数字で答えます。`, `${ORIGIN}${d.path}`)
 
 export const sitemapXml = (towns: ({ path: string; years: number[] } & DocumentYears)[]) =>
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${ORIGIN}/</loc></url><url><loc>${ORIGIN}${FISCAL.path}</loc></url><url><loc>${ORIGIN}/compare</loc></url>${QUESTIONS.map((q) => `<url><loc>${ORIGIN}/compare/${q.slug}</loc></url>`).join('')}${towns

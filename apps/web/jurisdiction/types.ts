@@ -119,7 +119,7 @@ export interface LocalFinance {
   specifiedPurposeFund: number | null
 }
 
-export interface PageData {
+export interface TownData {
   code: string
   name: string
   prefecture: string
@@ -128,16 +128,10 @@ export interface PageData {
   emblem: { src: string } | null
   officialUrl: string | null
   population: Population | null
-  settlementYears: number[]
-  initialYears: number[]
   vision?: Vision | null
 }
 
-export interface Neighbor {
-  code: string
-  name: string
-  path: string
-}
+export type PageData = TownData & DocumentYears
 
 export interface RevenueDoc {
   year: number
@@ -157,6 +151,8 @@ export type DocumentYears = { settlementYears: number[]; initialYears: number[] 
 export const isRecorded = (d: DocumentYears) => d.settlementYears.length > 0 || d.initialYears.length > 0
 export const appPageYears = (d: DocumentYears) =>
   [...new Set([...d.settlementYears, ...d.initialYears])].sort((a, b) => b - a).slice(0, 3)
+
+export const LATEST = { initial: 2026, settlement: 2025 } as const
 
 export type Screen = 'money' | 'settled' | 'projects' | 'finance'
 export type YearTab = Exclude<Screen, 'finance'>

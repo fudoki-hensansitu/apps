@@ -1,9 +1,6 @@
 import { assetPath } from './assets'
-import { withCheckDigit } from './code'
 
 export { assetPath }
-
-export const prefectureCodeOf = (code: string) => withCheckDigit(`${code.slice(0, 2)}000`)
 
 export const emblemOf = (code: string): { src: string } | null => {
   const e = EMBLEMS[code]
