@@ -103,9 +103,10 @@ export async function loadYearSnapshot(env: Env, entry: CatalogEntry, year: numb
     })
   const fallback: Kind | undefined = tab === 'projects' && me.kind === 'settlement' && has('initial') ? 'initial' : undefined
   const projectPage = tab === 'projects'
-    ? Promise.all([readListPage(apiCall(env), queryOf(docKind)), fallback ? readListPage(apiCall(env), queryOf(fallback)).catch(() => undefined) : undefined]).then(([own, alt]) =>
-        own.rows.length === 0 && alt && alt.rows.length > 0 ? { kind: fallback!, page: alt } : { kind: docKind, page: own },
-      )
+    ? readListPage(apiCall(env), queryOf(docKind)).then(async (own) => {
+        const alt = own.rows.length || !fallback ? undefined : await readListPage(apiCall(env), queryOf(fallback)).catch(() => undefined)
+        return alt?.rows.length ? { kind: fallback!, page: alt } : { kind: docKind, page: own }
+      })
     : Promise.resolve(undefined)
   const ownSubjects = subjectsAs(docKind)
   ownSubjects.catch(() => undefined)
