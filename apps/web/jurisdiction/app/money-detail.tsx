@@ -64,6 +64,7 @@ export function MoneyDetail({ legalSetsu, onClose, wide, moku, load }: { legalSe
   React.useEffect(() => {
     if (!legalSetsu) return
     let live = true
+    setRead((r) => (r?.byMoku === FAILED ? undefined : r))
     void load(legalSetsu).then((byMoku) => {
       if (live) setRead({ setsu: legalSetsu, byMoku })
     })
@@ -93,7 +94,7 @@ export function MoneyDetail({ legalSetsu, onClose, wide, moku, load }: { legalSe
           {byMoku === FAILED ? (
             <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
               <p>科目を読み込めませんでした</p>
-              <Button variant="outline" size="sm" onClick={() => { setRead(undefined); setAsked((n) => n + 1) }}>もう一度読み込む</Button>
+              <Button variant="outline" size="sm" onClick={() => setAsked((n) => n + 1)}>もう一度読み込む</Button>
             </div>
           ) : null}
         </div>

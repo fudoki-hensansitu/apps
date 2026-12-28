@@ -32,6 +32,10 @@ export class Resources {
     return p?.status === 'fulfilled' ? p.value : undefined
   }
 
+  forgetFailed(key: string) {
+    if (this.failedAt.delete(key)) this.map.delete(key)
+  }
+
   get<T>(key: string, load: () => Promise<T>): Promise<Loaded<T>> {
     const hit = this.map.get(key) as Thenable<Loaded<T>> | undefined
     const failedAt = this.failedAt.get(key)
