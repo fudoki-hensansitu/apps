@@ -100,7 +100,9 @@ const withBreakdowns = (drills: Drill[], read: SideRead): Drill[] =>
 
 function readBreakdowns(res: Resources, code: string, { year, phase, account }: PageFlow, part: { side: FlowSide; subject?: string; setsu?: string }) {
   const query = { ...part, kind: phase, account }
-  return res.get(`breakdowns:${code}:${year}:${JSON.stringify(query)}`, () => breakdowns(code, year, query))
+  const key = `breakdowns:${code}:${year}:${JSON.stringify(query)}`
+  res.forgetFailed(key)
+  return res.get(key, () => breakdowns(code, year, query))
 }
 
 function useBreakdowns(res: Resources, code: string, flow: PageFlow) {
