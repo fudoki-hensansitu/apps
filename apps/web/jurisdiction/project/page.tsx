@@ -14,7 +14,7 @@ import { ClientSuspense, FAILED, resourcesOf, type Loaded, type Resources } from
 import { SourceIcon, SourceLink } from '../source-link'
 import { reiwa, SCREENS, type Source } from '../types'
 import { YearPicker } from '../year-picker'
-import { backToList, listHref, stepInto } from './trail'
+import { backToList, latestListHref, listHref, stepInto } from './trail'
 import '../jurisdiction.css'
 import '../app/app.css'
 
@@ -109,7 +109,7 @@ function ProjectCrumbs({ base, close, open, year, ancestors = [] }: { base: stri
     <Breadcrumb className="min-w-0">
       <BreadcrumbList className="flex-nowrap text-sm sm:text-base">
         <BreadcrumbItem className="shrink-0">
-          <BreadcrumbLink href={`${base}/${SCREENS.projects.slug}`} onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); close() }} className="inline-flex cursor-pointer items-center gap-1"><CaretLeftIcon className="size-4 shrink-0" aria-hidden="true" />{SCREENS.projects.label}</BreadcrumbLink>
+          <BreadcrumbLink href={latestListHref(base)} onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); close() }} className="inline-flex cursor-pointer items-center gap-1"><CaretLeftIcon className="size-4 shrink-0" aria-hidden="true" />{SCREENS.projects.label}</BreadcrumbLink>
         </BreadcrumbItem>
         {ancestors.map((a) => (
           <React.Fragment key={a.id}>

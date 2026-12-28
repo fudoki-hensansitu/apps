@@ -1,20 +1,18 @@
 import { HTTPException } from 'hono/http-exception'
 import type { Context } from 'hono'
-import { emptyHead, financeHead, pageHead, townHead, type Head, type Opened } from '../../jurisdiction/html'
-import { appPageYears, hasDocument, screenPath, SCREENS, type Neighbor, type PageData, type PageFlow, type YearTab } from '../../jurisdiction/types'
-import { PREFECTURE_MAPS } from '../../jurisdiction/map.generated'
-import { emblemOf, prefectureCodeOf } from '../../jurisdiction/emblems'
+import { pageHead, type Head, type Opened } from '../../jurisdiction/html'
+import { appPageYears, hasDocument, LATEST, screenPath, type PageData, type PageFlow, type TownData, type YearTab } from '../../jurisdiction/types'
+import { emblemOf } from '../../jurisdiction/emblems'
 import { VISIONS } from '../../jurisdiction/visions'
 import type { Env } from '../../server/env'
 import type { CatalogEntry } from '../../server/jurisdiction'
-import { ACCOUNT, accountTotals, isRecordedCode, jurisdictionAt, loadCatalogEntry, loadPrefectureJurisdictions, loadFlowParts, loadRevenue, pageBase, loadRecordedCodes } from '../../server/jurisdiction'
+import { ACCOUNT, accountTotals, jurisdictionAt, loadCatalogEntry, loadFlowParts, loadRevenue, shownSettlementYears, townBase, type ApiJurisdiction } from '../../server/jurisdiction'
 import { loadYearSnapshot } from '../../server/app-data'
 import type { FinanceProps } from '../../jurisdiction/finance/page'
 import type { HubProps } from '../../jurisdiction/hub/page'
 import type { MoneyProps } from '../../jurisdiction/money/page'
 import type { ProjectsProps } from '../../jurisdiction/projects/page'
 import { apiCall } from '../../server/fudoki-api'
-import { jurisdictionCodeOf } from '../../resource-name'
 import { siteKey } from '../../server/site-key'
 import { loadLocalFinance } from '../../server/local-finance'
 
@@ -24,8 +22,6 @@ export const unavailable = () => new Response('風土記の API に繋がりま�
 export const YEAR_SEGMENT = /^\d{4}$/
 
 export const PAGE_CACHE = 'public, max-age=300'
-
-export type EmptyProps = { kind: 'empty'; entry: CatalogEntry; neighbors: Neighbor[] }
 
 const fail = (status: 404 | 502) => new HTTPException(status, { res: status === 404 ? notFound() : unavailable() })
 const moved = (location: string) => new HTTPException(301, { res: new Response(null, { status: 301, headers: { Location: location } }) })
@@ -45,32 +41,29 @@ export const townPlace = (c: Context): string => {
   return place.path
 }
 
-async function townOf(c: Context, path: string): Promise<JurisdictionView> {
-  let view: JurisdictionView | null
-  try {
-    view = await resolveJurisdiction(c.env as unknown as Env, path)
-  } catch {
+const orUnavailable = <T,>(read: Promise<T>): Promise<T> =>
+  read.catch(() => {
     throw fail(502)
-  }
-  if (!view) throw fail(404)
+  })
+
+const townDataOf = (j: ApiJurisdiction): TownData => {
+  const base = townBase(j)
+  return { ...base, emblem: emblemOf(base.code), vision: VISIONS[base.code] ?? null }
+}
+
+async function jurisdictionOf(c: Context, path: string): Promise<ApiJurisdiction> {
+  const found = await orUnavailable(jurisdictionAt(apiCall(c.env as unknown as Env), path))
+  if (!found) throw fail(404)
   c.header('Cache-Control', PAGE_CACHE)
-  return view
+  return found
 }
 
-async function neighborsIn(c: Context, code: string): Promise<Neighbor[]> {
-  try {
-    return await loadNeighbors(c.env as unknown as Env, code)
-  } catch {
-    throw fail(502)
-  }
-}
-
-const emptyProps = async (c: Context, entry: CatalogEntry): Promise<EmptyProps> => ({ kind: 'empty', entry, neighbors: await neighborsIn(c, entry.code) })
-
-async function pageOf(c: Context, path: string): Promise<PageData> {
-  const view = await townOf(c, path)
-  if (view.kind !== 'page') throw fail(404)
-  return view.data
+async function pageOf(c: Context, path: string): Promise<{ entry: CatalogEntry; data: PageData }> {
+  const found = await jurisdictionOf(c, path)
+  const town = townDataOf(found)
+  const entry = await orUnavailable(loadCatalogEntry(c.env as unknown as Env, town.code, found))
+  if (!entry) throw fail(404)
+  return { entry, data: { ...town, initialYears: entry.initialYears, settlementYears: shownSettlementYears(entry.settlementYears) } }
 }
 
 const accountOf = (c: Context) => new URL(c.req.url).searchParams.get('account') || ACCOUNT
@@ -79,49 +72,34 @@ function generalOnly(c: Context) {
   if (accountOf(c) !== ACCOUNT) throw fail(404)
 }
 
-function yearIn(data: PageData, segment: string | undefined): number {
-  const year = Number(segment)
-  if (segment === undefined || !YEAR_SEGMENT.test(segment) || !appPageYears(data).includes(year)) throw fail(404)
-  return year
+function yearOf(segment: string | undefined): number {
+  if (segment === undefined || !YEAR_SEGMENT.test(segment)) throw fail(404)
+  return Number(segment)
 }
 
-export async function hubProps(c: Context, path: string): Promise<HubProps | EmptyProps> {
-  const view = await townOf(c, path)
+function openIn(data: PageData, year: number) {
+  if (![...appPageYears(data), ...Object.values(LATEST)].includes(year)) throw fail(404)
+}
+
+export async function hubProps(c: Context, path: string): Promise<HubProps> {
   generalOnly(c)
-  if (view.kind !== 'page') return emptyProps(c, view.entry)
-  return { data: view.data, sitekey: siteKey(c) }
+  return { data: townDataOf(await jurisdictionOf(c, path)), sitekey: siteKey(c) }
 }
 
-export async function financeProps(c: Context, path: string): Promise<FinanceProps | EmptyProps> {
-  const view = await townOf(c, path)
+export async function financeProps(c: Context, path: string): Promise<FinanceProps> {
   generalOnly(c)
-  if (view.kind !== 'page') return emptyProps(c, view.entry)
-  const { data } = view
-  const year = appPageYears(data)[0]
-  if (year === undefined) throw fail(404)
-  return { data, year, finance: await loadLocalFinance(c.env as unknown as Env, data.code), sitekey: siteKey(c) }
-}
-
-export async function toLatest(c: Context, path: string, tab: YearTab): Promise<never> {
-  const data = await pageOf(c, path)
-  const years = appPageYears(data)
-  const { doc } = SCREENS[tab]
-  const latest = (doc ? years.find((y) => hasDocument(data, y, doc)) : undefined) ?? years[0]
-  if (latest === undefined) throw fail(404)
-  throw moved(screenPath(path, tab, latest))
+  const data = townDataOf(await jurisdictionOf(c, path))
+  return { data, finance: await loadLocalFinance(c.env as unknown as Env, data.code), sitekey: siteKey(c) }
 }
 
 export async function toProjects(c: Context, place: Place): Promise<never> {
-  if (place.year === undefined) return toLatest(c, place.path, 'projects')
-  throw moved(screenPath(place.path, 'projects', place.year))
+  throw moved(screenPath(place.path, 'projects', yearOf(place.year)))
 }
 
 export async function toYear(c: Context, place: Place): Promise<never> {
-  const segment = place.year ?? ''
-  if (!YEAR_SEGMENT.test(segment)) throw fail(404)
-  const view = await townOf(c, place.path)
-  const initial = view.kind === 'page' && hasDocument(view.data, Number(segment), 'initial')
-  throw moved(screenPath(place.path, initial ? 'money' : 'settled', segment))
+  const year = yearOf(place.year)
+  const { data } = await pageOf(c, place.path)
+  throw moved(screenPath(place.path, hasDocument(data, year, 'initial') ? 'money' : 'settled', year))
 }
 
 const SNAPSHOT_WAIT_MS = 3000
@@ -134,18 +112,18 @@ const within = <T,>(p: Promise<T>, ms: number): Promise<T> => {
 }
 
 export async function moneyProps(c: Context, place: Place, phase: 'initial' | 'settlement'): Promise<MoneyProps> {
-  const data = await pageOf(c, place.path)
-  const year = yearIn(data, place.year)
+  const year = yearOf(place.year)
+  const { entry, data } = await pageOf(c, place.path)
+  openIn(data, year)
   const env = c.env as unknown as Env
-  const entry = ENTRY_OF.get(data)
   const shown = hasDocument(data, year, phase) ? phase : undefined
   const account = accountOf(c)
-  const accounts = entry && shown ? accountTotals(entry, year, shown) : []
+  const accounts = shown ? accountTotals(entry, year, shown) : []
   if (account !== ACCOUNT && !accounts.some((a) => a.name === account)) throw fail(404)
   const [expenditure, revenue] = await Promise.all([
-    entry && shown ? within(loadFlowParts(env, entry.code, year, 'moku', shown, account), FLOW_WAIT_MS)
+    shown ? within(loadFlowParts(env, entry.code, year, 'moku', shown, account), FLOW_WAIT_MS)
       .catch(() => undefined) : undefined,
-    entry && shown ? within(loadRevenue(env, entry.code, year, shown, account), FLOW_WAIT_MS).catch(() => undefined) : undefined,
+    shown ? within(loadRevenue(env, entry.code, year, shown, account), FLOW_WAIT_MS).catch(() => undefined) : undefined,
   ])
   const flow: PageFlow | undefined = shown && expenditure?.drills.length && revenue !== undefined ? { year, phase: shown, account, ...expenditure, revenue } : undefined
   if (shown && !flow) c.header('Cache-Control', 'no-store')
@@ -154,54 +132,16 @@ export async function moneyProps(c: Context, place: Place, phase: 'initial' | 's
 }
 
 export async function projectsProps(c: Context, place: Place): Promise<ProjectsProps> {
-  const data = await pageOf(c, place.path)
-  const year = yearIn(data, place.year)
+  const year = yearOf(place.year)
   generalOnly(c)
+  const { entry, data } = await pageOf(c, place.path)
+  openIn(data, year)
+  if (!appPageYears(data).includes(year)) return { data, year, sitekey: siteKey(c) }
   const env = c.env as unknown as Env
-  const entry = ENTRY_OF.get(data)
-  const snapshot = entry ? await within(loadYearSnapshot(env, entry, year, { tab: 'projects' }), SNAPSHOT_WAIT_MS).catch(() => undefined) : undefined
+  const snapshot = await within(loadYearSnapshot(env, entry, year, { tab: 'projects' }), SNAPSHOT_WAIT_MS).catch(() => undefined)
   if (!snapshot) c.header('Cache-Control', 'no-store')
   const read = snapshot?.years[String(year)]
   return { data, year, ...(snapshot ? { snapshot } : {}), ...(read ? { opened: { year, kind: read.kind, yen: read.total, originTitle: read.originTitle } } : {}), sitekey: siteKey(c) }
 }
 
-export const hubHead = (p: HubProps | EmptyProps): Head => ('kind' in p ? emptyHead(p.entry) : townHead(p.data))
-export const financeHeadOf = (p: FinanceProps | EmptyProps): Head => ('kind' in p ? emptyHead(p.entry) : financeHead(p.data))
-
 export const yearHeadOf = (p: { data: PageData; year: number; opened?: Opened }, tab: YearTab): Head => pageHead(p.data, p.year, { tab }, p.opened)
-
-const NEARBY_COUNT = 3
-
-function nearby<T extends { code: string }>(code: string, candidates: T[]): T[] {
-  const tiles = new Map<string, { col: number; row: number }>(PREFECTURE_MAPS.flatMap((m) => m.tiles.map((t) => [t.code, t] as const)))
-  const here = tiles.get(code)
-  const distance = (e: T) => {
-    const t = tiles.get(e.code)
-    return here && t ? Math.hypot(t.col - here.col, t.row - here.row) : 1e3 + Math.abs(Number(e.code) - Number(code))
-  }
-  return candidates.map((e) => ({ e, d: distance(e) })).sort((a, b) => a.d - b.d || a.e.code.localeCompare(b.e.code)).slice(0, NEARBY_COUNT).map((x) => x.e)
-}
-
-export async function loadNeighbors(env: Env, code: string): Promise<Neighbor[]> {
-  const [entries, recorded] = await Promise.all([loadPrefectureJurisdictions(env, code.slice(0, 2)), loadRecordedCodes(env)])
-  const samePrefecture = entries.filter((e) => e.code !== code && e.code !== prefectureCodeOf(code) && recorded.has(e.code))
-  return nearby(code, samePrefecture)
-}
-
-export type JurisdictionView = { kind: 'page'; data: PageData } | { kind: 'empty'; entry: CatalogEntry }
-
-export async function resolveJurisdiction(env: Env, path: string): Promise<JurisdictionView | null> {
-  const place = await jurisdictionAt(apiCall(env), path)
-  if (!place) return null
-  const code = jurisdictionCodeOf(place.name)
-  const prefectureCode = prefectureCodeOf(code)
-  const [entry, prefectureRecorded] = await Promise.all([loadCatalogEntry(env, code, place), code !== prefectureCode && isRecordedCode(env, prefectureCode)])
-  if (!entry) return null
-  const data = pageBase(entry)
-  if (!data) return { kind: 'empty', entry }
-  const page: PageData = { ...data, prefecturePath: prefectureRecorded ? data.prefecturePath : null, emblem: emblemOf(entry.code), vision: VISIONS[entry.code] ?? null }
-  ENTRY_OF.set(page, entry)
-  return { kind: 'page', data: page }
-}
-
-const ENTRY_OF = new WeakMap<PageData, CatalogEntry>()

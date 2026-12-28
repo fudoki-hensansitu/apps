@@ -1,20 +1,19 @@
 import * as React from 'react'
-import { useRouter } from '@void/react'
+import { Link as PlainLink, useRouter } from '@void/react'
 import { CaretDownIcon, CaretLeftIcon } from '@phosphor-icons/react'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList } from '@/components/ui/breadcrumb'
+import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Empty } from '@/components/ui/empty'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Title } from '@/components/ui/title'
 import { toggleVariants } from '@/components/ui/toggle'
 import { cn } from '@/lib/utils'
 import { Link } from '../../nav/link'
-import { FISCAL } from '../../nav/links'
 import { RequestTown } from '../../nav/request-town'
 import { BackTitle } from '../back-title'
 import { YearPicker } from '../year-picker'
-import { useDock } from '../dock'
-import { reiwa, type Neighbor, type PageData } from '../types'
+import { reiwa, type PageData } from '../types'
 import type { Snapshot } from './data'
 import { resourcesOf } from './resource'
 import '../jurisdiction.css'
@@ -92,32 +91,16 @@ export function YearMenu({ years, current, onChange }: { years: number[]; curren
   )
 }
 
-export function EmptyTown({ entry, neighbors }: { entry: { name: string }; neighbors: Neighbor[] }) {
-  useDock(null)
+export function NotRecorded({ label, year, note, nearby }: { label: string; year: number; note?: string; nearby?: { year: number; href: string } }) {
   return (
-    <main className="j-static">
-      <Title size="h1">{entry.name}</Title>
-      <p>この自治体の予算と決算は、風土記にまだ収録されていません。</p>
-      {neighbors.length ? (
-        <>
-          <Title size="h2" className="mt-8">同じ都道府県で収録している自治体</Title>
-          <p>
-            {neighbors.map((n, i) => (
-              <span key={n.code}>
-                {i ? '・' : ''}
-                <Link href={n.path}>{n.name}</Link>
-              </span>
-            ))}
-          </p>
-        </>
+    <Empty className="flex-none rounded-2xl border border-solid border-border px-4 py-12">
+      <p className="text-base font-semibold">{reiwa(year)}の{label}はまだ収録していません</p>
+      {note ? <p className="text-sm text-muted-foreground">{note}</p> : null}
+      {nearby ? (
+        <Button nativeButton={false} render={<PlainLink href={nearby.href} />} className="h-11 rounded-full px-5 no-underline">{reiwa(nearby.year)}の{label}を見る</Button>
       ) : null}
-      <p>
-        <RequestTown />
-      </p>
-      <p>
-        <Link href={FISCAL.path}>ほかのまちを探す</Link>
-      </p>
-    </main>
+      <RequestTown className="text-sm text-muted-foreground">{label}の収録をリクエストする</RequestTown>
+    </Empty>
   )
 }
 

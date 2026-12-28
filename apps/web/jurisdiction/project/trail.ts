@@ -1,4 +1,4 @@
-import { SCREENS } from '../types'
+import { LATEST, screenPath } from '../types'
 
 let trail: { depth: number; at: string } | null = null
 let list: { town: string; href: string } | null = null
@@ -12,7 +12,8 @@ export function leaveList(town: string, href: string) {
   list = { town, href: location.pathname + location.search }
   trail = { depth: 1, at: pathOf(href) }
 }
-export const listHref = (town: string) => (list?.town === town ? list.href : `${town}/${SCREENS.projects.slug}`)
+export const latestListHref = (town: string) => screenPath(town, 'projects', LATEST.initial)
+export const listHref = (town: string) => (list?.town === town ? list.href : latestListHref(town))
 export function forgetList() {
   trail = null
   list = null

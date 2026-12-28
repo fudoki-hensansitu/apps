@@ -12,20 +12,17 @@ import type { AskHandle } from '../ask-dock'
 import { AssistantPanel } from '../assistant-panel'
 import { useDock } from '../dock'
 import { SCREEN_ICONS } from '../screen-icons'
-import { appPageYears, doorsOf, formatPeople, hasDocument, SCREENS, type PageData } from '../types'
+import { doorsOf, formatPeople, LATEST, SCREENS, type TownData } from '../types'
 
-export type HubProps = { data: PageData; sitekey: string }
+export type HubProps = { data: TownData; sitekey: string }
 
 export function HubScreen({ data, sitekey }: HubProps) {
   const ask = React.useRef<AskHandle>(null)
-  const years = React.useMemo(() => appPageYears(data), [data])
-  const latestOf = (doc: 'initial' | 'settlement') => years.find((y) => hasDocument(data, y, doc))
-  const year = latestOf('initial') ?? latestOf('settlement') ?? years[0]
-  useDock({ name: data.name, code: data.code, sitekey, year, handle: ask, startOpen: false, launcher: false })
+  useDock({ name: data.name, code: data.code, sitekey, handle: ask, startOpen: false, launcher: false })
   const idle = useNavigation().state === 'idle'
   const [opening, setOpening] = React.useState<string | null>(null)
   React.useEffect(() => void (idle && setOpening(null)), [idle])
-  const doors = doorsOf(data).map(({ screen, href }) => ({ key: screen, label: SCREENS[screen].label, sub: SCREENS[screen].sub, icon: SCREEN_ICONS[screen], href }))
+  const doors = doorsOf({ path: data.path, initialYears: [LATEST.initial], settlementYears: [LATEST.settlement] }).map(({ screen, href }) => ({ key: screen, label: SCREENS[screen].label, sub: SCREENS[screen].sub, icon: SCREEN_ICONS[screen], href }))
   const emblem = data.emblem?.src ?? null
   const vision = data.vision?.text
   const people = data.population?.people

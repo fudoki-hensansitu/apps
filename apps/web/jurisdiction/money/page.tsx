@@ -1,13 +1,11 @@
 import * as React from 'react'
 import { Link as PlainLink, useNavigation, useRouter } from '@void/react'
 import { Button } from '@/components/ui/button'
-import { Empty } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Title } from '@/components/ui/title'
 import { toggleVariants } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
-import { RequestTown } from '../../nav/request-town'
 import { FlowTable, openedAt, type Expanded, type Jump } from '../flow-table'
 import { useDock } from '../dock'
 import type { Opened } from '../html'
@@ -16,7 +14,7 @@ import { breakdowns, projectLinks } from '../app/api'
 import { MoneyDetail } from '../app/money-detail'
 import { projectHref } from '../app/parts'
 import { FAILED, type Resources } from '../app/resource'
-import { TownFrame, useMove, useMedia, useTown, YearMenu } from '../app/town'
+import { NotRecorded, TownFrame, useMove, useMedia, useTown, YearMenu } from '../app/town'
 import { forgetList } from '../project/trail'
 import { NarrowFlow, WideFlow } from './flow-chart'
 import { expenditureNodes, revenueNodes, type FlowNode, type FlowSide } from './flow-layout'
@@ -56,7 +54,7 @@ export function MoneyScreen({ data, year, phase, accounts, flow, sitekey }: Mone
               <PlainLink key={s} href={hrefOf(year, s)} aria-current={s === TAB_OF[phase] ? 'page' : undefined} className={cn(toggleVariants({ variant: 'pill', size: 'pill' }), s !== TAB_OF[phase] && 'text-secondary-foreground', 'no-underline md:px-4')}>{SCREENS[s].label}</PlainLink>
             ))}
           </nav>
-          <YearMenu years={years} current={year} onChange={(y) => { if (y !== year) move(hrefOf(y)) }} />
+          {years.length ? <YearMenu years={years} current={year} onChange={(y) => { if (y !== year) move(hrefOf(y)) }} /> : null}
         </>
       }
     >
@@ -64,14 +62,7 @@ export function MoneyScreen({ data, year, phase, accounts, flow, sitekey }: Mone
         {recorded ? (
           <MoneyBody key={`${year}-${phase}`} phase={phase} year={year} accounts={accounts} res={res} page={data} flow={flow} flowFailed={!flow && navigation.state === 'idle'} pickAccount={pickAccount} />
         ) : (
-          <Empty className="flex-none rounded-2xl border border-solid border-border px-4 py-12">
-            <p className="text-base font-semibold">{reiwa(year)}の{label}はまだ収録していません</p>
-            {phase === 'settlement' ? <p className="text-sm text-muted-foreground">決算は年度が終わったあとに公開されます</p> : null}
-            {nearby !== undefined ? (
-              <Button nativeButton={false} render={<PlainLink href={hrefOf(nearby)} />} className="h-11 rounded-full px-5 no-underline">{reiwa(nearby)}の{label}を見る</Button>
-            ) : null}
-            <RequestTown className="text-sm text-muted-foreground">{label}の収録をリクエストする</RequestTown>
-          </Empty>
+          <NotRecorded label={label} year={year} note={phase === 'settlement' ? '決算は年度が終わったあとに公開されます' : undefined} nearby={nearby === undefined ? undefined : { year: nearby, href: hrefOf(nearby) }} />
         )}
       </div>
     </TownFrame>

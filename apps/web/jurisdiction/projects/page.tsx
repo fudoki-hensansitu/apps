@@ -15,7 +15,7 @@ import { listKey, listPage, type ListQuery } from '../app/api'
 import { yearView, type Proj, type Snapshot, type YearView } from '../app/data'
 import { Infinite, LoadFailed, Mark, ProjectLink, RowsSkeleton, projectHref, yenText } from '../app/parts'
 import { ClientSuspense, FAILED, type Resources } from '../app/resource'
-import { Reload, TownFrame, useTown } from '../app/town'
+import { NotRecorded, Reload, TownFrame, useTown } from '../app/town'
 import { leaveList } from '../project/trail'
 
 export type ProjectsProps = { data: PageData; year: number; snapshot?: Snapshot; opened?: Opened; sitekey: string }
@@ -49,13 +49,23 @@ export function ProjectsScreen({ data, year, snapshot, sitekey }: ProjectsProps)
     if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', next)
   }, [idle, query, filter])
   const v = React.useMemo(() => (snapshot?.years[year] ? yearView(snapshot) : undefined), [snapshot, year])
-  if (!snapshot) return <Reload />
   const openProject = (id: string, at: number) => {
     const href = projectHref(data.path, id, at)
     leaveList(data.path, href)
     void router.visit(href)
   }
   const yearHref = (y: number) => screenPath(data.path, 'projects', y)
+  if (!years.includes(year)) {
+    const nearby = years[0]
+    return (
+      <TownFrame data={data} title={SCREENS.projects.label} year={nearby === undefined ? undefined : { years, current: year, hrefOf: yearHref }}>
+        <div className="pt-6">
+          <NotRecorded label={SCREENS.projects.label} year={year} nearby={nearby === undefined ? undefined : { year: nearby, href: yearHref(nearby) }} />
+        </div>
+      </TownFrame>
+    )
+  }
+  if (!snapshot) return <Reload />
   return (
     <TownFrame data={data} title={v ? SCREENS.projects.label : undefined} year={{ years, current: year, hrefOf: yearHref }}>
       {v ? (

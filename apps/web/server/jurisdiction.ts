@@ -1,4 +1,4 @@
-import { isRecorded, largestFirst, type AccountTotal, type DocumentYears, type Drill, type FlowDepth, type Line, type Moku, type MokuBreakdowns, type PageData, type Population, type RevenueFlow, type Setsu, sourceOf } from '../jurisdiction/types'
+import { isRecorded, largestFirst, type AccountTotal, type DocumentYears, type Drill, type FlowDepth, type Line, type Moku, type MokuBreakdowns, type Population, type RevenueFlow, type Setsu, type TownData, sourceOf } from '../jurisdiction/types'
 import type { Env } from './env'
 import { apiCall, FudokiApiError, pageOf, type ApiCall, type WebOpInput, type WebOpOutput } from './fudoki-api'
 import { namesOf, pathsIn } from './subject-path'
@@ -41,7 +41,7 @@ const srcOf = (n: { origin_id: string; location: Parameters<typeof pageOf>[0] },
 }
 const line = (n: ApiSubject, origins?: OriginUrls): Line => ({ id: idOf(n.name), name: n.display_name, ...amount(n), ...srcOf(n, origins) })
 
-type ApiJurisdiction = WebOpOutput<'list_jurisdictions'>['jurisdictions'][number]
+export type ApiJurisdiction = WebOpOutput<'list_jurisdictions'>['jurisdictions'][number]
 type ApiExpenditure = WebOpOutput<'list_expenditures'>['expenditures'][number]
 
 export async function readAll<T>(page: (token?: string) => Promise<{ next_page_token: string | null; items: T[] }>): Promise<T[]> {
@@ -103,6 +103,16 @@ function documentYearsOf(expenditures: ApiExpenditure[]): DocumentYears {
   return { initialYears: general('initial'), settlementYears: general('settlement') }
 }
 
+export const townBase = (j: ApiJurisdiction): Omit<TownData, 'emblem' | 'vision'> => ({
+  code: jurisdictionCodeOf(j.name),
+  name: j.display_name,
+  path: jurisdictionPath(j),
+  prefecture: j.prefecture_name,
+  prefecturePath: prefecturePathOf(j),
+  officialUrl: j.official_url,
+  population: populationsOf(jurisdictionCodeOf(j.name)).at(-1) ?? null,
+})
+
 function toCatalogEntry(j: ApiJurisdiction, expenditures: ApiExpenditure[]): CatalogEntry {
   const populations = populationsOf(jurisdictionCodeOf(j.name))
   const accountsOf = (kind: DocumentKind) => {
@@ -111,15 +121,9 @@ function toCatalogEntry(j: ApiJurisdiction, expenditures: ApiExpenditure[]): Cat
     return out
   }
   return {
-    code: jurisdictionCodeOf(j.name),
-    name: j.display_name,
-    path: jurisdictionPath(j),
-    prefecture: j.prefecture_name,
-    prefecturePath: prefecturePathOf(j),
+    ...townBase(j),
     ...documentYearsOf(expenditures),
     accounts: { initial: accountsOf('initial'), settlement: accountsOf('settlement') },
-    officialUrl: j.official_url,
-    population: populations.at(-1) ?? null,
     populations,
   }
 }
@@ -130,21 +134,9 @@ export async function loadCatalog(env: Env): Promise<CatalogEntry[]> {
   return rows.map((j) => toCatalogEntry(j, exp.get(jurisdictionCodeOf(j.name)) ?? []))
 }
 
-export async function loadRecordedCodes(env: Env): Promise<Set<string>> {
-  const recorded = await readAll((token) =>
-    apiCall(env)('list_expenditures', { parent: 'jurisdictions/-', account_name: ACCOUNT, page_size: 1000, ...(token ? { page_token: token } : {}) }).then((r) => ({ items: r.expenditures, next_page_token: r.next_page_token }))
-  )
-  return new Set(recorded.map((e) => jurisdictionCodeOf(e.name)))
-}
-
 const nullIfMissing = (e: unknown) => {
   if (e instanceof FudokiApiError && e.status === 404) return null
   throw e
-}
-
-export async function isRecordedCode(env: Env, code: string): Promise<boolean> {
-  const r = await apiCall(env)('list_expenditures', { parent: `jurisdictions/${code}`, account_name: ACCOUNT, page_size: 1 }).catch(nullIfMissing)
-  return !!r?.expenditures.length
 }
 
 export async function loadPrefectureJurisdictions(env: Env, prefectureCode: string): Promise<{ code: string; name: string; path: string }[]> {
@@ -329,20 +321,5 @@ export async function loadSettlementSummary(env: Env, code: string, year: number
 export const shownSettlementYears = (settlementYears: number[]) => {
   const latest = settlementYears.at(-1)
   return latest === undefined ? [] : settlementYears.filter((year) => year >= latest - MAX_YEARS + 1)
-}
-
-export function pageBase(entry: CatalogEntry): Omit<PageData, 'emblem'> | null {
-  if (!isRecorded(entry)) return null
-  return {
-    code: entry.code,
-    name: entry.name,
-    path: entry.path,
-    prefecturePath: entry.prefecturePath,
-    prefecture: entry.prefecture,
-    officialUrl: entry.officialUrl,
-    population: entry.population,
-    settlementYears: shownSettlementYears(entry.settlementYears),
-    initialYears: entry.initialYears,
-  }
 }
 
