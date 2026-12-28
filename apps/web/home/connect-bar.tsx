@@ -6,7 +6,7 @@ import { CopyMark, useCopy } from './prompt-bar'
 const URL = 'https://api.fudoki.dev/mcp'
 
 const WAYS = [
-  { name: 'Claude Code', copy: `claude mcp add --transport http fudoki ${URL}`, hint: 'ターミナルに貼る', docs: 'claude-code' },
+  { name: 'Claude Code', copy: `claude mcp add --transport http --scope user fudoki ${URL}`, hint: 'ターミナルに貼る', docs: 'claude-code' },
   { name: 'Codex', copy: `codex mcp add fudoki --url ${URL}`, hint: 'ターミナルに貼る', docs: 'codex' },
   { name: 'Cursor', copy: `"fudoki": { "url": "${URL}" }`, hint: 'mcp.json の mcpServers に足す', docs: 'cursor' },
   { name: 'MCP の URL', copy: URL, hint: 'リモート MCP（HTTP）', docs: 'mcp' },
