@@ -2,13 +2,13 @@ import { HTTPException } from 'hono/http-exception'
 import { defer } from 'void'
 import type { Context } from 'hono'
 import { emptyHead, financeHead, pageHead, townHead, type Head } from '../../jurisdiction/html'
-import { appPageYears, hasDocument, largestFirst, screenPath, SCREENS, type Headline, type PageData, type PageFlow, type YearTab } from '../../jurisdiction/types'
+import { appPageYears, hasDocument, largestFirst, screenPath, SCREENS, type Headline, type Neighbor, type PageData, type PageFlow, type YearTab } from '../../jurisdiction/types'
 import { PREFECTURE_MAPS } from '../../jurisdiction/map.generated'
 import { assetPath, EMBLEMS, emblemOf, prefectureCodeOf } from '../../jurisdiction/emblems'
 import { VISIONS } from '../../jurisdiction/visions'
 import type { Env } from '../../server/env'
 import type { CatalogEntry } from '../../server/jurisdiction'
-import { ACCOUNT, jurisdictionAt, loadCatalogEntry, loadPrefectureJurisdictions, loadFlowParts, loadMokuBreakdowns, loadRevenue, loadRevenueSetsuByMoku, loadSettlementSummary, pageBase, loadRecordedCodes } from '../../server/jurisdiction'
+import { ACCOUNT, isRecordedCode, jurisdictionAt, loadCatalogEntry, loadPrefectureJurisdictions, loadFlowParts, loadMokuBreakdowns, loadRevenue, loadRevenueSetsuByMoku, loadSettlementSummary, pageBase, loadRecordedCodes } from '../../server/jurisdiction'
 import { loadYearSnapshot } from '../../server/app-data'
 import type { Snapshot } from '../../jurisdiction/app/data'
 import type { FinanceProps } from '../../jurisdiction/finance/page'
@@ -27,7 +27,7 @@ export const YEAR_SEGMENT = /^\d{4}$/
 
 export const PAGE_CACHE = 'public, max-age=300'
 
-export type EmptyProps = { kind: 'empty'; entry: CatalogEntry; neighbors: PageData['neighbors'] }
+export type EmptyProps = { kind: 'empty'; entry: CatalogEntry; neighbors: Neighbor[] }
 
 const fail = (status: 404 | 502) => new HTTPException(status, { res: status === 404 ? notFound() : unavailable() })
 const moved = (location: string) => new HTTPException(301, { res: new Response(null, { status: 301, headers: { Location: location } }) })
@@ -59,6 +59,16 @@ async function townOf(c: Context, path: string): Promise<JurisdictionView> {
   return view
 }
 
+async function neighborsIn(c: Context, code: string): Promise<Neighbor[]> {
+  try {
+    return await loadNeighbors(c.env as unknown as Env, code)
+  } catch {
+    throw fail(502)
+  }
+}
+
+const emptyProps = async (c: Context, entry: CatalogEntry): Promise<EmptyProps> => ({ kind: 'empty', entry, neighbors: await neighborsIn(c, entry.code) })
+
 async function pageOf(c: Context, path: string): Promise<PageData> {
   const view = await townOf(c, path)
   if (view.kind !== 'page') throw fail(404)
@@ -80,17 +90,19 @@ function yearIn(data: PageData, segment: string | undefined): number {
 export async function hubProps(c: Context, path: string): Promise<HubProps | EmptyProps> {
   const view = await townOf(c, path)
   generalOnly(c)
-  if (view.kind !== 'page') return view
+  if (view.kind !== 'page') return emptyProps(c, view.entry)
   return { data: view.data, sitekey: siteKey(c) }
 }
 
 export async function financeProps(c: Context, path: string): Promise<FinanceProps | EmptyProps> {
   const view = await townOf(c, path)
   generalOnly(c)
-  if (view.kind !== 'page') return view
-  const year = appPageYears(view.data)[0]
+  if (view.kind !== 'page') return emptyProps(c, view.entry)
+  const { data } = view
+  const year = appPageYears(data)[0]
   if (year === undefined) throw fail(404)
-  return { data: view.data, year, sitekey: siteKey(c) }
+  const [finance, neighbors] = await Promise.all([loadLocalFinance(c.env as unknown as Env, data.code), neighborsIn(c, data.code)])
+  return { data, year, finance, neighbors, sitekey: siteKey(c) }
 }
 
 export async function toLatest(c: Context, path: string, tab: YearTab): Promise<never> {
@@ -196,32 +208,35 @@ export function yearHeadOf(p: { data: PageData; year: number; snapshot?: Snapsho
 
 const NEARBY_COUNT = 3
 
-function nearby<T extends { code: string }>(entry: CatalogEntry, candidates: T[]): T[] {
+function nearby<T extends { code: string }>(code: string, candidates: T[]): T[] {
   const tiles = new Map<string, { col: number; row: number }>(PREFECTURE_MAPS.flatMap((m) => m.tiles.map((t) => [t.code, t] as const)))
-  const here = tiles.get(entry.code)
+  const here = tiles.get(code)
   const distance = (e: T) => {
     const t = tiles.get(e.code)
-    return here && t ? Math.hypot(t.col - here.col, t.row - here.row) : 1e3 + Math.abs(Number(e.code) - Number(entry.code))
+    return here && t ? Math.hypot(t.col - here.col, t.row - here.row) : 1e3 + Math.abs(Number(e.code) - Number(code))
   }
   return candidates.map((e) => ({ e, d: distance(e) })).sort((a, b) => a.d - b.d || a.e.code.localeCompare(b.e.code)).slice(0, NEARBY_COUNT).map((x) => x.e)
 }
 
-export type JurisdictionView = { kind: 'page'; data: PageData } | { kind: 'empty'; entry: CatalogEntry; neighbors: PageData['neighbors'] }
+export async function loadNeighbors(env: Env, code: string): Promise<Neighbor[]> {
+  const [entries, recorded] = await Promise.all([loadPrefectureJurisdictions(env, code.slice(0, 2)), loadRecordedCodes(env)])
+  const samePrefecture = entries.filter((e) => e.code !== code && e.code !== prefectureCodeOf(code) && recorded.has(e.code))
+  return nearby(code, samePrefecture).map((e) => ({ code: e.code, name: e.name, path: e.path, ...(EMBLEMS[e.code] ? { logo: assetPath(e.code, 'emblem.svg') } : {}) }))
+}
+
+export type JurisdictionView = { kind: 'page'; data: PageData } | { kind: 'empty'; entry: CatalogEntry }
 
 export async function resolveJurisdiction(env: Env, path: string): Promise<JurisdictionView | null> {
   const place = await jurisdictionAt(apiCall(env), path)
   if (!place) return null
   const code = jurisdictionCodeOf(place.name)
   const prefectureCode = prefectureCodeOf(code)
-  const [entry, entries, recorded, finance] = await Promise.all([loadCatalogEntry(env, code, place), loadPrefectureJurisdictions(env, code.slice(0, 2)), loadRecordedCodes(env), loadLocalFinance(env, code)])
+  const [entry, prefectureRecorded] = await Promise.all([loadCatalogEntry(env, code, place), code !== prefectureCode && isRecordedCode(env, prefectureCode)])
   if (!entry) return null
-  const samePrefecture = entries.filter((e) => e.code !== entry.code && e.code !== prefectureCode && recorded.has(e.code))
-  const neighbors = nearby(entry, samePrefecture)
-    .map((e) => ({ code: e.code, name: e.name, path: e.path, ...(EMBLEMS[e.code] ? { logo: assetPath(e.code, 'emblem.svg') } : {}) }))
   const data = pageBase(entry)
-  if (!data) return { kind: 'empty', entry, neighbors }
-  const prefecturePath = recorded.has(prefectureCode) ? data.prefecturePath : null
-  const page: PageData = { ...data, prefecturePath, ...(prefecturePath && EMBLEMS[prefectureCode] ? { prefectureLogo: assetPath(prefectureCode, 'emblem.svg') } : {}), emblem: emblemOf(entry.code), neighbors, vision: VISIONS[entry.code] ?? null, finance }
+  if (!data) return { kind: 'empty', entry }
+  const prefecturePath = prefectureRecorded ? data.prefecturePath : null
+  const page: PageData = { ...data, prefecturePath, ...(prefecturePath && EMBLEMS[prefectureCode] ? { prefectureLogo: assetPath(prefectureCode, 'emblem.svg') } : {}), emblem: emblemOf(entry.code), vision: VISIONS[entry.code] ?? null }
   ENTRY_OF.set(page, entry)
   return { kind: 'page', data: page }
 }

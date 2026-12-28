@@ -14,7 +14,7 @@ import { RequestTown } from '../../nav/request-town'
 import { BackTitle } from '../back-title'
 import { YearPicker } from '../year-picker'
 import { useDock } from '../dock'
-import { reiwa, type PageData } from '../types'
+import { reiwa, type Neighbor, type PageData } from '../types'
 import type { Snapshot } from './data'
 import { resourcesOf } from './resource'
 import '../jurisdiction.css'
@@ -94,10 +94,10 @@ export function YearMenu({ years, current, onChange }: { years: number[]; curren
 
 const IconBox = ({ children }: { children: React.ReactNode }) => <span className="grid size-[30px] shrink-0 place-items-center rounded-lg bg-card text-muted-foreground [&_svg]:size-4">{children}</span>
 
-export function Elsewhere({ data }: { data: Pick<PageData, 'prefecture' | 'prefecturePath' | 'prefectureLogo' | 'neighbors'> }) {
+export function Elsewhere({ data, neighbors }: { data: Pick<PageData, 'prefecture' | 'prefecturePath' | 'prefectureLogo'>; neighbors: Neighbor[] }) {
   const places = [
     ...(data.prefecturePath ? [{ href: data.prefecturePath, name: data.prefecture, icon: data.prefectureLogo ? <img src={data.prefectureLogo} alt="" className="size-full object-contain p-1" /> : <MapTrifoldIcon /> }] : []),
-    ...data.neighbors.map((n) => ({ href: n.path, name: n.name, icon: n.logo ? <img src={n.logo} alt="" className="size-full object-contain p-1" /> : <MapPinAreaIcon /> })),
+    ...neighbors.map((n) => ({ href: n.path, name: n.name, icon: n.logo ? <img src={n.logo} alt="" className="size-full object-contain p-1" /> : <MapPinAreaIcon /> })),
   ]
   if (!places.length) return null
   return (
@@ -117,7 +117,7 @@ export function Elsewhere({ data }: { data: Pick<PageData, 'prefecture' | 'prefe
   )
 }
 
-export function EmptyTown({ entry, neighbors }: { entry: { name: string }; neighbors: PageData['neighbors'] }) {
+export function EmptyTown({ entry, neighbors }: { entry: { name: string }; neighbors: Neighbor[] }) {
   useDock(null)
   return (
     <main className="j-static">

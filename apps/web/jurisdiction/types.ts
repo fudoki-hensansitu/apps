@@ -124,14 +124,19 @@ export interface PageData {
   prefecturePath: string | null
   prefectureLogo?: string
   emblem: { src: string } | null
-  neighbors: { code: string; name: string; path: string; logo?: string }[]
   officialUrl: string | null
   population: Population | null
   settlementYears: number[]
   initialYears: number[]
   headline?: Headline
   vision?: Vision | null
-  finance?: LocalFinance[]
+}
+
+export interface Neighbor {
+  code: string
+  name: string
+  path: string
+  logo?: string
 }
 
 export interface RevenueDoc {
