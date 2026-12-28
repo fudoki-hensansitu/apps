@@ -9,7 +9,7 @@ test('表に載る頁の 200 の HTML だけを CDN に置き、Accept で分け
   expect(headers.get('Cloudflare-CDN-Cache-Control')).toBe('max-age=3600, stale-while-revalidate=86400')
   expect(headers.get('Cache-Control')).toBe('public, max-age=0, must-revalidate')
   expect(headers.get('Vary')).toBe('X-VoidPages, X-VoidPages-Version, Accept')
-  for (const path of ['/', '/fiscal']) expect(cdn('GET', path, html())).toBe('max-age=3600, stale-while-revalidate=86400')
+  for (const path of ['/', '/fiscal', '/api/jurisdictions/132039/2025/breakdowns']) expect(cdn('GET', path, html())).toBe('max-age=3600, stale-while-revalidate=86400')
 })
 
 test('公開のときに読む収録の数は、期限を過ぎたら古いまま返さない', () => {

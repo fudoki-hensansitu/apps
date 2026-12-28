@@ -1,5 +1,4 @@
 import { HTTPException } from 'hono/http-exception'
-import { defer } from 'void'
 import type { Context } from 'hono'
 import { emptyHead, financeHead, pageHead, townHead, type Head, type Opened } from '../../jurisdiction/html'
 import { appPageYears, hasDocument, screenPath, SCREENS, type Neighbor, type PageData, type PageFlow, type YearTab } from '../../jurisdiction/types'
@@ -8,7 +7,7 @@ import { assetPath, EMBLEMS, emblemOf, prefectureCodeOf } from '../../jurisdicti
 import { VISIONS } from '../../jurisdiction/visions'
 import type { Env } from '../../server/env'
 import type { CatalogEntry } from '../../server/jurisdiction'
-import { ACCOUNT, accountTotals, isRecordedCode, jurisdictionAt, loadCatalogEntry, loadPrefectureJurisdictions, loadFlowParts, loadMokuBreakdowns, loadRevenue, loadRevenueSetsuByMoku, pageBase, loadRecordedCodes } from '../../server/jurisdiction'
+import { ACCOUNT, accountTotals, isRecordedCode, jurisdictionAt, loadCatalogEntry, loadPrefectureJurisdictions, loadFlowParts, loadRevenue, pageBase, loadRecordedCodes } from '../../server/jurisdiction'
 import { loadYearSnapshot } from '../../server/app-data'
 import type { FinanceProps } from '../../jurisdiction/finance/page'
 import type { HubProps } from '../../jurisdiction/hub/page'
@@ -152,19 +151,7 @@ export async function moneyProps(c: Context, place: Place, phase: 'initial' | 's
   const flow: PageFlow | undefined = shown && expenditure?.drills.length && revenue !== undefined ? { year, phase: shown, account, ...expenditure, revenue } : undefined
   if (shown && !flow) c.header('Cache-Control', 'no-store')
   const general = accounts.find((a) => a.name === ACCOUNT)
-  const mokuIdsOf = (drills: PageFlow['drills']) => drills.flatMap((k) => k.kou.flatMap((o) => o.moku.map((m) => m.id)))
-  const mokuIds = flow ? [...mokuIdsOf(flow.drills), ...flow.loose.map((m) => m.id)] : []
-  const revenueMokuIds = flow?.revenue ? mokuIdsOf(flow.revenue.drills) : []
-  const setsu = entry && flow && shown
-    ? defer(async () => {
-        const [expenditure, revenue] = await Promise.all([
-          loadMokuBreakdowns(env, entry.code, year, mokuIds, shown, account),
-          revenueMokuIds.length ? loadRevenueSetsuByMoku(env, entry.code, year, revenueMokuIds, shown, account).catch(() => new Map()) : new Map(),
-        ])
-        return { setsu: Object.fromEntries([...expenditure.setsu, ...revenue]), projects: Object.fromEntries(expenditure.projects) }
-      })
-    : undefined
-  return { data, year, phase, accounts, ...(shown && general ? { opened: { year, kind: shown, yen: general.yen, originTitle: general.originTitle } } : {}), ...(flow ? { flow } : {}), ...(setsu ? { setsu } : {}), sitekey: siteKey(c) }
+  return { data, year, phase, accounts, ...(shown && general ? { opened: { year, kind: shown, yen: general.yen, originTitle: general.originTitle } } : {}), ...(flow ? { flow } : {}), sitekey: siteKey(c) }
 }
 
 export async function projectsProps(c: Context, place: Place): Promise<ProjectsProps> {

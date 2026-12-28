@@ -1,4 +1,4 @@
-import { isRecorded, largestFirst, type AccountTotal, type DocumentYears, type Drill, type FlowDepth, type Line, type Moku, type PageData, type Population, type RevenueFlow, type Setsu, sourceOf } from '../jurisdiction/types'
+import { isRecorded, largestFirst, type AccountTotal, type DocumentYears, type Drill, type FlowDepth, type Line, type Moku, type MokuBreakdowns, type PageData, type Population, type RevenueFlow, type Setsu, sourceOf } from '../jurisdiction/types'
 import type { Env } from './env'
 import { apiCall, FudokiApiError, pageOf, type ApiCall, type WebOpInput, type WebOpOutput } from './fudoki-api'
 import { namesOf, pathsIn } from './subject-path'
@@ -193,8 +193,6 @@ const kanKouOf = (paths: ReturnType<typeof pathsIn>, name: string): [string | nu
 
 const byAmount = (a: { amount_yen: number | null }, b: { amount_yen: number | null }) => (b.amount_yen ?? 0) - (a.amount_yen ?? 0)
 
-const pickBreakdown = (byBreakdown: Record<string, ApiDetail[]>) => byBreakdown.setsu?.length ? byBreakdown.setsu : (byBreakdown.project ?? [])
-
 export async function loadProjectIdsByDetail(env: Env, code: string, year: number, kind: DocumentKind, detailIds: string[]): Promise<Record<string, string>> {
   const column = kind === 'initial' ? 'initial_expenditure_detail_id' : 'settlement_expenditure_detail_id'
   const chunks = Array.from({ length: Math.ceil(detailIds.length / 50) }, (_, i) => detailIds.slice(i * 50, (i + 1) * 50))
@@ -210,32 +208,19 @@ export async function loadProjectIdsByDetail(env: Env, code: string, year: numbe
   return out
 }
 
-export async function loadSetsuByMoku(env: Env, code: string, year: number, mokuIds: string[], kind: DocumentKind = 'settlement', account: string = ACCOUNT): Promise<Map<string, Setsu[]>> {
-  return (await loadMokuBreakdowns(env, code, year, mokuIds, kind, account)).setsu
-}
+export type BreakdownFilter = { subject?: string; setsu?: string }
 
-export async function loadMokuBreakdowns(env: Env, code: string, year: number, mokuIds: string[], kind: DocumentKind = 'settlement', account: string = ACCOUNT): Promise<{ setsu: Map<string, Setsu[]>; projects: Map<string, Setsu[]> }> {
-  const setsuByMoku = new Map<string, Setsu[]>()
-  const projectsByMoku = new Map<string, Setsu[]>()
-  const chunks = Array.from({ length: Math.ceil(mokuIds.length / 50) }, (_, i) => mokuIds.slice(i * 50, (i + 1) * 50))
+export async function loadBreakdowns(env: Env, code: string, year: number, kind: DocumentKind, account: string, { subject, setsu }: BreakdownFilter = {}): Promise<MokuBreakdowns> {
   const origins: OriginUrls = new Map()
-  const pages = await Promise.all(chunks.map((ids) => searchAll(env, 'details', code, year, { depth: { eq: [1] }, breakdown: { eq: ['setsu', 'project'] }, subject_id: { eq: ids } }, kind, account, origins)))
-  for (const rows of pages) {
-    const groups = new Map<string, Record<string, ApiDetail[]>>()
-    for (const n of rows) {
-      const subject = idOf(n.subject)
-      const byBreakdown = groups.get(subject) ?? {}
-      ;(byBreakdown[n.breakdown.kind] ??= []).push(n)
-      groups.set(subject, byBreakdown)
-    }
-    const toSetsu = (n: ApiDetail): Setsu => ({ name: n.display_name, ...amount(n), ...(n.breakdown.kind === 'setsu' && n.breakdown.setsu ? { legalSetsu: n.breakdown.setsu } : {}), ...(n.breakdown.kind === 'project' ? { detailId: idOf(n.name) } : {}), ...srcOf(n, origins) })
-    for (const [moku, byBreakdown] of groups) {
-      const picked = pickBreakdown(byBreakdown)
-      setsuByMoku.set(moku, [...picked].sort(byAmount).map(toSetsu))
-      if (picked !== byBreakdown.project && byBreakdown.project?.length) projectsByMoku.set(moku, [...byBreakdown.project].sort(byAmount).map(toSetsu))
-    }
+  const rows = await searchAll(env, 'details', code, year, { depth: { eq: [1] }, breakdown: { eq: ['setsu', 'project'] }, ...(subject ? { subject_id: { eq: [subject] } } : {}), ...(setsu ? { setsu: { eq: [setsu] } } : {}) }, kind, account, origins)
+  const toSetsu = (n: ApiDetail): Setsu => ({ name: n.display_name, ...amount(n), ...(n.breakdown.kind === 'setsu' && n.breakdown.setsu ? { legalSetsu: n.breakdown.setsu } : {}), ...(n.breakdown.kind === 'project' ? { detailId: idOf(n.name) } : {}), ...srcOf(n, origins) })
+  const out: MokuBreakdowns = {}
+  for (const [moku, details] of Map.groupBy(rows, (n) => idOf(n.subject))) {
+    const of = (breakdown: string) => details.filter((n) => n.breakdown.kind === breakdown).sort(byAmount).map(toSetsu)
+    const [setsus, projects] = [of('setsu'), of('project')]
+    out[moku] = !setsus.length ? { setsu: projects } : { setsu: setsus, ...(projects.length ? { projects } : {}) }
   }
-  return { setsu: setsuByMoku, projects: projectsByMoku }
+  return out
 }
 
 export async function loadFlow(env: Env, code: string, year: number, depth: FlowDepth = 'kou', kind: DocumentKind = 'settlement', account: string = ACCOUNT): Promise<Drill[]> {
@@ -252,9 +237,8 @@ export async function loadFlowParts(env: Env, code: string, year: number, depth:
     siblings.push(n)
     byParent.set(n.parent_subject, siblings)
   }
-  const setsuByMoku = depth === 'setsu' ? await loadSetsuByMoku(env, code, year, subjects.filter((n) => n.level === 'moku').map((n) => idOf(n.name)), kind, account) : new Map<string, Setsu[]>()
   const placed = new Set<string>()
-  const mokuOf = (m: ApiSubject, path: [string | null, string | null]): Moku => ({ ...line(m, origins), setsu: setsuByMoku.get(idOf(m.name)) ?? [], path })
+  const mokuOf = (m: ApiSubject, path: [string | null, string | null]): Moku => ({ ...line(m, origins), path })
   const drills = subjects.filter((n) => n.level === 'kan').sort(byAmount).map((kan) => ({
     kan: line(kan, origins),
     kou: (byParent.get(kan.name) ?? []).filter((n) => n.level === 'kou').sort(byAmount).map((kou) => ({
@@ -267,36 +251,26 @@ export async function loadFlowParts(env: Env, code: string, year: number, depth:
   return { drills, loose }
 }
 
-export async function loadRevenueSetsuByMoku(env: Env, code: string, year: number, mokuIds: string[], kind: DocumentKind, account: string = ACCOUNT): Promise<Map<string, Setsu[]>> {
-  const setsuByMoku = new Map<string, Setsu[]>()
+export async function loadRevenueBreakdowns(env: Env, code: string, year: number, kind: DocumentKind, account: string, { subject }: BreakdownFilter = {}): Promise<MokuBreakdowns> {
   const origins: OriginUrls = new Map()
-  const chunks = Array.from({ length: Math.ceil(mokuIds.length / 50) }, (_, i) => mokuIds.slice(i * 50, (i + 1) * 50))
-  const pages = await Promise.all(chunks.map(async (ids) => {
-    const rows: RevenueDetail[] = []
-    let token: string | undefined
-    do {
-      const r = await apiCall(env)('search_revenue_details', {
-        parent: `jurisdictions/${code}/revenues/-`,
-        document_kind: kind,
-        fiscal_year: { min: year, max: year },
-        where: { account_name: { eq: [account] }, depth: { eq: [1] }, subject_id: { eq: ids } } as WebOpInput<'search_revenue_details'>['where'],
-        order_by: [{ column: 'amount_yen', desc: true }],
-        page_size: 1000,
-        ...(token ? { page_token: token } : {}),
-      })
-      rows.push(...r.details)
+  const rows = await readAll((token) =>
+    apiCall(env)('search_revenue_details', {
+      parent: `jurisdictions/${code}/revenues/-`,
+      document_kind: kind,
+      fiscal_year: { min: year, max: year },
+      where: { account_name: { eq: [account] }, depth: { eq: [1] }, ...(subject ? { subject_id: { eq: [subject] } } : {}) } as WebOpInput<'search_revenue_details'>['where'],
+      order_by: [{ column: 'amount_yen', desc: true }],
+      page_size: 1000,
+      ...(token ? { page_token: token } : {}),
+    }).then((r) => {
       for (const o of r.origins) origins.set(o.origin_id, o)
-      token = r.next_page_token ?? undefined
-    } while (token)
-    return rows
-  }))
-  for (const n of pages.flat()) {
-    const subject = idOf(n.subject)
-    ;(setsuByMoku.get(subject) ?? setsuByMoku.set(subject, []).get(subject)!).push({ name: n.display_name, ...amount(n), ...srcOf(n, origins) })
-  }
-  return setsuByMoku
+      return { items: r.details, next_page_token: r.next_page_token }
+    })
+  )
+  const out: MokuBreakdowns = {}
+  for (const [moku, details] of Map.groupBy(rows, (n) => idOf(n.subject))) out[moku] = { setsu: details.map((n) => ({ name: n.display_name, ...amount(n), ...srcOf(n, origins) })) }
+  return out
 }
-type RevenueDetail = WebOpOutput<'search_revenue_details'>['details'][number]
 
 export async function loadRevenue(env: Env, code: string, year: number, kind: DocumentKind, account: string): Promise<RevenueFlow | null> {
   const drills = await loadRevenueFlow(env, code, year, kind, account)
@@ -329,7 +303,7 @@ async function loadRevenueFlow(env: Env, code: string, year: number, kind: Docum
     kan: lineOf(kan),
     kou: (byParent.get(kan.name) ?? []).filter((n) => n.level === 'kou').sort(byAmount).map((kou) => ({
       ...lineOf(kou),
-      moku: (byParent.get(kou.name) ?? []).filter((n) => n.level === 'moku').sort(byAmount).map((m) => ({ ...lineOf(m), setsu: [] })),
+      moku: (byParent.get(kou.name) ?? []).filter((n) => n.level === 'moku').sort(byAmount).map(lineOf),
     })),
   }))
 }

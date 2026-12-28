@@ -10,7 +10,7 @@ import type { ReceiptOgInput } from './og-receipt'
 import { yearView } from '../jurisdiction/app/data'
 import { perHeadParts } from '../fiscal/per-head'
 import { appYears, loadYearSnapshot } from './app-data'
-import { loadCatalog, loadCatalogEntry, loadCoverage, loadProjectIdsByDetail, loadSettlementSummary, type CatalogEntry } from './jurisdiction'
+import { ACCOUNT, loadBreakdowns, loadCatalog, loadCatalogEntry, loadCoverage, loadProjectIdsByDetail, loadRevenueBreakdowns, loadSettlementSummary, type CatalogEntry } from './jurisdiction'
 import { idOf, parentOf } from '../resource-name'
 import { apiCall, FudokiApiError } from './fudoki-api'
 import { townCards } from './town-cards'
@@ -175,6 +175,9 @@ export async function jurisdictionSnapshotResponse(env: Env, request: Request, c
   }
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+const NAME_MAX = 100
+
 const MAX_PROJECT_LINKS = 100
 
 export async function projectLinksResponse(env: Env, request: Request, code: string, yearText: string): Promise<Response> {
@@ -183,11 +186,30 @@ export async function projectLinksResponse(env: Env, request: Request, code: str
     const kind = params.get('kind')
     const ids = [...new Set(params.getAll('detail'))]
     if (!/^\d{6}$/.test(code) || !/^\d{4}$/.test(yearText) || (kind !== 'initial' && kind !== 'settlement')) throw new HttpError(400, 'INVALID_ARGUMENT', '自治体コード・年度・資料の形が違います')
-    if (!ids.length || ids.length > MAX_PROJECT_LINKS || ids.some((id) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id))) throw new HttpError(400, 'INVALID_ARGUMENT', `内訳の ID は 1〜${MAX_PROJECT_LINKS} 件の UUID で渡してください`)
+    if (!ids.length || ids.length > MAX_PROJECT_LINKS || ids.some((id) => !UUID.test(id))) throw new HttpError(400, 'INVALID_ARGUMENT', `内訳の ID は 1〜${MAX_PROJECT_LINKS} 件の UUID で渡してください`)
     await rateLimit(env.VIEW_RATE_LIMIT as RateLimiter | undefined, clientIp(request), VIEW_RATE_LIMIT.period)
     return new Response(JSON.stringify(await loadProjectIdsByDetail(env, code, Number(yearText), kind, ids)), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': BROWSER_CACHE } })
   } catch (e) {
     if (e instanceof HttpError) return errorResponse(e)
+    return errorResponse(new HttpError(502, 'UNAVAILABLE', '風土記の API に繋がりませんでした'))
+  }
+}
+
+export async function breakdownsResponse(env: Env, request: Request, code: string, yearText: string): Promise<Response> {
+  try {
+    const params = new URL(request.url).searchParams
+    const [side, kind] = [params.get('side'), params.get('kind')]
+    const account = params.get('account') ?? ACCOUNT
+    const subject = params.get('subject') ?? undefined
+    const setsu = params.get('setsu') ?? undefined
+    if (!/^\d{6}$/.test(code) || !/^\d{4}$/.test(yearText) || (kind !== 'initial' && kind !== 'settlement') || (side !== 'expenditure' && side !== 'revenue')) throw new HttpError(400, 'INVALID_ARGUMENT', '自治体コード・年度・資料・歳入か歳出かの形が違います')
+    if ((subject !== undefined && !UUID.test(subject)) || [account, setsu].some((name) => name !== undefined && (!name || name.length > NAME_MAX)) || (setsu !== undefined && side !== 'expenditure')) throw new HttpError(400, 'INVALID_ARGUMENT', '会計・目の ID・節の形が違います')
+    await rateLimit(env.VIEW_RATE_LIMIT as RateLimiter | undefined, clientIp(request), VIEW_RATE_LIMIT.period)
+    const load = side === 'expenditure' ? loadBreakdowns : loadRevenueBreakdowns
+    return new Response(JSON.stringify(await load(env, code, Number(yearText), kind, account, { subject, setsu })), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': BROWSER_CACHE } })
+  } catch (e) {
+    if (e instanceof HttpError) return errorResponse(e)
+    if (e instanceof FudokiApiError && e.status === 400) return errorResponse(new HttpError(400, e.code, e.message))
     return errorResponse(new HttpError(502, 'UNAVAILABLE', '風土記の API に繋がりませんでした'))
   }
 }

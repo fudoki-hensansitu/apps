@@ -10,7 +10,7 @@
 - 操作の型は、`bun run --cwd apps/web api-types` で公開の OpenAPI を取り直して写しを上書きし、そこから作る。ずれは検査で分からないので、API に足す → web を写しごと直して出す → API から消す、の順で変える
 - 事業評価の資料の文字（`get_evaluation_sheet_text`）は AI にだけ渡し、画面には出さない
 - AI との会話は、サーバーのどこにも保存しない。画面の履歴は、利用者のブラウザの sessionStorage だけに置く
-- CSP が inline の script を許すのは、頁の残りを流す `defer` の script に hash を付けられないため
+- CSP が inline の script を許すのは、色の切り替えと service worker の登録を head に inline で入れるため
 - `build:brand` でロゴを変えたら、`public/` の `mark`・`wordmark`・`logo`（`-dark` も）と `favicon.svg` を fudoki の `apps/docs/public/` へ写す。`favicon.svg` は `apps/api/src/` へも写す
 
 ## samples（`@fudoki/samples`）
