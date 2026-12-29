@@ -1,4 +1,6 @@
-import { resolve } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import declared from '../access/previews.json'
 
 type Rule = Record<string, Record<string, string>>
@@ -6,7 +8,8 @@ type Policy = { id?: string; name: string; reusable?: boolean; decision: string;
 type Token = { id: string; name: string; client_id: string; client_secret?: string; expires_at: string; enabled: boolean }
 type App = Record<string, unknown> & { id: string; policies: (Policy & { precedence: number })[] }
 
-const ROOT = resolve(import.meta.dir, '../../..')
+const HOME_REPO = join(homedir(), 'src/github.com/fudoki-hensansitu/home')
+const HOME_FNOX = join(HOME_REPO, 'fnox.toml')
 const APP_FIELDS = ['name', 'type', 'destinations', 'allowed_idps', 'auto_redirect_to_identity', 'session_duration', 'http_only_cookie_attribute'] as const
 const READONLY = new Set(['id', 'uid', 'aud', 'created_at', 'updated_at', 'policies'])
 const RENEW_DAYS = 30
@@ -19,9 +22,14 @@ const cf = <T>(args: string[], body?: unknown): T => {
   return (out ? JSON.parse(out) : undefined) as T
 }
 
+const assertHomeProfile = () => {
+  const home = existsSync(HOME_FNOX) ? (Bun.TOML.parse(readFileSync(HOME_FNOX, 'utf8')) as { profiles?: Record<string, unknown> }) : undefined
+  if (!home?.profiles?.apps) throw new Error(`${HOME_FNOX} に profile apps が無い。home の clone を main にして git pull する`)
+}
+
 const fnoxSet = (key: string, value: string) => {
   if (!value) throw new Error(`${key} の値が空`)
-  const res = Bun.spawnSync(['fnox', 'set', key, '--provider', 'age'], { cwd: ROOT, stdin: new Blob([value]), stdout: 'ignore', stderr: 'pipe' })
+  const res = Bun.spawnSync(['fnox', 'set', '-P', 'apps', key, '--provider', 'age'], { cwd: HOME_REPO, stdin: new Blob([value]), stdout: 'ignore', stderr: 'pipe' })
   if (res.exitCode !== 0) throw new Error(`fnox set ${key} が失敗: ${res.stderr.toString().trim()}`)
 }
 
@@ -37,11 +45,12 @@ for (const want of declared.service_tokens) {
   if (!cur) {
     diffs.push(`service token ${want.name} が無い`)
     if (!apply) continue
+    assertHomeProfile()
     const created = cf<Token>(['zero-trust', 'access', 'service-tokens', 'create'], { name: want.name, duration: want.duration })
     fnoxSet(want.fnox.client_id, created.client_id)
     fnoxSet(want.fnox.client_secret, created.client_secret ?? '')
     tokens.set(want.name, created)
-    console.log(`service token ${want.name} を作り、${want.fnox.client_id}・${want.fnox.client_secret} を fnox.toml に入れた（期限 ${created.expires_at}）`)
+    console.log(`service token ${want.name} を作り、${want.fnox.client_id}・${want.fnox.client_secret} を ${HOME_FNOX} の profile apps に未 commit で入れた。home の PR で入れる（期限 ${created.expires_at}）`)
     continue
   }
   const days = (Date.parse(cur.expires_at) - Date.now()) / 86_400_000

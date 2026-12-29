@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const USAGE = `使い方（fnox exec の下で動かす。bun run --cwd apps/web preview:access ... が包む）:
+const USAGE = `使い方（fnox exec -P apps の下で動かす。bun run --cwd apps/web preview:access ... が包む）:
   preview:access <PR番号|URL> curl [curl の引数...]   service token の header を付けて curl する
   preview:access <PR番号|URL> cookie [--page <id>]     Orca 内蔵ブラウザの tab に CF_Authorization を入れて開く（--page が無ければ tab を作る）`
 
@@ -13,7 +13,7 @@ if (!target || (mode !== 'curl' && mode !== 'cookie')) {
 }
 const id = process.env.CF_ACCESS_CLIENT_ID
 const secret = process.env.CF_ACCESS_CLIENT_SECRET
-if (!id || !secret) throw new Error('CF_ACCESS_CLIENT_ID・CF_ACCESS_CLIENT_SECRET が無い。fnox exec --if-missing error -- の下で動かす')
+if (!id || !secret) throw new Error('CF_ACCESS_CLIENT_ID・CF_ACCESS_CLIENT_SECRET が無い。fnox exec -P apps --if-missing error -- の下で動かす')
 
 const url = new URL(/^\d+$/.test(target) ? `https://pr-${target}.fudoki.dev/` : target)
 if (url.protocol !== 'https:' || !/^pr-\d+\.fudoki\.dev$/.test(url.hostname)) throw new Error(`${url.origin} は https の preview ではない。token を preview 以外へ送らない`)

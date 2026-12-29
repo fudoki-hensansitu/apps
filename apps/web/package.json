@@ -9,7 +9,7 @@
     "deploy": "bun run build && bun scripts/deploy.ts",
     "zaraz": "bun scripts/zaraz.ts",
     "access": "bun scripts/access.ts",
-    "preview:access": "fnox exec --if-missing error -- bun scripts/preview-access.ts",
+    "preview:access": "fnox exec -P apps --if-missing error -- bun scripts/preview-access.ts",
     "preview": "CLOUDFLARE_PREVIEW_BUILD=true bun run build && cf previews deploy --prebuilt",
     "dev": "NODE_USE_ENV_PROXY=1 vite dev",
     "fetch:boundaries": "uv run --no-project python map/build.py",
