@@ -1,8 +1,8 @@
 # apps
 
-風土記の記録を使う web アプリ（web・samples）を置く repo。記録そのものと、それを配る側（pipeline・api・docs）は [fudoki](https://github.com/fudoki-hensansitu/fudoki) が持ち、アプリは公開の API と同じ tool を Service Binding で呼んで記録を使う。
+風土記の記録を使う web アプリ（fiscal・samples）を置く repo。記録そのものと、それを配る側（pipeline・api・docs）は [fudoki](https://github.com/fudoki-hensansitu/fudoki) が持ち、アプリは公開の API と同じ tool を Service Binding で呼んで記録を使う。
 
-web と samples のコードの正本はこの repo で、公開中の fudoki.dev もここから出る。履歴は fudoki から引き継いだ。
+fiscal と samples のコードの正本はこの repo で、公開中の fudoki.dev もここから出る。履歴は fudoki から引き継いだ。
 
 風土記の目的・用語の正本は [fudoki の AGENTS.md](https://github.com/fudoki-hensansitu/fudoki/blob/main/AGENTS.md)、アプリの制約の正本は [apps/AGENTS.md](apps/AGENTS.md)、画面のデザイン規範の正本は [DESIGN.md](DESIGN.md)。commit message の `fudoki#123` は fudoki の PR を指す。
 
@@ -31,4 +31,4 @@ bun install
 
 ## 技術スタック
 
-Bun workspaces と TypeScript。web と samples は [Void](https://void.cloud/)（Vite）で build する。
+Bun workspaces と TypeScript。fiscal と samples は [Void](https://void.cloud/)（Vite）で build する。

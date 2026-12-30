@@ -25,16 +25,16 @@ for (const root of ['apps', 'packages'])
       const name = match[1]!
       if (name.startsWith('.') && !relative(REPO, resolve(dirname(path), name)).startsWith(own))
         throw new Error(`自分の package の外を相対 path で import している: ${file} → ${name}`)
-      if (/^@fudoki\/(?:web|samples)(?:\/|$)/.test(name)) throw new Error(`app を import している: ${file} → ${name}`)
+      if (/^@fudoki\/(?:fiscal|samples)(?:\/|$)/.test(name)) throw new Error(`app を import している: ${file} → ${name}`)
     }
   }
 
 const CLOUDFLARE_KEYS = new Set(['name', 'routes', 'workers_dev', 'observability', 'cache', 'ai', 'services', 'ratelimits'])
 const WORKER_KEYS = new Set(['compatibility_date', 'vars'])
-const { default: web } = (await import(join(REPO, 'apps/web/void.config.ts'))) as {
+const { default: fiscal } = (await import(join(REPO, 'apps/fiscal/void.config.ts'))) as {
   default: { cloudflare?: Record<string, unknown>; worker?: Record<string, unknown> }
 }
-for (const key of Object.keys(web.cloudflare ?? {}))
-  if (!CLOUDFLARE_KEYS.has(key)) throw new Error(`web に風土記の記録の binding を足さない: cloudflare.${key}`)
-for (const key of Object.keys(web.worker ?? {}))
-  if (!WORKER_KEYS.has(key)) throw new Error(`web に風土記の記録の binding を足さない: worker.${key}`)
+for (const key of Object.keys(fiscal.cloudflare ?? {}))
+  if (!CLOUDFLARE_KEYS.has(key)) throw new Error(`fiscal に風土記の記録の binding を足さない: cloudflare.${key}`)
+for (const key of Object.keys(fiscal.worker ?? {}))
+  if (!WORKER_KEYS.has(key)) throw new Error(`fiscal に風土記の記録の binding を足さない: worker.${key}`)
