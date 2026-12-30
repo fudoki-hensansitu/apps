@@ -1,6 +1,6 @@
 # Design — 風土記
 
-この repo の画面のデザイン規範の正本。product-design と Hallmark の skill もこれに従う。色・書体・角丸の値は `apps/web/styles/tokens.css`、文字の段と部品は `apps/web/chat/components/ui`、機械で止める決まりは `apps/web/lint/design.js` にある。ここには方向と、lint で止まらない決まりを書く。
+この repo の画面のデザイン規範の正本。product-design と Hallmark の skill もこれに従う。色・書体・角丸の値は `apps/fiscal/styles/tokens.css`、文字の段と部品は `apps/fiscal/chat/components/ui`、機械で止める決まりは `apps/fiscal/lint/design.js` にある。ここには方向と、lint で止まらない決まりを書く。
 
 ## 方向
 
@@ -47,7 +47,7 @@
 
 ## ロゴ
 
-町の土地を5つに割った区画で、予算の内訳にも読める。朱は右の細い区画だけに使う。正本は `apps/web/brand/config.json`、生成は `build:brand`。
+町の土地を5つに割った区画で、予算の内訳にも読める。朱は右の細い区画だけに使う。正本は `apps/fiscal/brand/config.json`、生成は `build:brand`。
 
 - 最小はマーク単体で 16px、横組みで高さ 24px。周囲は高さの 1/4 以上を空ける
 - 黒一色と白抜きは使ってよい。縁取り・影・グラデーションは付けない
