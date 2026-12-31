@@ -89,20 +89,36 @@ export async function projectSitemapIndexResponse(env: Env): Promise<Response> {
   }
 }
 
+async function sitemapProjects(env: Env, code: string): Promise<{ path: string; projects: string[] } | null> {
+  const entry = await loadCatalogEntry(env, code)
+  const latest = entry ? appYears(entry)[0] : undefined
+  if (!entry || !latest) return null
+  const r = await apiCall(env)('search_project_years', {
+    parent: `jurisdictions/${code}/projects/-`,
+    fiscal_year: { min: latest.year, max: latest.year },
+    order_by: [{ column: latest.kind === 'initial' ? 'budget_yen' : 'settled_yen', desc: true }],
+    page_size: PROJECT_SITEMAP_SIZE,
+  })
+  return { path: entry.path, projects: [...new Set(r.project_years.map((y) => idOf(parentOf(y.name))))] }
+}
+
+export async function sitemapProjectsResponse(env: Env, code: string): Promise<Response> {
+  try {
+    const found = await sitemapProjects(env, code)
+    if (!found) return errorResponse(new HttpError(404, 'NOT_FOUND', 'この自治体は収録されていません'))
+    return new Response(JSON.stringify({ projects: found.projects }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } })
+  } catch (e) {
+    logError(e)
+    return errorResponse(new HttpError(502, 'UNAVAILABLE', '風土記の API に繋がりませんでした'))
+  }
+}
+
 export async function projectSitemapResponse(env: Env, code: string): Promise<Response> {
   try {
-    const entry = await loadCatalogEntry(env, code)
-    const latest = entry ? appYears(entry)[0] : undefined
-    if (!entry || !latest) return new Response('Not Found\n', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' } })
-    const r = await apiCall(env)('search_project_years', {
-      parent: `jurisdictions/${code}/projects/-`,
-      fiscal_year: { min: latest.year, max: latest.year },
-      order_by: [{ column: latest.kind === 'initial' ? 'budget_yen' : 'settled_yen', desc: true }],
-      page_size: PROJECT_SITEMAP_SIZE,
-    })
-    const base = `https://fudoki.dev${entry.path}/${SCREENS.projects.slug}/`
-    const ids = [...new Set(r.project_years.map((y) => idOf(parentOf(y.name))))]
-    const body = ids.map((id) => `<url><loc>${xmlEscape(base + encodeURIComponent(id))}</loc></url>`).join('')
+    const found = await sitemapProjects(env, code)
+    if (!found) return new Response('Not Found\n', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' } })
+    const base = `https://fudoki.dev${found.path}/${SCREENS.projects.slug}/`
+    const body = found.projects.map((id) => `<url><loc>${xmlEscape(base + encodeURIComponent(id))}</loc></url>`).join('')
     return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</urlset>\n`, { headers: XML_HEADERS })
   } catch {
     return new Response('風土記の API に繋がりませんでした\n', { status: 502, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } })
