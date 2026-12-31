@@ -17,8 +17,6 @@ export const cachePolicy: CacheRule[] = [
   rule('/api/jurisdictions/*/breakdowns', HOUR),
   rule('/llms.txt', HOUR),
   rule('/sitemap.xml', HOUR),
-  rule('/sitemap-projects.xml', DAY),
-  rule('/jurisdictions/*/sitemap.xml', DAY),
   rule('/jurisdictions/*/og.png', DAY),
   rule('/jurisdictions/*/receipt.png', DAY),
 ]

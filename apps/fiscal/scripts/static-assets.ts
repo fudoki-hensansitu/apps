@@ -12,6 +12,8 @@ config.assets!.runWorkerFirst = [
   '/**',
   '!/assets/*',
   '!/jurisdictions/*/emblem.svg',
+  '!/jurisdictions/*/sitemap.xml',
+  '!/sitemap-projects.xml',
   ...readdirSync(PUBLIC, { withFileTypes: true })
     .filter((e) => e.name !== 'jurisdictions')
     .map((e) => (e.isDirectory() ? `!/${e.name}/*` : `!/${e.name}`)),
