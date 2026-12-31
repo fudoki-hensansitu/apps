@@ -129,7 +129,7 @@ describe('自治体の個別ページ', () => {
       '/tokyo/chiyoda', '/tokyo/chiyoda/finance', '/tokyo/chiyoda/2025/projects', '/tokyo/chiyoda/2025/budget',
     ])
   })
-  test('build が読む事業の ID は、最新年度の金額の大きい順に1度ずつ返し、読めなければ 502 で置かせない', async () => {
+  test('本番に出すときに読む事業の ID は、最新年度の金額の大きい順に1度ずつ返し、CDN に置かせない', async () => {
     const seen: unknown[] = []
     const year = (id: string) => ({ name: `jurisdictions/131148/projects/${id}/years/2025` })
     const FISCAL: Env['FISCAL'] = {
@@ -142,6 +142,7 @@ describe('自治体の個別ページ', () => {
     }
     const res = await get('/data/jurisdictions/131148/sitemap-projects.json', { ...env, FISCAL })
     expect(res.status).toBe(200)
+    expect(res.headers.get('Cache-Control')).toBe('no-store')
     expect(await res.json()).toEqual({ projects: ['b', 'a'] })
     expect(seen).toEqual([{ parent: 'jurisdictions/131148/projects/-', fiscal_year: { min: 2025, max: 2025 }, order_by: [{ column: 'settled_yen', desc: true }], page_size: 1000 }])
     expect((await get('/data/jurisdictions/999999/sitemap-projects.json', { ...env, FISCAL })).status).toBe(404)

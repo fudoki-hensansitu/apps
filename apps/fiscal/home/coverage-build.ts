@@ -11,19 +11,24 @@ const Coverage = z.strictObject({
 })
 export type Coverage = z.infer<typeof Coverage>
 
-async function readCoverage(): Promise<Coverage> {
+export async function retried<T>(what: string, read: () => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
-      const res = await fetch(`${SOURCE}?at=${Date.now()}`, { signal: AbortSignal.timeout(30_000) })
-      if (!res.ok) throw new Error(`${res.status}`)
-      return Coverage.parse(await res.json())
+      return await read()
     } catch (e) {
       const wait = RETRY_MS[attempt]
-      if (wait === undefined) throw new Error(`収録の数を ${SOURCE} から読めないので、build を止める`, { cause: e })
+      if (wait === undefined) throw new Error(`${what}を読めないので、build を止める`, { cause: e })
       await new Promise((resolve) => setTimeout(resolve, wait))
     }
   }
 }
+
+export const readCoverage = (): Promise<Coverage> =>
+  retried(`収録の数（${SOURCE}）`, async () => {
+    const res = await fetch(`${SOURCE}?at=${Date.now()}`, { signal: AbortSignal.timeout(30_000) })
+    if (!res.ok) throw new Error(`${res.status}`)
+    return Coverage.parse(await res.json())
+  })
 
 export function coverage(): Plugin {
   return {
