@@ -93,7 +93,7 @@ export async function sitemapProjectsResponse(env: Env, code: string): Promise<R
   try {
     const projects = await sitemapProjects(env, code)
     if (!projects) return errorResponse(new HttpError(404, 'NOT_FOUND', 'この自治体は収録されていません'))
-    return new Response(JSON.stringify({ projects }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } })
+    return new Response(JSON.stringify({ projects }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } })
   } catch (e) {
     logError(e)
     return errorResponse(new HttpError(502, 'UNAVAILABLE', '風土記の API に繋がりませんでした'))

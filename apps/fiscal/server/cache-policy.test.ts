@@ -12,13 +12,12 @@ test('表に載る頁の 200 の HTML だけを CDN に置き、Accept で分け
   for (const path of ['/', '/fiscal', '/api/jurisdictions/132039/2025/breakdowns']) expect(cdn('GET', path, html())).toBe('max-age=3600, stale-while-revalidate=86400')
 })
 
-test('公開のときに読む収録の数と事業の ID は、期限を過ぎたら古いまま返さない', () => {
+test('公開のときに読む収録の数は、期限を過ぎたら古いまま返さない', () => {
   expect(cdn('GET', '/data/coverage.json', Response.json({}))).toBe('max-age=3600, stale-while-revalidate=0')
-  expect(cdn('GET', '/data/jurisdictions/132047/sitemap-projects.json', Response.json({}))).toBe('max-age=86400, stale-while-revalidate=0')
 })
 
 test('表に無い path・置けない応答は no-store にする', () => {
-  for (const path of ['/404', '/api', '/api/jurisdictions/x']) expect(cdn('GET', path, html())).toBe('no-store')
+  for (const path of ['/404', '/api', '/api/jurisdictions/x', '/data/jurisdictions/132047/sitemap-projects.json']) expect(cdn('GET', path, html())).toBe('no-store')
   expect(cdn('GET', '/', html({ headers: { 'Set-Cookie': 'a=1' } }))).toBe('no-store')
   expect(cdn('GET', '/', html({ headers: { 'Cache-Control': 'no-store' } }))).toBe('no-store')
   expect(cdn('GET', '/', html({ status: 404 }))).toBe('no-store')

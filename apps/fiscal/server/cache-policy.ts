@@ -13,7 +13,6 @@ export const cachePolicy: CacheRule[] = [
   ...Object.values(PREFECTURE_SLUGS).flatMap((slug) => [rule(`/${slug}`, HOUR), rule(`/${slug}/*`, HOUR)]),
   rule('/data/compare-map.json', HOUR),
   { path: '/data/coverage.json', fresh: HOUR, stale: 0 },
-  { path: '/data/jurisdictions/*/sitemap-projects.json', fresh: DAY, stale: 0 },
   rule('/api/jurisdictions/*/breakdowns', HOUR),
   rule('/llms.txt', HOUR),
   rule('/sitemap.xml', HOUR),
